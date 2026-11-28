@@ -1,0 +1,96 @@
+name: Fork upstream check
+
+# Fork-only (cogwal/threadboard): trial-merges pingdotgg/t3code main into the fork every day.
+# While it conflicts, one issue on the fork lists the files; it closes when the merge is clean.
+# It only reads upstream: the token cannot write contents, and reaches only this repo.
+on:
+  schedule:
+    # Avoid minute zero, when GitHub scheduled jobs are busiest.
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fork-upstream-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Trial merge upstream
+    if: github.repository == 'cogwal/threadboard'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Add upstream as a fetch-only remote
+        run: |
+          git remote add upstream https://github.com/pingdotgg/t3code.git
+          git remote set-url --push upstream DISABLED
+
+      # Conflicts are a result, not a failure; only a check that could not run fails the job.
+      - name: Trial merge
+        id: check
+        run: |
+          status=0
+          fork/scripts/upstream-merge-check.sh > "$RUNNER_TEMP/report.txt" || status=$?
+          cat "$RUNNER_TEMP/report.txt"
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          {
+            echo '~~~~text'
+            cat "$RUNNER_TEMP/report.txt"
+            echo '~~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      # Only main speaks for the fork; a run from a branch just reports in its summary.
+      # Never put upstream "#123" references or links in the issue outside the code block:
+      # GitHub would post a backlink on upstream's issue.
+      - name: Open, update or close the sync issue
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATUS: ${{ steps.check.outputs.status }}
+          GUIDE_URL: ${{ github.server_url }}/${{ github.repository }}/blob/main/fork/UPSTREAM-SYNC.md
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          marker='<!-- fork-upstream-check -->'
+          # The marker, not just the label, so a hand-written sync issue is left alone.
+          number="$(gh issue list --state open --label upstream-sync --limit 100 --json number,body \
+            --jq "[.[] | select(.body | contains(\"$marker\"))][0].number // empty")"
+
+          if [ "$STATUS" = 0 ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "Upstream merges cleanly again ([run]($RUN_URL))."
+            fi
+            exit 0
+          fi
+
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "$marker"
+            echo "The daily trial merge of upstream \`main\` into the fork conflicts."
+            echo "Resolve it with [fork/UPSTREAM-SYNC.md]($GUIDE_URL). Last checked by [this run]($RUN_URL)."
+            echo
+            echo '~~~~text'
+            head -c 60000 "$RUNNER_TEMP/report.txt"
+            echo '~~~~'
+          } > "$body"
+
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$body"
+          else
+            gh label create upstream-sync --force --color 1d76db \
+              --description "Merging upstream into the fork needs work"
+            gh issue create --title "Upstream merge conflicts" --label upstream-sync --body-file "$body"
+          fi

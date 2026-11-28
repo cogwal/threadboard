@@ -6,6 +6,8 @@
 > the principles, the open questions and the decision log. Record the developer's
 > decisions there. `fork/` is fork-only and is exempt from the "do not commit plans"
 > rule below. Leave `fork/` and this note out of any upstream PR.
+> Before editing an upstream file or merging upstream, read
+> [fork/UPSTREAM-SYNC.md](fork/UPSTREAM-SYNC.md): upstream merges must stay cheap.
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 
