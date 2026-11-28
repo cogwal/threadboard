@@ -170,16 +170,16 @@ window buttons vs the board header); a remote environment; a profile with a few 
 
 ## Phases
 
-| #   | Phase               | Output                                                                                  | Status           |
-| --- | ------------------- | --------------------------------------------------------------------------------------- | ---------------- |
-| 0   | Vision and setup    | This doc, the fork, the T3 project                                                      | done             |
-| 1   | UX prototype        | Clickable mock with fake threads: lanes, card anatomy, click and Ctrl-click flow        | done             |
-| 2   | Data spike          | Map lanes, cards and the peek to real thread state in client-runtime                    | done             |
-| 3   | Build               | Board behind a Labs toggle, in small steps (shell → lanes → cards → peek → live polish) | steps 1–4 done   |
-| 3b  | Board as home       | Board is the home page; folds into a rail beside the thread; no peek                    | done             |
-| 3c  | Stage model         | Board, stage and tools share one surface; the rail retires                              | in progress      |
-| 4   | Upstream (optional) | Ideas discussion upstream with a demo                                                   | -                |
-| 5   | Distribution        | Threadboard name and mark everywhere; installers for macOS, Windows, Linux; README      | in progress      |
+| #   | Phase               | Output                                                                                  | Status         |
+| --- | ------------------- | --------------------------------------------------------------------------------------- | -------------- |
+| 0   | Vision and setup    | This doc, the fork, the T3 project                                                      | done           |
+| 1   | UX prototype        | Clickable mock with fake threads: lanes, card anatomy, click and Ctrl-click flow        | done           |
+| 2   | Data spike          | Map lanes, cards and the peek to real thread state in client-runtime                    | done           |
+| 3   | Build               | Board behind a Labs toggle, in small steps (shell → lanes → cards → peek → live polish) | steps 1–4 done |
+| 3b  | Board as home       | Board is the home page; folds into a rail beside the thread; no peek                    | done           |
+| 3c  | Stage model         | Board, stage and tools share one surface; the rail retires                              | in progress    |
+| 4   | Upstream (optional) | Ideas discussion upstream with a demo                                                   | -              |
+| 5   | Distribution        | Threadboard name and mark everywhere; installers for macOS, Windows, Linux; README      | in progress    |
 
 ## Data map (phase 2)
 
@@ -367,8 +367,9 @@ Read these before designing something they already tried.
 
 - Remotes: `origin` = cogwal/threadboard (renamed from cogwal/t3code on 2026-11-28; push here); `upstream` = pingdotgg/t3code (fetch
   only, push disabled).
-- Pull upstream changes: `git fetch upstream && git merge upstream/main` on `main`. Do
-  this often; upstream moves several times a day.
+- Pull upstream changes often (upstream moves many times a day): merge `upstream/main` on a
+  `sync/upstream-<date>` branch and open a PR here, following
+  [UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md).
 - Board work: feature branches off `main`, merged into the fork's `main`.
 - Upstreaming later: branch from `upstream/main` and cherry-pick the board commits,
   leaving out `fork/` and the pointer block in `AGENTS.md`.

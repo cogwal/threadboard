@@ -1,0 +1,223 @@
+# Syncing upstream
+
+> Fork-only (cogwal/threadboard). How to merge pingdotgg/t3code into the fork, and how to write
+> fork code so that stays cheap.
+
+Upstream lands many commits a day, so sync often: a small merge has small conflicts.
+
+- `origin` is the fork. `upstream` is pingdotgg/t3code, fetch only (push URL `DISABLED`).
+- **Merge, never rebase** the fork's `main`, and merge sync PRs with a **merge commit**. A squash
+  or rebase drops upstream's commits from the ancestry, and every conflict returns next time.
+- Never write `pingdotgg/t3code#123` or an upstream issue or commit URL in a fork PR, issue or
+  commit message: GitHub shows a backlink upstream.
+
+## Check
+
+```sh
+fork/scripts/upstream-merge-check.sh              # conflicts of origin/main + upstream/main
+fork/scripts/upstream-merge-check.sh --ours HEAD  # would this branch conflict?
+fork/scripts/upstream-merge-check.sh --footprint  # upstream files the fork changes, with churn
+```
+
+It fetches, merges in a temporary worktree beside the checkout, and groups conflicts under the
+headings below. Exit status: 0 clean, 1 conflicts, 2 the check failed.
+[Fork upstream check](../.github/workflows/fork-upstream-check.yml) runs it daily and keeps one
+issue labelled `upstream-sync` open while the merge conflicts.
+
+## Procedure
+
+Use your own worktree; other sessions share the main checkout.
+
+```sh
+git fetch origin && git fetch upstream
+git worktree add ../threadboard-sync -b sync/upstream-$(date +%F) origin/main
+cd ../threadboard-sync
+git merge upstream/main
+# resolve each group below, then:
+vp i
+git diff --check HEAD            # no conflict markers left
+git commit                       # "Merge upstream/main into the fork (<date>)"
+```
+
+Say in the commit message what conflicted, how you resolved it, and what the board needed.
+Then [verify](#verify) and [open the PR](#open-the-pr).
+
+## Conflict recipes
+
+"Ours" is the fork, "theirs" is upstream. While merging, this shows what the fork did to a file:
+
+```sh
+git diff $(git merge-base HEAD MERGE_HEAD) HEAD -- <file>
+```
+
+Never resolve a whole merge with `-X ours` or `-X theirs`.
+
+### Translation catalogs
+
+`apps/*/src/i18n/translations/*.json`. Both sides only add keys (a hash of the English text),
+so merge by key:
+
+```sh
+node fork/scripts/merge-i18n-catalogs.ts
+vp fmt apps/web/src/i18n/translations     # and any other app it listed
+git add apps/*/src/i18n/translations
+vp run i18n:check
+```
+
+It keeps upstream's key order with the fork's keys at the end; upstream wins when both changed a
+key. **Don't run `vp run i18n:generate` unless `i18n:check` fails:** it moves hundreds of
+upstream lines. If you must, restore the order afterwards:
+
+```sh
+node fork/scripts/merge-i18n-catalogs.ts --keep-order upstream/main
+vp fmt apps/web/src/i18n/translations
+```
+
+A language upstream added has the fork's strings in English until someone translates them (find
+the fork's keys with `git diff upstream/main -- <app>/src/i18n/translations/de.json`).
+`apps/marketing/src/i18n` is TypeScript: keep both sides' entries by hand.
+
+### Board toggle branches
+
+`__root.tsx`, `_chat*.tsx`, `AppSidebarLayout.tsx`, `mainAppLocation.ts`. Take **upstream's**
+structure, then re-apply the fork's small branches (`// Fork:` comments, `threadBoardEnabled`).
+With the toggle off, the result must behave exactly like upstream. If upstream moved the code, move
+the branch with it; if upstream now does the job itself, drop ours.
+
+### Additive entries
+
+`settings.ts` (contracts), `settingsSearch.ts`, `LabsSettingsPanel.tsx`, `CommandPalette.tsx`,
+`no-untranslated-copy.ts`. Keep both sides. A client setting needs its line in both
+`ClientSettingsSchema` and `ClientSettingsPatch`.
+
+### Branding and desktop identity
+
+Keep the **fork's value** of every name, app ID, data directory, color and wordmark path, inside
+**upstream's** surrounding code. In tests, take upstream's new cases and put the fork's values in.
+The fork's identity is in the [decision log](thread-board/VISION.md#decision-log). After
+resolving, `git diff upstream/main -- apps/desktop/src scripts/build-desktop-artifact.ts` should
+show only identity changes. Strings upstream adds that say "T3 Code" merge silently; leave them
+unless they sit in something the fork already renamed.
+
+### Icons and brand art
+
+Binary files and the mark's vector sources: **keep ours**.
+
+```sh
+git checkout --ours -- <paths> && git add <paths>
+git rm <paths>                 # "fork deleted": the fork removed it, keep it removed
+```
+
+`scripts/export-android-icons.ts` is mostly the fork's: keep ours and port upstream's change by
+hand. New upstream art arrives without a conflict and carries T3 branding; check
+`git diff --stat --diff-filter=A HEAD...upstream/main -- assets 'apps/*/assets' apps/web/public`.
+
+### Generated files
+
+Take upstream's, then regenerate; never edit by hand.
+
+- `pnpm-lock.yaml`: `git checkout --theirs pnpm-lock.yaml && vp i`
+- `routeTree.gen.ts`: `git checkout --theirs <file>`, then `vp run --filter @t3tools/web build`
+  adds the fork's routes back.
+- `*.graphql.ts`: take upstream's.
+
+### Docs
+
+`AGENTS.md`: upstream's text plus the fork note at the top. `README.md` and `assets/README.md`:
+keep the fork's account of the fork, take upstream changes that are still true here.
+
+### CI
+
+The fork only adds `fork-*.yml`, so take upstream's version of everything else. A new upstream
+workflow can start running here: unless it is guarded to `pingdotgg/t3code`, check what it does
+and `gh workflow disable <name> --repo cogwal/threadboard` if it should not.
+
+### No recipe
+
+The fork was not expected to change this file. Find out why it did (`git log origin/main -- <file>`),
+take upstream's version, re-apply the smallest change, and add the file to
+[the list](#upstream-files-the-fork-changes).
+
+## Verify
+
+A merge without conflicts can still break the board. Read the two lists the check prints:
+files **changed on both sides**, and upstream changes to **code the board builds on** (for example,
+a new thread status upstream must get a lane here). The watch list is in the script.
+
+CI does not run on the fork (upstream's workflows ask for runners only upstream has, so checks
+stay queued). **These local checks are the gate:**
+
+```sh
+vp run check:changed upstream/main    # after the merge commit: lint, typecheck, tests of the fork's delta
+vp run i18n:check
+vp test run apps/web/src/components/board
+vp run build:desktop                  # desktop smoke build
+node apps/desktop/scripts/verify-preload-bundle.mjs
+```
+
+Pass `upstream/main` to `check:changed`: it then checks what the fork changes, including every
+package that depends on it. If its `format` step fails, `vp fmt` the files it names (unformatted
+`fork/` docs count too). Then open the app once with the Thread Board toggle on and once off.
+
+The launch test (`scripts/smoke-desktop-app.ts`) uses the real Electron profile on macOS: don't
+run it on a machine where Threadboard is in use.
+
+## Open the PR
+
+```sh
+git push -u origin HEAD
+gh pr create --repo cogwal/threadboard --base main --title "chore: merge upstream/main (<date>)"
+gh pr merge <number> --repo cogwal/threadboard --merge     # never --squash or --rebase
+```
+
+Always pass `--repo`, and don't use T3's `pull_request_create` tool: it targets upstream. If
+`origin/main` moved meanwhile, merge it into the sync branch. Remove the worktree afterwards.
+
+## Rules for fork changes
+
+1. **Fork code lives in fork-only paths:** `apps/web/src/components/board/`, `fork/`,
+   `.github/workflows/fork-*.yml`, new route files. A new file never conflicts.
+2. **One small branch per upstream touch**, marked `// Fork: <why>`, behind the toggle. Prefer an
+   early return or a one-line slot that renders a fork component. Wrapping upstream JSX
+   re-indents it, and every upstream edit inside then conflicts.
+3. **Read, don't edit.** Import upstream stores, hooks and selectors from fork files instead of
+   threading props through upstream components. Stay out of the busiest files (`ChatView.tsx`,
+   `ChatComposer.tsx`, `Sidebar.tsx`, `orchestrationV2.ts`) if any other seam exists.
+4. **Never reformat, reorder, move or rename** upstream files or symbols, and no drive-by fixes.
+5. **Add, don't change.** New settings keys and list entries go beside a related stable entry, not
+   at the end of a list upstream appends to. Never reword an upstream string; add a new one.
+6. **i18n:** after `vp run i18n:generate`, run
+   `node fork/scripts/merge-i18n-catalogs.ts --keep-order origin/main`, translate the new keys, and
+   `vp fmt`.
+7. Leave upstream workflows, upstream docs and dependencies alone; each is recurring conflicts.
+8. Before opening a PR that touches upstream files, run the check with `--ours HEAD`, and keep the
+   list below current.
+
+## Upstream files the fork changes
+
+Source files only, under `apps/web/src/` unless rooted; `--footprint` prints the live list with
+assets and churn. Add a line when you add a touch, remove it when the touch goes.
+
+- `routes/__root.tsx`: board is home, no startup jump to a thread
+- `routes/_chat.tsx`: board behind Settings and Usage
+- `routes/_chat.index.tsx`: `/` renders the board
+- `routeTree.gen.ts`: generated `/board` route
+- `components/AppSidebarLayout.tsx`: rail replaces the thread list, board button
+- `components/sidebar/mainAppLocation.ts`: whether a modal page opened over home
+- `components/sidebar/SidebarChrome.tsx`, `components/ui/standalone-page.tsx`: wordmark
+- `components/T3Wordmark.tsx`, `branding.ts`: mark and name
+- `components/CommandPalette.tsx`: "Open board" action
+- `components/settings/LabsSettingsPanel.tsx`: Thread Board toggle
+- `components/settings/settingsSearch.ts`: search entry for the toggle
+- `i18n/translations/*.json`: fork strings
+- `packages/contracts/src/settings.ts`: `threadBoardEnabled`
+- `oxlint-plugin-t3code/rules/no-untranslated-copy.ts`: "Thread Board" is a proper noun
+- `apps/web/index.html`, `apps/web/public/*`: title, manifest, icons
+- `apps/desktop/package.json`: product name
+- `apps/desktop/src/app/DesktopAppIdentity.ts`, `DesktopEnvironment.ts`, `DesktopStatePaths.ts`,
+  `DesktopUserData.ts` and their tests: name, app ID, data directories
+- `scripts/build-desktop-artifact.ts` and its test: app ID, product and artifact names
+- `apps/mobile/app.config.ts`, `apps/mobile/src/components/BrandMark.tsx`,
+  `CompactBrandTitle.tsx`, `T3Wordmark.tsx`: brand colors, name, mark
+- `assets/**`, `apps/mobile/assets/**`, DMG backgrounds, `scripts/export-android-icons.ts`: brand art
+- `AGENTS.md`, `README.md`, `assets/README.md`: fork note and branding
