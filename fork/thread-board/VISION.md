@@ -1,6 +1,6 @@
 # Thread Board: vision
 
-> Fork-only document (cogwal/t3code). It is the source of truth for the Thread Board's
+> Fork-only document (cogwal/threadboard). It is the source of truth for the Thread Board's
 > end goal. Every agent working in this fork reads it before doing board work.
 > When the developer makes a decision, record it in the [Decision log](#decision-log)
 > and rewrite the affected sections. Don't add a second, conflicting account.
@@ -16,9 +16,10 @@ changes. A card is big enough to carry a very short status: what the agent is do
 it is asking, and what is ready to review. The developer can deal with most cards right
 from the board and jump into the full thread only when needed.
 
-The board is the **main overview**: T3 Code opens on it. Opening a thread or starting a new
-one never hides the board completely; it folds into a quiet rail beside the thread, which
-keeps the attention.
+The board is **home and stays on screen**: Threadboard opens on it, and a thread, a new draft
+or a page (Settings, Pull requests…) opens on a **stage** beside it. The board folds out of the
+way only when the work needs the room (a diff, a browser preview), and even then a slim strip
+keeps what needs you in sight and the full board is one key away.
 
 ## Why
 
@@ -43,16 +44,18 @@ threads. The board turns that into one view you can scan.
    `docs/internals/16_performance-regressions.md`.
 6. **Isolated and switchable.** The board sits behind a Labs toggle and touches upstream
    code as little as possible, so pulling upstream changes stays cheap. Making the board home
-   and swapping the sidebar touch a few upstream files (`__root.tsx`, `_chat.index.tsx`,
-   `AppSidebarLayout.tsx`); each touch is a small, commented branch on the toggle. Upstream's
-   `Sidebar` itself is left alone.
+   and putting the stage beside it touch a few upstream files (`__root.tsx`, `_chat.index.tsx`,
+   `AppSidebarLayout.tsx`, the chat layout); each touch is a small, commented branch on the
+   toggle. Upstream's `Sidebar`, `ChatView` and right panel are reused, never copied. How to
+   merge upstream: [fork/UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md).
 7. **Smallest model that works** (Theo's note in AGENTS.md applies here too).
 
 ## Scope
 
 **In (first version):** web and desktop; the board as home, covering every project with a
 project filter; lanes set automatically; cards with a short status and quick actions; the
-board folded into a rail beside an open thread or new draft.
+board beside an open thread, draft or page, folding to a strip when tools need the room;
+installers for macOS, Windows and Linux from this repo's releases.
 
 **Out (for now):** workflow engines or lanes that drive agents (that was #3135's scope);
 creating tasks from the board; manual lane overrides; LLM-generated summaries; moving into
@@ -61,36 +64,52 @@ Tailscale only).
 
 ## UX draft (to iterate on)
 
-The clickable prototype lives at [prototype/index.html](prototype/index.html) (open it in a
-browser; fake data, no build). It is the reference for phase 3; its "Prototype" panel only
-drives the fake live simulation and the theme.
+Two clickable prototypes (open in a browser; fake data, no build):
+[prototype/stage.html](prototype/stage.html) is the reference for the **stage model** (how the
+board, a thread and its tools share the window, 2026-11-28);
+[prototype/index.html](prototype/index.html) is the phase 1 board (cards and lanes). Their
+"Prototype" panels only drive the fake simulation, the window width and the theme.
 
 - **Home:** with the toggle on, `/` is the board. The app opens on it; old `/board` links
   redirect there. The server's startup jump to its bootstrap thread is skipped.
-- **Two sizes, one surface.** Nothing open: the board fills the window, no sidebar. Header:
-  New thread and a **Resume** chip (the last thread or draft, "title ↗", kept across reloads) on
-  the left; on the right the _Snoozed_ and _Settled_ menus (Settled lists the latest ten plus
-  "Search all threads"), the search field, then the update pill, Pull requests, Issues, Usage
-  and Settings. The last swimlane grows so lanes with cards reach the bottom of the window;
-  empty lanes stay one short dashed row ("Nothing waiting", "Nothing running", "Nothing to
-  read", "Nothing done"). Settings and Usage opened from the board keep the board behind them. A thread or draft open: the board
-  folds into the **rail**, which replaces upstream's thread list in the sidebar.
-- **Home control:** a board icon (with the Needs-you count) sits beside the sidebar toggle in
-  the title bar on every page but the board, so the way home stays when the sidebar is collapsed.
-- **Rail:** New thread and search (on web in the title row after the toggle and the home
-  control, no brand row; on desktop under the title row); then _Needs you_, _Working_, _Unread_
-  and _Done_ with every project together, sorted like the board; unsent drafts sit in _Working_ as
-  dashed rows (the draft on screen too, even while empty); then collapsed
-  _Snoozed_ and _Settled_ (the latest ten, plus "Search all threads", the command palette),
-  which open by themselves while they hold the thread on screen.
-  Only _Needs you_ and _Unread_ rows stay at full strength, the rest are dimmed and nothing
-  flashes, so the rail does not compete with the thread. _Done_ rows drop their status label. The sidebar footer (Settings, Pull requests, Issues,
-  Usage, updates) stays at the bottom.
-- **New thread:** from the board it asks for a project (the "New thread in…" picker); from the
-  rail it starts in the project on screen (Shift-click picks). Either way the regular draft
-  composer opens beside the rail, so model, worktree and `t3.json` defaults work as usual.
-  **Sending it returns to the board**, where its new card scrolls into view and rings once;
-  the Resume chip (or browser Back) goes into the thread.
+- **One surface, four levels.** The window is one row: _board | stage | tools_. Only two of
+  them get real width at a time; the leftmost one folds. **Esc always steps one level back**
+  (a field you are typing in takes the first Esc). There is no thread list sidebar anymore:
+  the board is the navigation.
+  1. **Board.** Nothing open; the board fills the window. Header: New thread and a **Resume**
+     chip (the last thread or draft, "title ↗", kept across reloads) on the left; on the right
+     the _Snoozed_ and _Settled_ menus (Settled lists the latest ten plus "Search all
+     threads"), the search field, then the update pill, Pull requests, Issues, Usage and
+     Settings. The last swimlane grows so lanes with cards reach the bottom of the window;
+     empty lanes stay one short dashed row ("Nothing waiting", "Nothing running", "Nothing to
+     read", "Nothing done").
+  2. **Board + stage.** A thread, draft or page opens on the stage; the board narrows to about
+     40% of the window (420–680px) with a compact header (New, search, and a menu holding
+     Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
+     fit fold into slim count columns; clicking one swaps it in. The lane holding the card on
+     stage never folds, and that card shows a selected ring. ⤢ in the thread header gives the
+     thread the window (the board folds to the strip, as in level 3).
+  3. **Stage + tools.** Opening the thread's right panel (Diff, Files, Browser, Terminal, a
+     pull request, a subagent…) folds the board to the **strip**; chat and tools share the
+     space.
+  4. **Tool focus.** Upstream's maximize gives the tool the whole stage; the strip stays.
+- **Strip:** a slim column (about 52px): the board icon with the Needs-you count, the lane
+  counts, then the project marks (with a status dot) of the Needs-you and Unread threads,
+  which put that thread on the stage directly; New thread at the bottom. The board icon or
+  **B** slides the full board over the work; picking a card there switches the stage, Esc or
+  a click outside closes it.
+- **Tools** are upstream's right panel, unchanged and per thread: switching threads brings that
+  thread's tabs along. Only the container around it changes.
+- **Narrow windows** (under 900px): one column at a time. The stage goes full width with a
+  back arrow to the board; tools stay upstream's sheet over the chat; no strip.
+- **New thread** opens the draft composer on the stage right away, with the project
+  preselected (the project on stage, else the last one used) and a project picker inside the
+  composer; the + on a swimlane picks that project; **N** is the shortcut. Model, worktree and
+  `t3.json` defaults work as usual. Sending keeps you in the new thread; its card appears in
+  the board beside it, scrolls into view and rings once.
+- **Read state while open:** an Unread card you open stays in _Unread_ (without its dot) while
+  it is on the stage, and moves to _Done_ when you leave it, so cards never jump under you.
+- **Pages:** Settings, Pull requests, Issues and Usage open on the stage too.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
   sidebar order; collapsible; hidden when empty), crossed with four **lanes** (columns): _Needs you_ → _Working_ →
   _Unread_ → _Done_.
@@ -114,39 +133,40 @@ drives the fake live simulation and the theme.
   **quick actions** (Approve/Deny, answer options, Retry, switch model, Fix checks/Open PR); PR,
   diff and queued chips. Project, branch and model stay off the card (the swimlane and the thread
   view carry them).
-- **Click:** opens the thread beside the rail (there is no peek). Hovering a card or rail row
-  swaps its time for Snooze (clock, with the preset menu) and Settle, like the sidebar row.
-  Stop lives in the thread view.
+- **Click:** puts the thread on the stage (there is no peek). Hovering a card or a strip mark
+  swaps its time for Snooze (clock, with the preset menu) and Settle, like the sidebar row; a
+  card's menu (right-click or "…") holds rename, pin, archive, delete and copy path. Stop
+  lives in the thread view.
 - **Keyboard:** arrows move between cards on the board (up/down walk a lane across projects),
-  Enter opens. No shortcut to toggle the board yet.
+  Enter opens, Esc steps back a level, B toggles the board over the work while it is folded,
+  N starts a new thread. Letter shortcuts are ignored while typing.
 - **Live:** cards slide to their new lane once (short FLIP transition) and flash once.
   Nothing animates continuously.
 
 ## Open questions
 
-1. **Nightly downloads.** `TRADEMARK.md` forbids distributing builds that carry T3 Code's name,
-   logos or icons. The name and the "unofficial fork" notice are done (see the 2026-11-27
-   Threadboard entry); the icons still carry the T3 mark and need our own logo first.
-   Upstream's release workflow only runs in `pingdotgg/t3code` and needs paid runners and
-   signing secrets, so a fork nightly would be a new, smaller workflow. For personal use, a
-   local `vp run dist:desktop:dmg:arm64` build needs neither.
+1. **Signing and auto-update.** Installers are unsigned (macOS warns once, Windows SmartScreen
+   warns) and never update themselves; macOS cannot auto-update an unsigned app. Revisit when
+   there are users other than the developer.
 
-## Remaining work (review, 2026-11-27)
+## Remaining work (plan, 2026-11-28)
 
-Gaps against the UX draft, roughly by value:
+Tracked in the epic issue on cogwal/threadboard ("Threadboard 1.0"). In order:
 
-1. Project filter in the board header (only the text search exists).
-2. "Woke" chip on a card after a snoozed thread wakes.
-3. Keyboard shortcut to toggle between the board and the last thread.
-4. "Queued" chip when a follow-up waits behind a running turn (`hasQueuedTurnStart`).
-5. Remember collapsed swimlanes and rail sections between visits.
-6. Rail rows lack the old sidebar's row menu (rename, pin, archive, delete, copy path); those
-   live in the thread view or the command palette for now.
-7. Settled threads beyond the latest ten are only reachable through search.
+1. **Stage model** (phase 3c), in three steps: (a) the stage beside the board and the compact
+   board replacing the rail; (b) the strip, the board flyout, focus and Esc levels with the
+   right panel; (c) the new-thread flow, pages on the stage, read state while open, narrow
+   windows.
+2. Board gaps: project filter in the header; "Woke" chip; "Queued" chip
+   (`hasQueuedTurnStart`); card menu (rename, pin, archive, delete, copy path); collapsed
+   swimlanes remembered between visits; settled threads beyond the latest ten reachable from
+   the Settled menu.
+3. Distribution (phase 5): no T3 branding left in what ships; installers for macOS (arm64 and
+   x64), Windows and Linux on every release; a README for Threadboard.
+4. Upstream: instructions and a check that keep merging upstream cheap.
 
-Quality gaps: a browser test for the board and the rail (only logic unit tests exist); a check of
-the Electron app (macOS window buttons vs the board header); a remote environment; a profile
-with a few hundred threads (the rail and the footer badge derive lanes on every shell change).
+Quality gaps: browser tests for the board and the stage; a check of the Electron app (macOS
+window buttons vs the board header); a remote environment; a profile with a few hundred threads.
 
 ## Phases
 
@@ -156,8 +176,10 @@ with a few hundred threads (the rail and the footer badge derive lanes on every 
 | 1   | UX prototype        | Clickable mock with fake threads: lanes, card anatomy, click and Ctrl-click flow        | done             |
 | 2   | Data spike          | Map lanes, cards and the peek to real thread state in client-runtime                    | done             |
 | 3   | Build               | Board behind a Labs toggle, in small steps (shell → lanes → cards → peek → live polish) | steps 1–4 done   |
-| 3b  | Board as home       | Board is the home page; folds into a rail beside the thread; no peek                    | done; see review |
+| 3b  | Board as home       | Board is the home page; folds into a rail beside the thread; no peek                    | done             |
+| 3c  | Stage model         | Board, stage and tools share one surface; the rail retires                              | in progress      |
 | 4   | Upstream (optional) | Ideas discussion upstream with a demo                                                   | -                |
+| 5   | Distribution        | Threadboard name and mark everywhere; installers for macOS, Windows, Linux; README      | in progress      |
 
 ## Data map (phase 2)
 
@@ -309,6 +331,28 @@ Add new entries at the bottom: date, decision, reason.
   TRADEMARK.md asks forks to use their own branding. Sources: `assets/*/app-icon.icon`, also
   in the threadboard.dev repo under `brand/`.
 
+- **2026-11-28** The developer handed the overnight build to an agent acting as product
+  owner, with the instruction to decide as it goes. Its decisions below are marked (PO); the
+  developer can overturn any of them.
+- **2026-11-28** (PO) **Stage model.** The board stays on screen: a thread, draft or page opens
+  on a stage beside it, tools open beside the thread, and the board folds to a strip only when
+  tools need the room (four levels, Esc steps back). The compact board replaces the rail.
+  Supersedes the 2026-11-27 entries on the rail and on "sending returns to the board". Reason:
+  the developer found the board "hidden" because all real work happened in the rail layout;
+  the developer approved the prototype (`prototype/stage.html`) as "really good".
+- **2026-11-28** (PO) Tools stay upstream's per-thread right panel; only its container changes.
+  Reason: merge cost, and "a thread has its workspace" is already how upstream behaves.
+- **2026-11-28** (PO) New thread opens the composer at once with the project preselected and a
+  picker inside it; sending stays in the thread. Reason: the board is visible beside it, so
+  there is nothing to return to.
+- **2026-11-28** (PO) An Unread card you open moves to Done when you leave it, not when you open
+  it. Reason: with the board beside the thread, the card would jump lanes under your eyes.
+- **2026-11-28** (PO) The repo is renamed **cogwal/threadboard** and issues are enabled; work is
+  tracked in an epic issue there. One word, "Threadboard", is the product name everywhere,
+  including the logo lockup; "the board" is the feature.
+- **2026-11-28** (PO) Releases ship installers for macOS (arm64 and x64), Windows (x64) and
+  Linux (x64 AppImage and deb), still unsigned and without auto-update (open question 1).
+
 ## Prior art (upstream, all closed)
 
 - #9046: board view of simultaneous live chats; maintainers declined it "in its current
@@ -321,7 +365,7 @@ Read these before designing something they already tried.
 
 ## Fork workflow
 
-- Remotes: `origin` = cogwal/t3code (push here); `upstream` = pingdotgg/t3code (fetch
+- Remotes: `origin` = cogwal/threadboard (renamed from cogwal/t3code on 2026-11-28; push here); `upstream` = pingdotgg/t3code (fetch
   only, push disabled).
 - Pull upstream changes: `git fetch upstream && git merge upstream/main` on `main`. Do
   this often; upstream moves several times a day.

@@ -1,6 +1,6 @@
 # T3 Code
 
-> **Fork note (cogwal/t3code).** This fork is building the **Thread Board**: a live board
+> **Fork note (cogwal/threadboard).** This fork is building the **Thread Board**: a live board
 > where threads are cards that move between lanes on their own. Before any board work,
 > read [fork/thread-board/VISION.md](fork/thread-board/VISION.md). It holds the end goal,
 > the principles, the open questions and the decision log. Record the developer's
