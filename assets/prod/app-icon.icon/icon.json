@@ -1,13 +1,14 @@
 {
   "fill": {
-    "solid": "display-p3:0.00000,0.00000,0.00000,1.00000"
+    "solid": "display-p3:0.05490,0.05882,0.07059,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
+          "glass": true,
           "image-name": "text.svg",
-          "name": "Text",
+          "name": "Bars",
           "position": {
             "scale": 8.5,
             "translation-in-points": [0, 0]

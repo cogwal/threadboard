@@ -302,6 +302,12 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-28** Threads with no visit mark at all read as read, like upstream. That only
   covers imported history: the server sets the first mark when a thread's first turn is sent,
   so threads started by an agent, a delegate or a schedule still land in _Unread_.
+- **2026-11-28** The fork uses its own mark (three lane bars) instead of T3 branding on every
+  surface: app icons (dev, nightly, prod), web favicons, Android and iOS assets, the widget,
+  DMG art and the in-app glyph. The logo lockup reads "Thread Board". Everything else still
+  says "T3 Code" for now, including the app name and window title. Reason: upstream's
+  TRADEMARK.md asks forks to use their own branding. Sources: `assets/*/app-icon.icon`, also
+  in the threadboard.dev repo under `brand/`.
 
 ## Prior art (upstream, all closed)
 
