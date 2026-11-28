@@ -160,6 +160,56 @@ function compareActivity(
   return Date.parse(a.activityAt) - Date.parse(b.activityAt);
 }
 
+// Keep BOARD_STAGE_WIDTH in step with the board's width class in ThreadBoardPage.
+export const BOARD_STAGE_WIDTH = { min: 420, share: 0.4, max: 680 } as const;
+const LANE_MIN_WIDTH = 220;
+const SLIM_LANE_WIDTH = 40;
+const LANE_GAP = 10;
+// The scroller's side padding, plus room for a classic scrollbar.
+const BOARD_INSET = 48;
+/** Lanes keep their full width in this order when not all fit: what needs you first. */
+const LANE_FOLD_ORDER: ReadonlyArray<BoardLane> = ["needs", "unread", "working", "done"];
+
+/** The board's width: the whole window, or its share beside the stage. */
+export function resolveBoardWidth(viewportWidth: number, besideStage: boolean): number {
+  if (!besideStage) return viewportWidth;
+  const { min, share, max } = BOARD_STAGE_WIDTH;
+  return Math.min(max, Math.max(min, viewportWidth * share));
+}
+
+/** How many lanes fit side by side; the others fold into slim count columns. At least one. */
+export function countBoardLanesThatFit(width: number): number {
+  let count = BOARD_LANES.length;
+  const slots = BOARD_LANES.length;
+  while (
+    count > 1 &&
+    count * LANE_MIN_WIDTH +
+      (slots - count) * SLIM_LANE_WIDTH +
+      (slots - 1) * LANE_GAP +
+      BOARD_INSET >
+      width
+  ) {
+    count -= 1;
+  }
+  return count;
+}
+
+/**
+ * The lanes shown at full width. The lane holding the card on stage never folds, and neither does
+ * the lane the user last swapped in, even when that is more than fit.
+ */
+export function resolveFullBoardLanes(input: {
+  readonly fit: number;
+  readonly stageLane: BoardLane | null;
+  readonly pickedLane: BoardLane | null;
+}): ReadonlySet<BoardLane> {
+  const pinned = new Set<BoardLane>();
+  if (input.stageLane !== null) pinned.add(input.stageLane);
+  if (input.pickedLane !== null) pinned.add(input.pickedLane);
+  const order = [...pinned, ...LANE_FOLD_ORDER.filter((lane) => !pinned.has(lane))];
+  return new Set(order.slice(0, Math.max(input.fit, pinned.size)));
+}
+
 export type BoardArrowKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";
 
 /**
