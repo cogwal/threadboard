@@ -133,7 +133,13 @@ export function BoardStatusLabel(props: { card: BoardCard }) {
       ? resolveWorkingStartedAt(card.thread)
       : null;
   return (
-    <span className={cn("flex min-w-0 items-center gap-1.5 text-xs font-medium", status.className)}>
+    <span
+      className={cn(
+        "flex min-w-0 items-center gap-1.5 text-xs font-medium",
+        // Read turns go grey; the green check is for what you have not seen yet.
+        card.lane === "done" ? "text-muted-foreground" : status.className,
+      )}
+    >
       <StatusIcon aria-hidden className="size-3.5 shrink-0" />
       <span className="truncate">{m(status.label)}</span>
       {workingStartedAt === null ? null : (

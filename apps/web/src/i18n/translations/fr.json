@@ -13114,7 +13114,6 @@
   "e37e75744340f109": "Tableau, {count} pour vous",
   "ba6e4141506f646b": "Rien en attente",
   "28d8c2fde218b6a3": "Rien en cours",
-  "968118fc56ec411c": "Rien à relire",
   "d454bfdeea6f1129": "Ouvrir l’aperçu",
   "8363b914aade0bdc": "Agrandir le panneau ({shortcut})",
   "6f9f7ac334779864": "Rétablir la taille du panneau ({shortcut})",
@@ -13201,5 +13200,9 @@
   "236911500e5aff7c": "Les agents attendent sans cesse que le système libère de la mémoire.",
   "81aafe06d7fede9a": "Là où T3 Code conserve ses données et ses worktrees",
   "9429f8ff8866edac": "Processeur",
-  "79a21371b8db96da": "Le travail attend un processeur libre ou le disque, les agents sont donc lents."
+  "79a21371b8db96da": "Le travail attend un processeur libre ou le disque, les agents sont donc lents.",
+  "5345dbcc9b282d15": "Marquer comme lu",
+  "6d2df7183faeedc1": "Non lus",
+  "33a279e51f602462": "Rien à lire",
+  "d5b68f415593d4d5": "Rien de terminé"
 }

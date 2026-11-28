@@ -13114,7 +13114,6 @@
   "e37e75744340f109": "Board, {count} brauchen dich",
   "ba6e4141506f646b": "Nichts wartet",
   "28d8c2fde218b6a3": "Nichts läuft",
-  "968118fc56ec411c": "Nichts zu prüfen",
   "d454bfdeea6f1129": "Vorschau öffnen",
   "8363b914aade0bdc": "Panel maximieren ({shortcut})",
   "6f9f7ac334779864": "Panelgröße wiederherstellen ({shortcut})",
@@ -13201,5 +13200,9 @@
   "236911500e5aff7c": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt.",
   "81aafe06d7fede9a": "Wo T3 Code seine Daten und Worktrees speichert",
   "9429f8ff8866edac": "CPU",
-  "79a21371b8db96da": "Die Arbeit wartet auf eine freie CPU oder auf die Festplatte, daher laufen Agents langsam."
+  "79a21371b8db96da": "Die Arbeit wartet auf eine freie CPU oder auf die Festplatte, daher laufen Agents langsam.",
+  "5345dbcc9b282d15": "Als gelesen markieren",
+  "6d2df7183faeedc1": "Ungelesen",
+  "33a279e51f602462": "Nichts zu lesen",
+  "d5b68f415593d4d5": "Nichts erledigt"
 }

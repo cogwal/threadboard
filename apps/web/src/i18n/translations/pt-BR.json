@@ -13114,7 +13114,6 @@
   "e37e75744340f109": "Quadro, {count} precisam de você",
   "ba6e4141506f646b": "Nada esperando",
   "28d8c2fde218b6a3": "Nada em execução",
-  "968118fc56ec411c": "Nada para revisar",
   "d454bfdeea6f1129": "Abrir pré-visualização",
   "8363b914aade0bdc": "Maximizar painel ({shortcut})",
   "6f9f7ac334779864": "Restaurar tamanho do painel ({shortcut})",
@@ -13201,5 +13200,9 @@
   "236911500e5aff7c": "Os agentes ficam esperando enquanto o sistema libera memória.",
   "81aafe06d7fede9a": "Onde o T3 Code guarda seus dados e worktrees",
   "9429f8ff8866edac": "CPU",
-  "79a21371b8db96da": "O trabalho espera por uma CPU livre ou pelo disco, então os agentes ficam lentos."
+  "79a21371b8db96da": "O trabalho espera por uma CPU livre ou pelo disco, então os agentes ficam lentos.",
+  "5345dbcc9b282d15": "Marcar como lida",
+  "6d2df7183faeedc1": "Não lidas",
+  "33a279e51f602462": "Nada para ler",
+  "d5b68f415593d4d5": "Nada concluído"
 }

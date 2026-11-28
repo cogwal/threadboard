@@ -34,14 +34,15 @@ import {
 const LANE_LABEL: Record<BoardLane, { label: string; dotClassName: string }> = {
   needs: { label: msg("Needs you", { $context: "board lane" }), dotClassName: "bg-warning" },
   working: { label: msg("Working", { $context: "board lane" }), dotClassName: "bg-info" },
-  done: { label: msg("Done", { $context: "board lane" }), dotClassName: "bg-success" },
+  unread: { label: msg("Unread", { $context: "board lane" }), dotClassName: "bg-success" },
+  done: { label: msg("Done", { $context: "board lane" }), dotClassName: "bg-muted-foreground/50" },
 };
 const SETTLED_SHOWN = 10;
 
 /**
  * The board folded into the sidebar while a thread or a new draft has the stage. Same lanes
- * as the board, every project together; only Needs you stays at full strength so the rail
- * does not compete with the thread.
+ * as the board, every project together; only Needs you and Unread stay at full strength so the
+ * rail does not compete with the thread.
  */
 export function ThreadBoardRail() {
   const gt = useGT();
@@ -291,14 +292,16 @@ function RailRow(props: {
       />
       <span className="pointer-events-none truncate text-sm font-medium">{props.title}</span>
       <span className="pointer-events-none flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-        {props.status}
+        {props.status === null ? null : <span className="flex shrink-0">{props.status}</span>}
         {props.project === null ? null : (
           <span className="flex min-w-0 items-center gap-1">
             <ProjectFavicon project={props.project.favicon} className="size-3 shrink-0" />
             <span className="truncate">{props.project.displayName}</span>
           </span>
         )}
-        {props.actions ? <span className="ml-auto flex">{props.actions}</span> : null}
+        {props.actions ? (
+          <span className="ml-auto flex h-4 items-center">{props.actions}</span>
+        ) : null}
       </span>
     </div>
   );
@@ -317,17 +320,12 @@ function RailCardRow(props: {
       title={card.thread.title}
       label={gt("Open {title}", { title: card.thread.title })}
       current={props.current}
-      quiet={card.lane !== "needs"}
+      quiet={card.lane !== "needs" && card.lane !== "unread"}
       onOpen={props.onOpen}
-      status={<BoardStatusLabel card={card} />}
+      // A read Done row needs no status: its section says it.
+      status={card.lane === "done" ? null : <BoardStatusLabel card={card} />}
       project={props.project}
-      actions={
-        <ThreadBoardCardActions
-          card={card}
-          host="rail"
-          surfaceClassName={props.current ? "bg-sidebar-row-active" : "bg-accent"}
-        />
-      }
+      actions={<ThreadBoardCardActions card={card} host="rail" />}
     />
   );
 }

@@ -26,11 +26,27 @@ describe("resolveBoardLane", () => {
     ["offline", "working"],
     ["ready", "done"],
   ])("puts a %s thread in %s", (status, lane) => {
-    expect(resolveBoardLane({ status, pullRequestChecksFailing: false })).toBe(lane);
+    expect(resolveBoardLane({ status, pullRequestChecksFailing: false, unread: false })).toBe(lane);
   });
 
-  it("moves a finished thread whose pull request checks fail to Needs you", () => {
-    expect(resolveBoardLane({ status: "ready", pullRequestChecksFailing: true })).toBe("needs");
+  it("keeps a finished turn in Unread until the thread is opened", () => {
+    expect(
+      resolveBoardLane({ status: "ready", pullRequestChecksFailing: false, unread: true }),
+    ).toBe("unread");
+  });
+
+  it("only sorts finished turns by read state", () => {
+    expect(
+      resolveBoardLane({ status: "working", pullRequestChecksFailing: false, unread: true }),
+    ).toBe("working");
+  });
+
+  it("moves a finished thread whose pull request checks fail to Needs you, read or not", () => {
+    for (const unread of [true, false]) {
+      expect(resolveBoardLane({ status: "ready", pullRequestChecksFailing: true, unread })).toBe(
+        "needs",
+      );
+    }
   });
 });
 
@@ -47,11 +63,14 @@ describe("buildRailLanes", () => {
       card("n-early", "needs", 10),
       card("w-early", "working", 5),
       card("w-late", "working", 40),
+      card("u-early", "unread", 3),
+      card("u-late", "unread", 4),
       card("d-early", "done", 1),
       card("d-late", "done", 2),
     ]);
     expect(lanes.needs.map((entry) => entry.id)).toEqual(["n-early", "n-late"]);
     expect(lanes.working.map((entry) => entry.id)).toEqual(["w-late", "w-early"]);
+    expect(lanes.unread.map((entry) => entry.id)).toEqual(["u-late", "u-early"]);
     expect(lanes.done.map((entry) => entry.id)).toEqual(["d-late", "d-early"]);
   });
 });

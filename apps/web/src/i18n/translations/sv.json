@@ -13121,7 +13121,6 @@
   "e37e75744340f109": "Tavla, {count} behöver dig",
   "ba6e4141506f646b": "Inget väntar",
   "28d8c2fde218b6a3": "Inget körs",
-  "968118fc56ec411c": "Inget att granska",
   "d454bfdeea6f1129": "Öppna förhandsvisning",
   "8363b914aade0bdc": "Maximera panelen ({shortcut})",
   "6f9f7ac334779864": "Återställ panelens storlek ({shortcut})",
@@ -13208,5 +13207,9 @@
   "236911500e5aff7c": "Agenterna väntar hela tiden medan systemet frigör minne.",
   "81aafe06d7fede9a": "Där T3 Code sparar sina data och worktrees",
   "9429f8ff8866edac": "Processor",
-  "79a21371b8db96da": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt."
+  "79a21371b8db96da": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt.",
+  "5345dbcc9b282d15": "Markera som läst",
+  "6d2df7183faeedc1": "Olästa",
+  "33a279e51f602462": "Inget att läsa",
+  "d5b68f415593d4d5": "Inget klart"
 }

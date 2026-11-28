@@ -1,7 +1,9 @@
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 
 import { useDelegatedUnderParent, useQuietThreadShells } from "../../state/entities";
+import { useUiStateStore } from "../../uiStateStore";
 import { filterSidebarV2VisibleThreads, useSnoozeWakeClock } from "../Sidebar.logic";
 import { resolveBoardCard, type BoardCard } from "./threadBoard.logic";
 
@@ -22,11 +24,16 @@ export function useBoardThreads(): BoardThreads {
   const threads = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
   const now = new Date(useSnoozeWakeClock(threads)).toISOString();
+  const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const cards: BoardCard[] = [];
   const snoozed: EnvironmentThreadShell[] = [];
   const settled: EnvironmentThreadShell[] = [];
   for (const thread of filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent)) {
-    const card = resolveBoardCard(thread, now);
+    const card = resolveBoardCard(
+      thread,
+      now,
+      localLastVisitedAtById[scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id))],
+    );
     if (card !== null) cards.push(card);
     else if (thread.settledOverride === "settled") settled.push(thread);
     else if (effectiveSnoozed(thread, { now })) snoozed.push(thread);

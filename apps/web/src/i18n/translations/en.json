@@ -13122,7 +13122,6 @@
   "e37e75744340f109": "Board, {count} need you",
   "ba6e4141506f646b": "Nothing waiting",
   "28d8c2fde218b6a3": "Nothing running",
-  "968118fc56ec411c": "Nothing to review",
   "d454bfdeea6f1129": "Open preview",
   "8363b914aade0bdc": "Maximize panel ({shortcut})",
   "6f9f7ac334779864": "Restore panel size ({shortcut})",
@@ -13209,5 +13208,9 @@
   "236911500e5aff7c": "Agents keep waiting while the system frees up memory.",
   "81aafe06d7fede9a": "Where T3 Code keeps its data and worktrees",
   "9429f8ff8866edac": "CPU",
-  "79a21371b8db96da": "Work waits for a free CPU or for the disk, so agents run slowly."
+  "79a21371b8db96da": "Work waits for a free CPU or for the disk, so agents run slowly.",
+  "5345dbcc9b282d15": "Mark read",
+  "6d2df7183faeedc1": "Unread",
+  "33a279e51f602462": "Nothing to read",
+  "d5b68f415593d4d5": "Nothing done"
 }

@@ -41,10 +41,15 @@ const LANE_PRESENTATION: Record<BoardLane, { label: string; empty: string; dotCl
       empty: msg("Nothing running", { $context: "empty board lane" }),
       dotClassName: "bg-info",
     },
+    unread: {
+      label: msg("Unread", { $context: "board lane" }),
+      empty: msg("Nothing to read", { $context: "empty board lane" }),
+      dotClassName: "bg-success",
+    },
     done: {
       label: msg("Done", { $context: "board lane" }),
-      empty: msg("Nothing to review", { $context: "empty board lane" }),
-      dotClassName: "bg-success",
+      empty: msg("Nothing done", { $context: "empty board lane" }),
+      dotClassName: "bg-muted-foreground/50",
     },
   };
 
@@ -152,8 +157,8 @@ export function ThreadBoardPage(props: { background?: boolean } = {}) {
             </p>
           ) : (
             // The last swimlane grows, so its lanes reach the bottom instead of stopping mid-page.
-            <div className="flex min-w-[46rem] grow flex-col">
-              <div className="sticky top-0 z-10 grid grid-cols-3 gap-2.5 bg-background surface-grain pt-3 pb-1.5">
+            <div className="flex min-w-[60rem] grow flex-col">
+              <div className="sticky top-0 z-10 grid grid-cols-4 gap-2.5 bg-background surface-grain pt-3 pb-1.5">
                 {BOARD_LANES.map((lane) => (
                   <div key={lane} className="flex items-center gap-2 px-1 text-sm font-semibold">
                     <span
@@ -208,7 +213,7 @@ export function ThreadBoardPage(props: { background?: boolean } = {}) {
                       </span>
                     </button>
                     {isCollapsed ? null : (
-                      <div className="mt-1 grid grow grid-cols-3 gap-2.5">
+                      <div className="mt-1 grid grow grid-cols-4 gap-2.5">
                         {BOARD_LANES.map((lane) =>
                           // Empty lanes stay short, so a calm board does not read as broken.
                           lanes[lane].length === 0 ? (

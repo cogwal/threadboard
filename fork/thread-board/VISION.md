@@ -73,18 +73,18 @@ drives the fake live simulation and the theme.
   "Search all threads"), the search field, then the update pill, Pull requests, Issues, Usage
   and Settings. The last swimlane grows so lanes with cards reach the bottom of the window;
   empty lanes stay one short dashed row ("Nothing waiting", "Nothing running", "Nothing to
-  review"). Settings and Usage opened from the board keep the board behind them. A thread or draft open: the board
+  read", "Nothing done"). Settings and Usage opened from the board keep the board behind them. A thread or draft open: the board
   folds into the **rail**, which replaces upstream's thread list in the sidebar.
 - **Home control:** a board icon (with the Needs-you count) sits beside the sidebar toggle in
   the title bar on every page but the board, so the way home stays when the sidebar is collapsed.
 - **Rail:** New thread and search (on web in the title row after the toggle and the home
-  control, no brand row; on desktop under the title row); then _Needs you_, _Working_ and
-  _Done_ with every project together, sorted like the board; unsent drafts sit in _Working_ as
+  control, no brand row; on desktop under the title row); then _Needs you_, _Working_, _Unread_
+  and _Done_ with every project together, sorted like the board; unsent drafts sit in _Working_ as
   dashed rows (the draft on screen too, even while empty); then collapsed
   _Snoozed_ and _Settled_ (the latest ten, plus "Search all threads", the command palette),
   which open by themselves while they hold the thread on screen.
-  Only _Needs you_ rows stay at full strength, the rest are dimmed and nothing flashes, so the
-  rail does not compete with the thread. The sidebar footer (Settings, Pull requests, Issues,
+  Only _Needs you_ and _Unread_ rows stay at full strength, the rest are dimmed and nothing
+  flashes, so the rail does not compete with the thread. _Done_ rows drop their status label. The sidebar footer (Settings, Pull requests, Issues,
   Usage, updates) stays at the bottom.
 - **New thread:** from the board it asks for a project (the "New thread in…" picker); from the
   rail it starts in the project on screen (Shift-click picks). Either way the regular draft
@@ -92,20 +92,23 @@ drives the fake live simulation and the theme.
   **Sending it returns to the board**, where its new card scrolls into view and rings once;
   the Resume chip (or browser Back) goes into the thread.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
-  sidebar order; collapsible; hidden when empty), crossed with three **lanes** (columns): _Needs you_ → _Working_ → _Done_.
+  sidebar order; collapsible; hidden when empty), crossed with four **lanes** (columns): _Needs you_ → _Working_ →
+  _Unread_ → _Done_.
   A project filter and a text filter sit in the header.
 - **Lanes:** _Needs you_ holds approvals, questions, failed turns, usage limits and PRs with
   failing checks, oldest wait first. _Working_ holds setting up, working, and waiting
   (on subagents or on background work the agent started, which it resumes from on its own),
   plus running threads whose environment lost its connection (Connecting, Reconnecting,
-  Offline; no running clock). _Done_ holds finished turns (diff or PR), the same word the sidebar uses. Other
-  lanes sort newest first. A merged or settled thread leaves the board but stays in the
+  Offline; no running clock). _Unread_ holds finished turns you have not opened since they finished; opening the
+  thread moves it to _Done_, which holds the finished turns you have seen. Read state is the
+  server's `lastVisitedAt` (the sidebar's green "Completed"), so it follows you across devices.
+  Hover gives Unread cards "Mark read" and Done cards "Mark unread". Other lanes sort newest first. A merged or settled thread leaves the board but stays in the
   sidebar, and it comes back with Reopen (thread view, or Undo right after settling).
 - **Snooze:** a snoozed thread leaves the board until it wakes, then returns to its lane on
   top with a "Woke" chip (cleared once you open it). It wakes early if it starts waiting
   on you. Snooze sits on the card's hover controls; Undo right after snoozing, and "Wake now" in the
   thread view. Snoozed threads stay reachable in the rail's _Snoozed_ section.
-- **Card:** status (icon, label, working time) and time since last activity; the title; a grey
+- **Card:** status (icon, label, working time; grey once read in _Done_) and time since last activity; the title; a grey
   line from thread state, only when it adds something (the running command or tool call, or the
   last assistant message of a finished turn); for Needs-you cards, the request itself with
   **quick actions** (Approve/Deny, answer options, Retry, switch model, Fix checks/Open PR); PR,
@@ -291,6 +294,14 @@ Add new entries at the bottom: date, decision, reason.
   `.env`, or local builds get Connect back.
 - **2026-11-27** Empty lanes stay short, with a placeholder ("Nothing waiting"), while lanes with
   cards still reach the bottom. Reason: full-height dashed boxes made the calm state look broken.
+
+- **2026-11-28** A fourth lane, _Unread_, between _Working_ and _Done_: a finished turn stays
+  there until you open the thread (or Mark read), and Mark unread sends it back. Reason: a
+  thread that finished without needing you went straight to _Done_ before you had read it. The
+  column's width is fine now that the peek is gone.
+- **2026-11-28** Threads with no visit mark at all read as read, like upstream. That only
+  covers imported history: the server sets the first mark when a thread's first turn is sent,
+  so threads started by an agent, a delegate or a schedule still land in _Unread_.
 
 ## Prior art (upstream, all closed)
 
