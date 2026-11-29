@@ -26,9 +26,8 @@ import {
 import { BoardIconMenu } from "./BoardIconMenu";
 import { useBoardPageLinks } from "./ThreadBoardUtilities";
 import { boardProjectRefKey } from "./threadBoard.logic";
+import { useBoardSettledShelf } from "./useBoardSettledShelf";
 import type { BoardProjectLabel } from "./useBoardProjectLabels";
-
-const SETTLED_SHOWN = 10;
 
 interface ShelvesProps {
   snoozed: ReadonlyArray<EnvironmentThreadShell>;
@@ -40,8 +39,8 @@ interface ShelvesProps {
 }
 
 /**
- * The threads that left the board, one click away: snoozed ones until they wake and the most
- * recently settled ones, each opening the thread on the stage.
+ * The threads that left the board, one click away: snoozed ones until they wake and settled
+ * ones, most recent first, each opening the thread on the stage.
  */
 export function ThreadBoardShelves(shelves: ShelvesProps) {
   const props = inProjectScope(shelves);
@@ -68,7 +67,7 @@ export function ThreadBoardShelves(shelves: ShelvesProps) {
           <ChevronDownIcon aria-hidden className="text-muted-foreground" />
         </MenuTrigger>
         <MenuPopup side="bottom" align="start" className="max-w-80">
-          <ShelfItems {...props} threads={props.settled.slice(0, SETTLED_SHOWN)} />
+          <SettledShelfItems {...props} />
         </MenuPopup>
       </Menu>
     </div>
@@ -104,7 +103,7 @@ export function ThreadBoardMenu(shelves: ShelvesProps) {
             {gt("Settled", { $context: "board shelf of threads that left the board" })}
           </MenuSubTrigger>
           <MenuSubPopup className="max-w-80">
-            <ShelfItems {...props} threads={props.settled.slice(0, SETTLED_SHOWN)} />
+            <SettledShelfItems {...props} />
           </MenuSubPopup>
         </MenuSub>
         <MenuSeparator />
@@ -126,10 +125,38 @@ function inProjectScope(props: ShelvesProps): ShelvesProps {
   return { ...props, snoozed: props.snoozed.filter(listed), settled: props.settled.filter(listed) };
 }
 
+/** The settled rows, mounted only while the menu is open, with "Show more" under them. */
+function SettledShelfItems(props: ShelvesProps) {
+  const gt = useGT();
+  const shelf = useBoardSettledShelf(props.settled, props.projectScope);
+  return (
+    <ShelfItems
+      threads={shelf.rows}
+      projectLabels={props.projectLabels}
+      onOpen={props.onOpen}
+      more={
+        shelf.moreCount === 0 ? null : (
+          <MenuItem closeOnClick={false} aria-busy={shelf.loading} onClick={shelf.showMore}>
+            <ChevronDownIcon aria-hidden />
+            {shelf.loading
+              ? gt("Loading")
+              : shelf.failed
+                ? gt("Could not load older threads. Retry")
+                : gt("{count, plural, one {Show {count} more} other {Show {count} more}}", {
+                    count: shelf.moreCount,
+                  })}
+          </MenuItem>
+        )
+      }
+    />
+  );
+}
+
 function ShelfItems(props: {
   threads: ReadonlyArray<EnvironmentThreadShell>;
   projectLabels: ReadonlyMap<string, BoardProjectLabel>;
   onOpen: (thread: EnvironmentThreadShell) => void;
+  more?: ReactNode;
 }): ReactNode {
   return (
     <>
@@ -148,6 +175,7 @@ function ShelfItems(props: {
           </MenuItem>
         );
       })}
+      {props.more}
       {props.threads.length > 0 ? <MenuSeparator /> : null}
       <MenuItem onClick={() => openCommandPalette()}>
         <SearchIcon aria-hidden />
