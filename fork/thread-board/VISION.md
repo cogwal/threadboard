@@ -92,8 +92,8 @@ board, a thread and its tools share the window, 2026-11-28);
      it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage,
      then a lane you swapped in. Empty cells shrink, and a swimlane with nothing in the open
      lanes collapses to its header. The card on stage shows a selected ring, distinct from
-     keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ in the thread header gives the
-     thread the window (the board folds to the strip, as in level 3).
+     keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ beside the stage's close
+     button gives the thread the window (the board folds to the strip, as in level 3).
   3. **Stage + tools.** Opening the thread's right panel (Diff, Files, Browser, Terminal, a
      pull request, a subagent…) folds the board to the **strip**; chat and tools share the
      space.
@@ -386,8 +386,9 @@ Add new entries at the bottom: date, decision, reason.
   the lane it exists for.
 - **2026-11-29** (PO) "Read state while open" moved into S1, generalised: the card on stage keeps
   its lane until you leave it. Reason: pinning the open card's lane made whole columns swap.
-- **2026-11-29** (PO) Until S2 adds the strip, the board hides while the thread's right panel is
-  open, so the chat is never squeezed below upstream's minimum width.
+- **2026-11-29** (S2) While the thread's right panel is open (or maximized), the board folds to the
+  strip instead of hiding (S1's stopgap). The strip's lane counts open the flyout too; its marks
+  clip on a short window, New thread stays at the bottom.
 - **2026-11-29** (PO) The app keeps the name **Threadboard (Beta)**. Reason: renaming the product
   moves the Electron profile of existing installs, and it is a beta.
 - **2026-11-29** (PO) Threadboard turns the board on by default; the Labs toggle turns it off. The
@@ -395,6 +396,17 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-29** (PO) Threadboard never downloads or installs official T3 Code for the user
   (`t3 update`, server self-update, service install, SSH host setup). Reason: the fork
   publishes no CLI, and those flows would silently swap a Threadboard server for T3's.
+- **2026-11-29** (S2) ⤢ (thread focus) sits in the fork's stage controls beside the close button,
+  not in `ChatHeader.tsx`, and only on threads and drafts with the right panel closed. It lasts
+  across thread switches from the strip and ends on the board or a page. Reason: no upstream
+  touch, and at levels 3 and 4 the board is folded already.
+- **2026-11-29** (S2) Esc closes the right panel and restores a maximized tool first; upstream has
+  no Esc for either, so nothing is handled twice. The terminal and the browser keep their Esc.
+- **2026-11-29** (S2) B works only on threads and drafts while the board is folded (strip, or a
+  narrow window, where the flyout takes the whole width); at level 2 the board is already in
+  view. It gives way to fields, a user keybinding on a bare B and the right panel's launcher
+  letters. The flyout is the same board instance (no second subscription), 70% of the window up
+  to 720px.
 
 ## Prior art (upstream, all closed)
 
