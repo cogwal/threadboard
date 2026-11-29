@@ -309,7 +309,8 @@ export const make = Effect.gen(function* () {
       mcpHostedApproval: true,
       shellThreadFamilies: true,
       shellOlderSettled: true,
-      agentFeedback: true,
+      // Fork (Threadboard): reports travel with analytics, which the fork does not send.
+      agentFeedback: false,
     },
   };
 

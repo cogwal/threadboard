@@ -23,7 +23,10 @@ function launcherCommand(launcherPath: string) {
     : `'${launcherPath.replaceAll("'", `'"'"'`)}'`;
 }
 
-/** Desktop can run its bundled launcher without Node; everything else falls back to npx. */
+// Fork (Threadboard): `npx t3` runs official T3 Code, whose triage files issues upstream.
+const forkTriageFallback = () => FALLBACK_TRIAGE_COMMAND.replace("npx ", "");
+
+/** Desktop can run its bundled launcher without Node; everything else needs `t3` installed. */
 export async function resolveTriageCommand(bridge: DesktopBridge | undefined) {
   try {
     const state = await bridge?.cliCommand.getState();
@@ -34,7 +37,7 @@ export async function resolveTriageCommand(bridge: DesktopBridge | undefined) {
   } catch (error) {
     console.warn("Could not read the desktop CLI state.", error);
   }
-  return FALLBACK_TRIAGE_COMMAND;
+  return forkTriageFallback();
 }
 
 /** The update button only appears when the desktop updater has a newer build to offer. */
@@ -296,7 +299,7 @@ export function showBootError(error: unknown) {
   const updateNote = element("p", { id: "boot-error-update-note", hidden: true });
   if (bridge) mountUpdateButton(bridge, update, updateNote, announce);
 
-  const command = element("code", { textContent: FALLBACK_TRIAGE_COMMAND });
+  const command = element("code", { textContent: forkTriageFallback() });
   const copyCommand = element("button", {
     className: "boot-error-icon",
     type: "button",
