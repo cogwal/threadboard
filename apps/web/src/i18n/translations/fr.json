@@ -13073,7 +13073,6 @@
   "6456fecfcaa2109d": "Rechercher des fils sur le tableau",
   "3d9b354325f8f174": "Aucun fil ne correspond.",
   "1494b7c1d04e0d46": "Le tableau est vide. Les fils en cours, ceux qui attendent une action de votre part et ceux qui sont terminés apparaissent ici.",
-  "1df19884ab0b0a09": "Fait d’un tableau de tous les fils votre page d’accueil. Les fils passent d’eux-mêmes entre Pour vous, En cours et Terminé ; en ouvrir un replie le tableau dans la barre latérale.",
   "cb65b071f68809cc": "Tableau des fils",
   "c662a9233320e2a3": "bêta kanban colonnes couloirs vue d’ensemble pour vous en cours terminé",
   "aa14acb0ea65d943": "Vérifications en cours",
@@ -13229,6 +13228,7 @@
     },
     "."
   ],
+  "b429a82502083130": "Le tableau est votre page d’accueil : chaque fil passe de lui-même entre Pour vous, En cours, Non lus et Terminé, et s’ouvre sur une scène à côté. Désactivez-le pour retrouver la barre latérale classique.",
   "7254155eddd3db23": "Reprendre le brouillon",
   "509b8591bab4b850": "Achevé",
   "a3d7f947d2159832": "Afficher le tableau à côté du fil (Échap)",

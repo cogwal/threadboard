@@ -100,12 +100,18 @@ try {
   const page =
     context.pages()[0] ?? (await context.waitForEvent("page", { timeout: STEP_TIMEOUT_MS }));
   try {
-    step = `finding "${THREAD_TITLE}" in the sidebar`;
-    const thread = page.locator("li[data-thread-item]", { hasText: THREAD_TITLE });
+    // Fork: the thread board is on by default, so the thread opens from its card onto the stage.
+    step = `finding "${THREAD_TITLE}" on the board`;
+    const thread = page
+      .locator("article", { hasText: THREAD_TITLE })
+      .locator("button[data-board-card]");
     await thread.waitFor({ timeout: STEP_TIMEOUT_MS });
     step = "opening the thread";
     await thread.click();
-    await page.getByText(THREAD_MESSAGE).waitFor({ timeout: STEP_TIMEOUT_MS });
+    await page
+      .locator("[data-board-stage]")
+      .getByText(THREAD_MESSAGE)
+      .waitFor({ timeout: STEP_TIMEOUT_MS });
   } catch (error) {
     NodeFS.mkdirSync(artifactsDir, { recursive: true });
     await page

@@ -331,6 +331,13 @@ export const test = base.extend<{ t3: T3 }>({
       open: async (target = "/") => {
         const baseUrl = app.baseUrl ?? "";
         await browser.setCookies(await runPromise(signIn(baseUrl)));
+        // Fork: scenarios drive the sidebar, so a fresh browser starts with the board off.
+        await browser.addInitScript(() => {
+          const key = "t3code:client-settings:v1";
+          if (localStorage.getItem(key) !== null) return;
+          const boardOff = { threadBoardEnabled: false, threadBoardChosen: true };
+          localStorage.setItem(key, JSON.stringify(boardOff));
+        });
         await app.open(
           typeof target === "string"
             ? target

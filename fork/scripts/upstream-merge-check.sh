@@ -62,7 +62,7 @@ group_of() {
     pnpm-lock.yaml | */routeTree.gen.ts | *.graphql.ts) echo generated ;;
     *.png | *.ico | *.icns | assets/*.svg | assets/*/app-icon.icon/* | apps/mobile/assets/* | apps/desktop/resources/* | *Wordmark.tsx | scripts/export-*icons.ts) echo art ;;
     apps/web/src/branding.ts | apps/web/index.html | apps/web/public/manifest.webmanifest | apps/desktop/package.json | apps/desktop/src/app/Desktop* | scripts/build-desktop-artifact* | apps/mobile/app.config.ts | apps/mobile/src/components/*Brand* | apps/web/src/components/sidebar/SidebarChrome.tsx | apps/web/src/components/ui/standalone-page.tsx) echo branding ;;
-    apps/web/src/routes/* | apps/web/src/components/AppSidebarLayout.tsx | apps/web/src/components/sidebar/mainAppLocation.ts) echo toggle ;;
+    apps/web/src/routes/* | apps/web/src/components/AppSidebarLayout.tsx | apps/web/src/components/sidebar/mainAppLocation.ts | apps/web/src/localApi.ts | scripts/smoke-desktop-app.ts | scripts/scenarios/t3.ts) echo toggle ;;
     packages/contracts/* | apps/web/src/components/settings/* | apps/web/src/components/CommandPalette.tsx | oxlint-plugin-t3code/*) echo additive ;;
     .github/*) echo ci ;;
     *.md) echo docs ;;
