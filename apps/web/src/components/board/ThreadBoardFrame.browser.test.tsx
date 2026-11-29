@@ -380,7 +380,9 @@ describe("ThreadBoardFrame layout", () => {
       params: { environmentId: "environment-1", threadId: "thread-1" },
     });
     await userEvent.click(screen.getByRole("button", { name: "Give the thread the window" }));
-    await userEvent.click(screen.getByRole("button", { name: "Close, back to the board (Esc)" }));
+    await userEvent.click(
+      screen.getByRole("button", { exact: true, name: "Close, back to the board" }),
+    );
     await vi.waitFor(() => expect(useBoardLevels.getState().threadFocus).toBe(false));
   });
 
@@ -842,5 +844,63 @@ describe("Esc and B guards", () => {
     blurFocus();
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+});
+
+describe("Over the flyout and in the sheet band", () => {
+  it("keeps shortcuts for the covered stage from acting while the flyout is open", async () => {
+    using _levels = resetLevels();
+    using _bindings = useKeybindings([
+      { key: "mod+j", command: "terminal.toggle" },
+      { key: "mod+k", command: "commandPalette.toggle" },
+    ]);
+    await page.viewport(1280, 800);
+    await using _screen = await renderFrame(THREAD_PATH);
+    setThreadFocus(true);
+    // The chat's own window listener, mounted after the board's shortcuts as in the app.
+    const chat = vi.fn();
+    window.addEventListener("keydown", chat, true);
+    using _chat = { [Symbol.dispose]: () => window.removeEventListener("keydown", chat, true) };
+    const mod = navigator.platform.toLowerCase().includes("mac")
+      ? { metaKey: true }
+      : { ctrlKey: true };
+
+    press({ key: "j", code: "KeyJ", ...mod });
+    expect(chat).toHaveBeenCalledTimes(1);
+    setBoardFlyoutOpen(true);
+    press({ key: "j", code: "KeyJ", ...mod });
+    expect(chat).toHaveBeenCalledTimes(1);
+    // App-wide commands still pass.
+    press({ key: "k", code: "KeyK", ...mod });
+    expect(chat).toHaveBeenCalledTimes(2);
+  });
+
+  it("has no strip while the panel is a sheet (900–980px), but keeps it for thread focus", async () => {
+    using _levels = resetLevels();
+    await page.viewport(940, 800);
+    await using screen = await renderFrame(THREAD_PATH);
+    setThreadFocus(true);
+    await vi.waitFor(() => expect(strip()).not.toBeNull());
+    setThreadFocus(false);
+    const panel = openRightPanel("environment-1:thread-1");
+    using _panel = panel;
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("tools"));
+    expect(strip()).toBeNull();
+    expect(board().dataset.placement).toBe("hidden");
+  });
+
+  it("drops (Esc) from the close button above level 2, and the button in tool focus", async () => {
+    using _levels = resetLevels();
+    await page.viewport(1280, 800);
+    const panel = openRightPanel("environment-1:thread-1");
+    using _panel = panel;
+    await using screen = await renderFrame(THREAD_PATH);
+    await expect
+      .element(screen.getByRole("button", { name: "Close, back to the board", exact: true }))
+      .toBeVisible();
+    useRightPanelStore.getState().setMaximized(THREAD_REF, true);
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("tool-focus"));
+    expect(screen.getByRole("button", { name: /^Close, back to the board/ }).query()).toBeNull();
+    expect(strip()).not.toBeNull();
   });
 });

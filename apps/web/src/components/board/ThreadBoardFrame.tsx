@@ -12,16 +12,14 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useShownThreadRouteTarget } from "../../hooks/useShownThreadRouteTarget";
 import { isEditableFocused } from "../../lib/editableFocus";
-import { isBrowserSurfaceFocused, isPreviewFocused } from "../../lib/previewFocus";
+import { isBrowserSurfaceFocused } from "../../lib/previewFocus";
 import { surfaceShortcutKey } from "../../lib/surfaceShortcutKey";
 import { isTerminalFocused } from "../../lib/terminalFocus";
 import { cn } from "../../lib/utils";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
+import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
-import { resolveShortcutCommand } from "../../keybindings";
-import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { registerCommands } from "../../shortcuts/dispatcher";
-import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useProjects } from "../../state/entities";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -32,6 +30,7 @@ import {
   setThreadFocus,
   useBoardLevels,
 } from "./boardLevels";
+import { keybindingClaims, registerFlyoutShortcutGuard, surfaceLauncherClaims } from "./boardKeys";
 import { ThreadBoardPage, type BoardPlacement } from "./ThreadBoardPage";
 import { NARROW_WINDOW } from "./threadBoard.logic";
 import { useBoardStageTracking } from "./useBoardStageTracking";
@@ -62,6 +61,8 @@ function BoardAndStage(props: { children: ReactNode }) {
   if (!modalOpen && stagePathname !== pathname) setStagePathname(pathname);
   const hasProjects = useProjects().length > 0;
   const narrow = useMediaQuery({ max: NARROW_WINDOW });
+  // Upstream shows the right panel as a sheet over the chat up to here, its backdrop over the strip.
+  const panelSheet = useMediaQuery(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY);
   const panelThreadKey = useStagePanelThreadKey(target);
   const panel = useRightPanelStore((state) => {
     if (panelThreadKey === null) return "closed";
@@ -119,9 +120,11 @@ function BoardAndStage(props: { children: ReactNode }) {
           ? "thread-focus"
           : "stage";
   const withBoard = placement !== null && placement !== "full";
-  const strip = withBoard && !narrow && (folded || flyout);
+  const strip = withBoard && !narrow && (folded || flyout) && !(panelSheet && panel !== "closed");
   const focusControl =
     target === null || narrow || panel !== "closed" ? null : threadFocus ? "unfocus" : "focus";
+  // In tool focus the close button would read as closing the tool; the strip leads to the board.
+  const closeControl = level !== "tool-focus" || !strip;
   const stageCardKey = target?.kind === "server" ? scopedThreadKey(target.threadRef) : null;
   return (
     <>
@@ -130,7 +133,10 @@ function BoardAndStage(props: { children: ReactNode }) {
           aria-hidden
           data-board-scrim=""
           onClick={closeBoardFlyout}
-          className="fixed inset-y-0 right-0 left-13 z-48 bg-background/60 max-[900px]:left-0 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
+          className={cn(
+            "fixed inset-y-0 right-0 z-48 bg-background/60 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0",
+            strip ? "left-13" : "left-0",
+          )}
         />
       ) : null}
       {placement === null ? null : (
@@ -151,7 +157,7 @@ function BoardAndStage(props: { children: ReactNode }) {
           withBoard
             ? stageControlsInset(
                 placement === "beside" ? "beside" : strip ? "strip" : "window",
-                focusControl === null ? 1 : 2,
+                Number(closeControl) + Number(focusControl !== null),
               )
             : undefined
         }
@@ -173,8 +179,10 @@ function BoardAndStage(props: { children: ReactNode }) {
             title bar would otherwise swallow clicks on these buttons. */}
         {withBoard ? (
           <StageControls
+            level={level}
             narrow={narrow}
-            escapeGoesBack={target !== null && !modalOpen}
+            escapeGoesBack={target !== null && !modalOpen && level === "stage"}
+            closeControl={closeControl}
             focusControl={focusControl}
           />
         ) : null}
@@ -201,12 +209,25 @@ function stageControlsInset(edge: "beside" | "strip" | "window", controls: numbe
 }
 
 function StageControls(props: {
+  level: StageLevel;
   narrow: boolean;
+  /** Esc goes back to the board from here (level 2 on a thread or draft). */
   escapeGoesBack: boolean;
+  closeControl: boolean;
   focusControl: "focus" | "unfocus" | null;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
+  // A level change moves or relabels these under a resting pointer; a tooltip popping up there
+  // would take the next Esc. They stay quiet until the pointer leaves.
+  const [quietLevel, setQuietLevel] = useState<StageLevel | null>(null);
+  const [shownLevel, setShownLevel] = useState(props.level);
+  if (shownLevel !== props.level) {
+    setShownLevel(props.level);
+    setQuietLevel(props.level);
+  }
+  const quiet = quietLevel === props.level;
+  const speak = () => setQuietLevel(null);
   const closeLabel = props.narrow
     ? gt("Back to the board")
     : props.escapeGoesBack
@@ -220,20 +241,24 @@ function StageControls(props: {
       : gt("Give the thread the window");
   return (
     <div className="absolute top-(--workspace-controls-top) left-(--board-stage-controls-left) z-20 flex h-(--workspace-topbar-height) items-center gap-1 [-webkit-app-region:no-drag]">
-      <SharedTooltipTrigger
-        render={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={closeLabel}
-            onClick={() => void navigate({ to: "/" })}
-          />
-        }
-        label={closeLabel}
-        side="bottom"
-      >
-        {props.narrow ? <ArrowLeftIcon /> : <XIcon />}
-      </SharedTooltipTrigger>
+      {props.closeControl ? (
+        <SharedTooltipTrigger
+          render={
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={closeLabel}
+              onClick={() => void navigate({ to: "/" })}
+              onPointerLeave={speak}
+            />
+          }
+          label={closeLabel}
+          side="bottom"
+          disabled={quiet}
+        >
+          {props.narrow ? <ArrowLeftIcon /> : <XIcon />}
+        </SharedTooltipTrigger>
+      ) : null}
       {props.focusControl === null ? null : (
         <SharedTooltipTrigger
           render={
@@ -242,10 +267,12 @@ function StageControls(props: {
               variant="ghost"
               aria-label={focusLabel}
               onClick={() => setThreadFocus(props.focusControl === "focus")}
+              onPointerLeave={speak}
             />
           }
           label={focusLabel}
           side="bottom"
+          disabled={quiet}
         >
           {props.focusControl === "unfocus" ? <Minimize2Icon /> : <Maximize2Icon />}
         </SharedTooltipTrigger>
@@ -273,7 +300,11 @@ function readStagePanelThreadRef(target: ThreadRouteTarget): ScopedThreadRef | n
 }
 
 function registerBoardLevelShortcuts(router: AnyRouter): () => void {
-  const disposers = [registerEscapeStepsBack(router), registerBoardFlyoutKey(router)];
+  const disposers = [
+    registerEscapeStepsBack(router),
+    registerBoardFlyoutKey(router),
+    registerFlyoutShortcutGuard(),
+  ];
   return () => {
     for (const dispose of disposers) dispose();
   };
@@ -397,23 +428,6 @@ function boardFolded(target: ThreadRouteTarget): boolean {
   if (useBoardLevels.getState().threadFocus) return true;
   const panelRef = readStagePanelThreadRef(target);
   return selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, panelRef).isOpen;
-}
-
-// Any binding, not only the dispatcher's scopes: the chat resolves its own commands.
-function keybindingClaims(event: KeyboardEvent): boolean {
-  const context = {
-    terminalFocus: isTerminalFocused(),
-    previewFocus: isPreviewFocused(),
-    modelPickerOpen: isModelPickerOpen(),
-  };
-  const keybindings = appAtomRegistry.get(primaryServerKeybindingsAtom);
-  return resolveShortcutCommand(event, keybindings, { context }) !== null;
-}
-
-// The right panel's empty state lists its own letter shortcuts.
-function surfaceLauncherClaims(key: string): boolean {
-  const keys = document.querySelector("[data-surface-launcher-keys]");
-  return (keys?.getAttribute("data-surface-launcher-keys") ?? "").toLowerCase().includes(key);
 }
 
 /**
