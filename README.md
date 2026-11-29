@@ -17,10 +17,7 @@
 > with, endorsed by or maintained by T3 Tools, Inc. Report Threadboard problems
 > [here](https://github.com/cogwal/threadboard/issues), not to the T3 Code project.
 
-<!--
-  SCREENSHOT: replace this comment with the board screenshot once it is captured:
-  <p align="center"><img src="./.github/readme/threadboard-board.png" width="100%" alt="Threadboard: the board with Needs you, Working, Unread and Done lanes beside an open thread" /></p>
--->
+<p align="center"><img src="./.github/readme/threadboard-board.png" width="100%" alt="Threadboard: every thread as a card in the Needs you, Working, Unread and Done lanes, one row per project" /></p>
 
 Threadboard runs your coding agents and shows every thread on one board. You see what needs you, what is running and what is ready, without opening threads one by one.
 
@@ -32,6 +29,9 @@ Threadboard runs your coding agents and shows every thread on one board. You see
 - **Tools make room.** When a diff or a browser preview needs the space, the board folds into a slim strip. What needs you stays in sight.
 
 Turn the board on in **Settings → Labs → Thread board**. The [vision](./fork/thread-board/VISION.md) has the plan and every decision behind it.
+
+
+<p align="center"><img src="./.github/readme/threadboard-stage.png" width="100%" alt="A thread open on the stage, with the board narrowed beside it" /></p>
 
 ## What it inherits from T3 Code
 
