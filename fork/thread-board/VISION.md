@@ -90,7 +90,8 @@ board, a thread and its tools share the window, 2026-11-28);
      Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
      fit (200px minimum) fold into slim count columns with the lane's icon; clicking one swaps
      it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage,
-     then a lane you swapped in. Empty cells shrink, and a swimlane with nothing in the open
+     then a lane you swapped in; empty lanes fold before lanes with cards. A slim cell holding
+     the card on stage shows its selected bar. Empty cells shrink, and a swimlane with nothing in the open
      lanes collapses to its header. The card on stage shows a selected ring, distinct from
      keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ beside the stage's close
      button gives the thread the window (the board folds to the strip, as in level 3).
@@ -133,7 +134,8 @@ board, a thread and its tools share the window, 2026-11-28);
   top with a "Woke" chip (cleared once you open it). It wakes early if it starts waiting
   on you. Snooze sits on the card's hover controls; Undo right after snoozing, and "Wake now" in the
   thread view. Snoozed threads stay reachable in the rail's _Snoozed_ section.
-- **Card:** status (icon, label, working time; grey once read in _Done_) and time since last activity; the title; a grey
+- **Card:** status (icon, label, working time; "Finished" for a finished turn outside _Done_, grey
+  "Done" in it) and time since last activity; the title; a grey
   line from thread state, only when it adds something (the running command or tool call, or the
   last assistant message of a finished turn); for Needs-you cards, the request itself with
   **quick actions** (Approve/Deny, answer options, Retry, switch model, Fix checks/Open PR); PR,
