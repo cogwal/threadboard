@@ -6,6 +6,7 @@ import {
   BOARD_STAGE_WIDTH,
   buildBoardSwimlanes,
   countBoardLanesThatFit,
+  hasQueuedFollowUp,
   resolveBoardArrowTarget,
   resolveBoardCard,
   resolveBoardLane,
@@ -118,6 +119,33 @@ describe("buildBoardSwimlanes", () => {
 
   it("drops cards whose project is not in any group", () => {
     expect(buildBoardSwimlanes([group("alpha")], [card("stray", "done", 1)])).toEqual([]);
+  });
+});
+
+describe("hasQueuedFollowUp", () => {
+  const thread = (runtime: string | null, latestRun: string | null) =>
+    ({
+      runtime: runtime === null ? null : { status: runtime },
+      latestRun: latestRun === null ? null : { status: latestRun },
+    }) as never;
+
+  it.each(["preparing", "starting", "running", "waiting"])(
+    "sees a queued run behind a %s one",
+    (runtime) => {
+      expect(hasQueuedFollowUp(thread(runtime, "queued"))).toBe(true);
+    },
+  );
+
+  it.each([
+    // Nothing queued behind the running turn.
+    { runtime: "running", latestRun: "running" },
+    // Setting up the first turn.
+    { runtime: "preparing", latestRun: "preparing" },
+    // A queued run with nothing live ahead of it is about to start.
+    { runtime: "queued", latestRun: "queued" },
+    { runtime: null, latestRun: null },
+  ])("does not for $runtime with a $latestRun latest run", ({ runtime, latestRun }) => {
+    expect(hasQueuedFollowUp(thread(runtime, latestRun))).toBe(false);
   });
 });
 

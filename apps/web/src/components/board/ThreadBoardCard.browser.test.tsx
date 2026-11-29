@@ -69,6 +69,31 @@ describe("ThreadBoardCard", () => {
     );
   });
 
+  it("shows Queued while a follow-up waits behind the running turn", async () => {
+    const working = {
+      ...approvalCard,
+      lane: "working",
+      status: "working",
+      thread: {
+        ...(approvalCard.thread as object),
+        runtime: { status: "running" },
+        latestRun: { status: "queued", completedAt: null },
+      } as never,
+    } satisfies BoardCard;
+    await using screen = await render(
+      <ThreadBoardCard
+        card={working}
+        cardKey="env:a"
+        lane="working"
+        onStage={false}
+        tabStop
+        onOpen={() => {}}
+        onFocus={() => {}}
+      />,
+    );
+    await expect.element(screen.getByText("Queued")).toBeVisible();
+  });
+
   it("says Finished for a finished turn outside the Done lane, Done only in it", async () => {
     const finished = { ...approvalCard, lane: "done", status: "ready" } satisfies BoardCard;
     const props = { card: finished, cardKey: "env:a", onStage: true, tabStop: true } as const;

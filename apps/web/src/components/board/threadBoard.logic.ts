@@ -90,6 +90,21 @@ export function resolveBoardCard(
   };
 }
 
+/**
+ * Whether a follow-up waits behind the running turn. The shell then presents the queued run as
+ * the latest one while the earlier run stays live; a queue held after a stop is not presented.
+ * (`hasQueuedTurnStart` is the snooze gate: true while setting up, and only briefly after a send.)
+ */
+export function hasQueuedFollowUp(
+  thread: Pick<SidebarThreadSummary, "latestRun" | "runtime">,
+): boolean {
+  if (thread.latestRun?.status !== "queued") return false;
+  const status = thread.runtime?.status;
+  return (
+    status === "preparing" || status === "starting" || status === "running" || status === "waiting"
+  );
+}
+
 export interface BoardProjectGroup {
   readonly projectKey: string;
   readonly memberProjectRefs: ReadonlyArray<ScopedProjectRef>;

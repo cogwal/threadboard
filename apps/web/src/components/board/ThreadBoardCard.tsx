@@ -22,6 +22,7 @@ import {
   CircleDashedIcon,
   CircleDotDashedIcon,
   CircleXIcon,
+  ListPlusIcon,
   MessageCircleQuestionIcon,
   ShieldQuestionIcon,
   UnplugIcon,
@@ -44,7 +45,7 @@ import { resolveWorkingStartedAt, type SidebarThreadStatus } from "../Sidebar.lo
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
-import type { BoardCard, BoardLane } from "./threadBoard.logic";
+import { hasQueuedFollowUp, type BoardCard, type BoardLane } from "./threadBoard.logic";
 import { ThreadBoardCardActions } from "./ThreadBoardCardActions";
 import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 
@@ -199,6 +200,7 @@ export function ThreadBoardCard(props: {
         );
   const PullRequestIcon = pullRequestState?.Icon ?? PullRequestGlyph.pullRequest;
   const woke = card.wokeAt != null;
+  const queued = hasQueuedFollowUp(thread);
 
   return (
     <article
@@ -247,12 +249,18 @@ export function ThreadBoardCard(props: {
           tabbable={props.tabStop}
         />
       ) : null}
-      {pullRequest === null && !woke ? null : (
+      {pullRequest === null && !woke && !queued ? null : (
         <div className="pointer-events-none flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {woke ? (
             <span className="inline-flex h-5 items-center gap-1 rounded-md border border-warning/25 bg-warning/8 px-1.5 font-medium text-warning-foreground">
               <AlarmClockIcon aria-hidden className="size-3" />
               <T context="thread status: woke from snooze">Woke</T>
+            </span>
+          ) : null}
+          {queued ? (
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5">
+              <ListPlusIcon aria-hidden className="size-3" />
+              <T context="board card: a follow-up message waits behind the running turn">Queued</T>
             </span>
           ) : null}
           {pullRequest === null ? null : (
