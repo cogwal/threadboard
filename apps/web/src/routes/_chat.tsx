@@ -2,9 +2,8 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
-import { ThreadBoardChatLayout } from "../components/board/ThreadBoardChatLayout";
+import { ThreadBoardFrame } from "../components/board/ThreadBoardFrame";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
-import { useClientSettings } from "../hooks/useSettings";
 import { SidebarInset } from "../components/ui/sidebar";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
@@ -14,11 +13,6 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
-  const threadBoardEnabled = useClientSettings((settings) => settings.threadBoardEnabled);
-  // Fork: with the board on, the board stays mounted and the views open on a stage beside it.
-  if (threadBoardEnabled) {
-    return <ThreadBoardChatLayout shownTarget={shownTarget} modalOpen={modalOpen} />;
-  }
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (
@@ -47,7 +41,12 @@ export const Route = createFileRoute("/_chat")({
     }
     return { appModalPage: isAppModalPage(location.pathname) };
   },
-  component: ChatRouteLayout,
+  // Fork: with the thread board on, the board stays mounted beside this layout.
+  component: () => (
+    <ThreadBoardFrame>
+      <ChatRouteLayout />
+    </ThreadBoardFrame>
+  ),
   // Every match carries the whole location's params, so this layout sees the thread route's too.
   onEnter: ({ context, params }) => retainThreadFindForRouteMatch(context.appModalPage, params),
   onStay: ({ context, params }) => retainThreadFindForRouteMatch(context.appModalPage, params),

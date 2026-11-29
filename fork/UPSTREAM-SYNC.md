@@ -84,11 +84,10 @@ the fork's keys with `git diff upstream/main -- <app>/src/i18n/translations/de.j
 like upstream. If upstream moved the code, move the branch with it; if upstream now does the job
 itself, drop ours.
 
-With the toggle on, `_chat.tsx` returns early into
-[`ThreadBoardChatLayout`](../apps/web/src/components/board/ThreadBoardChatLayout.tsx), a copy of
-upstream's `ChatRouteLayout` that puts the views on the stage beside the board. Its upstream JSX
-merges without conflict, so when `_chat.tsx` shows up under "changed on both sides", port
-upstream's change into `ThreadBoardChatLayout` by hand.
+With the toggle on, `_chat.tsx` hands its untouched `ChatRouteLayout` to
+[`ThreadBoardFrame`](../apps/web/src/components/board/ThreadBoardFrame.tsx), which puts the board
+beside it. Upstream's changes to that layout need no porting; if upstream renames the route's
+`component` or the layout, move the frame with it.
 
 ### Additive entries
 
@@ -205,7 +204,7 @@ Source files only, under `apps/web/src/` unless rooted; `--footprint` prints the
 assets and churn. Add a line when you add a touch, remove it when the touch goes.
 
 - `routes/__root.tsx`: no thread-list sidebar while the board is on, no startup jump to a thread
-- `routes/_chat.tsx`: early return into `ThreadBoardChatLayout` (board beside the stage)
+- `routes/_chat.tsx`: the route's `component` wraps `ChatRouteLayout` in `ThreadBoardFrame`
 - `routes/_chat.index.tsx`: `/` leaves the window to the board instead of starting a draft
 - `routeTree.gen.ts`: generated `/board` route
 - `components/sidebar/SidebarChrome.tsx`, `components/ui/standalone-page.tsx`: wordmark

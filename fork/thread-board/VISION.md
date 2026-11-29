@@ -44,10 +44,10 @@ threads. The board turns that into one view you can scan.
    `docs/internals/16_performance-regressions.md`.
 6. **Isolated and switchable.** The board sits behind a Labs toggle and touches upstream
    code as little as possible, so pulling upstream changes stays cheap. Making the board home
-   and putting the stage beside it touch a few upstream files (`__root.tsx`, `_chat.index.tsx`,
-   `AppSidebarLayout.tsx`, the chat layout); each touch is a small, commented branch on the
-   toggle. Upstream's `Sidebar`, `ChatView` and right panel are reused, never copied. How to
-   merge upstream: [fork/UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md).
+   and putting the stage beside it touch a few upstream files (`__root.tsx`, `_chat.tsx`,
+   `_chat.index.tsx`); each touch is a small, commented branch on the toggle. Upstream's
+   `Sidebar`, `ChatView` and right panel are reused, never copied. How to merge upstream:
+   [fork/UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md).
 7. **Smallest model that works** (Theo's note in AGENTS.md applies here too).
 
 ## Scope

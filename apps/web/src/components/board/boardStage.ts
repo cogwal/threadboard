@@ -1,5 +1,5 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 
@@ -76,15 +76,17 @@ export function useLastStage(): ThreadRouteTarget | null {
   );
 }
 
-export function markArriving(threadRef: ScopedThreadRef) {
-  arrivingKey = scopedThreadKey(threadRef);
+export function markArriving(threadKey: string) {
+  arrivingKey = threadKey;
 }
 
-/** True once for the card a new thread became; later calls return false. */
-export function takeArriving(key: string): boolean {
-  if (arrivingKey !== key) return false;
+/** The card a new thread became, until the board has shown it (clearArriving). */
+export function peekArriving(): string | null {
+  return arrivingKey;
+}
+
+export function clearArriving() {
   arrivingKey = null;
-  return true;
 }
 
 function sameTarget(a: ThreadRouteTarget | null, b: ThreadRouteTarget) {

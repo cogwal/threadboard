@@ -48,7 +48,7 @@ export function ThreadBoardShelves(props: ShelvesProps) {
         <Menu>
           <MenuTrigger render={<Button size="sm" variant="ghost" />}>
             <AlarmClockIcon aria-hidden />
-            {gt("Snoozed", { $context: "board rail section" })}
+            {gt("Snoozed", { $context: "board shelf of threads that left the board" })}
             <span className="text-muted-foreground tabular-nums">{props.snoozed.length}</span>
             <ChevronDownIcon aria-hidden className="text-muted-foreground" />
           </MenuTrigger>
@@ -60,7 +60,7 @@ export function ThreadBoardShelves(props: ShelvesProps) {
       <Menu>
         <MenuTrigger render={<Button size="sm" variant="ghost" />}>
           <CheckCheckIcon aria-hidden />
-          {gt("Settled", { $context: "board rail section" })}
+          {gt("Settled", { $context: "board shelf of threads that left the board" })}
           <ChevronDownIcon aria-hidden className="text-muted-foreground" />
         </MenuTrigger>
         <MenuPopup side="bottom" align="start" className="max-w-80">
@@ -92,7 +92,7 @@ export function ThreadBoardMenu(props: ShelvesProps) {
           <MenuSub>
             <MenuSubTrigger>
               <AlarmClockIcon aria-hidden />
-              {gt("Snoozed", { $context: "board rail section" })}
+              {gt("Snoozed", { $context: "board shelf of threads that left the board" })}
               <MenuItemDetail>{props.snoozed.length}</MenuItemDetail>
             </MenuSubTrigger>
             <MenuSubPopup className="max-w-80">
@@ -103,7 +103,7 @@ export function ThreadBoardMenu(props: ShelvesProps) {
         <MenuSub>
           <MenuSubTrigger>
             <CheckCheckIcon aria-hidden />
-            {gt("Settled", { $context: "board rail section" })}
+            {gt("Settled", { $context: "board shelf of threads that left the board" })}
           </MenuSubTrigger>
           <MenuSubPopup className="max-w-80">
             <ShelfItems {...props} threads={props.settled.slice(0, SETTLED_SHOWN)} />

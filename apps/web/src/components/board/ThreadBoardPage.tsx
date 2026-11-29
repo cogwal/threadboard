@@ -2,7 +2,14 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, SearchIcon, SquarePenIcon } from "lucide-react";
-import { useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 
 import { isElectron } from "~/env";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
@@ -17,10 +24,12 @@ import { ThreadBoardCard } from "./ThreadBoardCard";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
+import { clearArriving, peekArriving } from "./boardStage";
 import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
 import { useBoardProjectLabels } from "./useBoardProjectLabels";
 import { useBoardNewThread } from "./useBoardNewThread";
+import { ringArrivedCard } from "./useLaneChangeAnimation";
 import {
   BOARD_LANES,
   buildBoardSwimlanes,
@@ -80,9 +89,21 @@ export function ThreadBoardPage(props: {
   const projectLabels = useBoardProjectLabels();
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const [pickedLane, setPickedLane] = useState<BoardLane | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // A lane swapped in holds until the board changes level.
+  const [picked, setPicked] = useState<{ placement: BoardPlacement; lane: BoardLane } | null>(null);
+  if (picked !== null && picked.placement !== props.placement) setPicked(null);
+  const pickedLane = picked?.placement === props.placement ? picked.lane : null;
+  const pickLane = (lane: BoardLane) => setPicked({ placement: props.placement, lane });
   // Animates the width only right after the placement changes, not while the window resizes.
   const [settledPlacement, setSettledPlacement] = useState(props.placement);
+  // Nothing transitions to or from display:none, so no transitionend would settle those.
+  if (
+    settledPlacement !== props.placement &&
+    (settledPlacement === "hidden" || props.placement === "hidden")
+  ) {
+    setSettledPlacement(props.placement);
+  }
   const compact = props.placement !== "full";
   // A count, so resizing the window re-renders the board only when a lane folds or unfolds.
   const lanesThatFit = useSyncExternalStore(subscribeToViewportWidth, () =>
@@ -102,6 +123,32 @@ export function ThreadBoardPage(props: {
   const gridTemplateColumns = BOARD_LANES.map((lane) =>
     fullLanes.has(lane) ? "minmax(0, 1fr)" : "2.5rem",
   ).join(" ");
+  const fullLanesKey = BOARD_LANES.filter((lane) => fullLanes.has(lane)).join();
+  const visible = props.placement !== "hidden";
+
+  // Once per layout: the placement, the lanes shown, the end of the width transition, the card.
+  const scrolledLayoutRef = useRef<string | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the board's DOM so the card on stage stays in view when the board's layout changes
+  useLayoutEffect(() => {
+    const layout = [visible, props.stageCardKey, fullLanesKey, settledPlacement].join("|");
+    if (!visible || props.stageCardKey === null || scrolledLayoutRef.current === layout) return;
+    scrolledLayoutRef.current = layout;
+    findCardElement(scrollRef.current, props.stageCardKey)?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [visible, props.stageCardKey, fullLanesKey, settledPlacement, scrollRef]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rings the card a just-sent thread became, once the board can show it; DOM animation only
+  useLayoutEffect(() => {
+    const arriving = peekArriving();
+    if (!visible || arriving === null) return;
+    if (!boardCards.some((card) => cardKey(card) === arriving)) return;
+    const card = findCardElement(scrollRef.current, arriving)?.closest("article");
+    if (!card) return;
+    clearArriving();
+    ringArrivedCard(card);
+  }, [visible, boardCards, scrollRef]);
 
   const openThread = (thread: Pick<BoardCard["thread"], "environmentId" | "id">) => {
     void navigate({
@@ -222,6 +269,7 @@ export function ThreadBoardPage(props: {
       </header>
 
       <div
+        ref={scrollRef}
         data-board-scroll=""
         onKeyDown={onBoardKeyDown}
         className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4 scrollbar-gutter-both"
@@ -268,7 +316,7 @@ export function ThreadBoardPage(props: {
                       <button
                         type="button"
                         aria-label={showLaneLabel(lane, count)}
-                        onClick={() => setPickedLane(lane)}
+                        onClick={() => pickLane(lane)}
                         className="flex h-7 items-center justify-center rounded-lg outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                       />
                     }
@@ -333,7 +381,7 @@ export function ThreadBoardPage(props: {
                               key={lane}
                               type="button"
                               aria-label={showLaneLabel(lane, laneCards.length)}
-                              onClick={() => setPickedLane(lane)}
+                              onClick={() => pickLane(lane)}
                               className="flex min-h-13 flex-col items-center gap-1.5 self-start rounded-xl border border-dashed py-2 text-xs font-semibold text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                             >
                               {laneCards.length === 0 ? (
@@ -405,6 +453,10 @@ const ARROW_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 const cardKey = (card: BoardCard) => `${card.thread.environmentId}:${card.thread.id}`;
+
+function findCardElement(scroller: HTMLElement | null, key: string) {
+  return scroller?.querySelector<HTMLElement>(`[data-board-card="${CSS.escape(key)}"]`) ?? null;
+}
 
 function subscribeToViewportWidth(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);

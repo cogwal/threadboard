@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useEffect } from "react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
@@ -5,8 +6,8 @@ import type { ThreadRouteTarget } from "../../threadRoutes";
 import { markArriving, rememberStage } from "./boardStage";
 
 /**
- * Runs while the board is on. Remembers the thread or draft on the stage (for Resume), and once
- * the draft on the stage is sent, marks the card it becomes so the board beside it rings it once.
+ * Runs while the board is on. Remembers the thread or draft on the stage (for Resume), and when
+ * the draft on the stage is sent, marks the card it becomes so the board rings it once.
  */
 export function useBoardStageTracking(target: ThreadRouteTarget | null) {
   const draftId = target?.kind === "draft" ? target.draftId : null;
@@ -19,19 +20,19 @@ export function useBoardStageTracking(target: ThreadRouteTarget | null) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the draft store to catch the moment the draft becomes a thread
   useEffect(() => {
     if (draftId === null) return;
-    const promotedRef = () => {
+    const promotedKey = () => {
       const state = useComposerDraftStore.getState();
-      return state.getDraftSession(draftId)?.promotedTo ?? state.getPromotedDraftRedirect(draftId);
+      const ref =
+        state.getDraftSession(draftId)?.promotedTo ?? state.getPromotedDraftRedirect(draftId);
+      return ref ? scopedThreadKey(ref) : null;
     };
-    // A draft that was already sent (reopened from history) has no card to announce.
-    if (promotedRef() !== null) return;
-    // Marks once: a later mark would ring the card again the next time it changes lane.
-    const unsubscribe = useComposerDraftStore.subscribe(() => {
-      const threadRef = promotedRef();
-      if (threadRef === null) return;
-      markArriving(threadRef);
-      unsubscribe();
+    // Marks on each send, not on every store change: a send that fails and is retried counts
+    // again, while a draft reopened after sending does not.
+    let previous = promotedKey();
+    return useComposerDraftStore.subscribe(() => {
+      const next = promotedKey();
+      if (next !== null && next !== previous) markArriving(next);
+      previous = next;
     });
-    return unsubscribe;
   }, [draftId]);
 }
