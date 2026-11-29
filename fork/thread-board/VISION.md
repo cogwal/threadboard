@@ -363,8 +363,8 @@ Add new entries at the bottom: date, decision, reason.
   strings in 11 catalogs would conflict on every upstream merge, and new upstream copy follows
   on its own. Links for help, downloads and release notes point at cogwal/threadboard. Kept as
   upstream has them: T3 Connect and T3 Chat copy (hidden without Connect config), "the T3 team"
-  for agent feedback, "T3 home" and `T3CODE_HOME`, the `t3` CLI, `t3_thread_*` tool labels, the
-  server-side triage agent, and hard-coded English errors in rare desktop paths.
+  in the agent-feedback copy (feedback is off in fork builds), "T3 home" and `T3CODE_HOME`, the
+  `t3` CLI, `t3_thread_*` tool labels, and hard-coded English errors in rare desktop paths.
 - **2026-11-29** (PO) Threadboard gets its own OS install identity so it installs and uninstalls
   beside T3 Code: package and executable `threadboard` (Windows folder, deb/rpm), Linux desktop
   entry and WM class `dev.threadboard.Threadboard`, AppStream id `dev.threadboard.app`. Overturns
