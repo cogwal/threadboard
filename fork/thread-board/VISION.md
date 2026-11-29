@@ -74,8 +74,10 @@ board, a thread and its tools share the window, 2026-11-28);
   redirect there. The server's startup jump to its bootstrap thread is skipped.
 - **One surface, four levels.** The window is one row: _board | stage | tools_. Only two of
   them get real width at a time; the leftmost one folds. **Esc always steps one level back**
-  (a field you are typing in takes the first Esc). There is no thread list sidebar anymore:
-  the board is the navigation.
+  (a field with text in it takes the first Esc; an empty one doesn't, so Esc from a freshly
+  opened thread goes straight back). Esc returns to the board only from threads and drafts;
+  pages (Settings, Pull requests…) keep their own Esc. There is no thread list sidebar
+  anymore: the board is the navigation.
   1. **Board.** Nothing open; the board fills the window. Header: New thread and a **Resume**
      chip (the last thread or draft, "title ↗", kept across reloads) on the left; on the right
      the _Snoozed_ and _Settled_ menus (Settled lists the latest ten plus "Search all
@@ -86,8 +88,11 @@ board, a thread and its tools share the window, 2026-11-28);
   2. **Board + stage.** A thread, draft or page opens on the stage; the board narrows to about
      40% of the window (420–680px) with a compact header (New, search, and a menu holding
      Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
-     fit fold into slim count columns; clicking one swaps it in. The lane holding the card on
-     stage never folds, and that card shows a selected ring. ⤢ in the thread header gives the
+     fit (200px minimum) fold into slim count columns with the lane's icon; clicking one swaps
+     it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage,
+     then a lane you swapped in. Empty cells shrink, and a swimlane with nothing in the open
+     lanes collapses to its header. The card on stage shows a selected ring, distinct from
+     keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ in the thread header gives the
      thread the window (the board folds to the strip, as in level 3).
   3. **Stage + tools.** Opening the thread's right panel (Diff, Files, Browser, Terminal, a
      pull request, a subagent…) folds the board to the **strip**; chat and tools share the
@@ -108,7 +113,8 @@ board, a thread and its tools share the window, 2026-11-28);
   `t3.json` defaults work as usual. Sending keeps you in the new thread; its card appears in
   the board beside it, scrolls into view and rings once.
 - **Read state while open:** an Unread card you open stays in _Unread_ (without its dot) while
-  it is on the stage, and moves to _Done_ when you leave it, so cards never jump under you.
+  it is on the stage, and moves to _Done_ when you leave it. More generally, the card on stage
+  keeps the lane it had when you opened it until you leave it, so lanes never jump under you.
 - **Pages:** Settings, Pull requests, Issues and Usage open on the stage too.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
   sidebar order; collapsible; hidden when empty), crossed with four **lanes** (columns): _Needs you_ → _Working_ →
@@ -371,6 +377,24 @@ Add new entries at the bottom: date, decision, reason.
   the 2026-11-27 note that kept Linux desktop-entry IDs on T3: they collided with upstream's
   packages. The `t3code://` scheme stays shared; with both apps installed, links open in
   whichever registered last.
+
+- **2026-11-29** (PO) Esc from a freshly opened thread goes straight back: an empty field doesn't
+  take the first Esc, a field with text does. Esc-to-board works only from threads and drafts.
+  Reason: the UX review found Esc never worked, because opening a thread focuses the composer.
+- **2026-11-29** (PO) Beside the stage, _Needs you_ stays open whenever it has cards; lanes are at
+  least 200px, so two fit at 1440px. Reason: the UX review found the narrowed board hid exactly
+  the lane it exists for.
+- **2026-11-29** (PO) "Read state while open" moved into S1, generalised: the card on stage keeps
+  its lane until you leave it. Reason: pinning the open card's lane made whole columns swap.
+- **2026-11-29** (PO) Until S2 adds the strip, the board hides while the thread's right panel is
+  open, so the chat is never squeezed below upstream's minimum width.
+- **2026-11-29** (PO) The app keeps the name **Threadboard (Beta)**. Reason: renaming the product
+  moves the Electron profile of existing installs, and it is a beta.
+- **2026-11-29** (PO) Threadboard turns the board on by default; the Labs toggle turns it off. The
+  release launch test opens threads through the board. Reason: the board is the product.
+- **2026-11-29** (PO) Threadboard never downloads or installs official T3 Code for the user
+  (`t3 update`, server self-update, service install, SSH host setup). Reason: the fork
+  publishes no CLI, and those flows would silently swap a Threadboard server for T3's.
 
 ## Prior art (upstream, all closed)
 
