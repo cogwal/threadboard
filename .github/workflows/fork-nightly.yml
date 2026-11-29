@@ -1,34 +1,53 @@
-name: Fork nightly
+name: Threadboard release
 
-# Fork-only (cogwal/t3code): hand-run, unsigned desktop installers published as
-# a GitHub prerelease. release.yml stays untouched and gated to pingdotgg, so
-# rebasing onto upstream never conflicts here. Builds never auto-update: see
+# Fork-only (cogwal/threadboard): unsigned desktop installers published to
+# GitHub Releases, on a nightly and a stable channel (fork/RELEASING.md).
+# release.yml and release-desktop.yml stay untouched and gated to pingdotgg, so
+# merging upstream never conflicts here. Builds never auto-update: see
 # "Package desktop app".
 
 on:
   workflow_dispatch:
     inputs:
-      ref:
-        description: Branch, tag or commit to build
+      channel:
+        description: Release channel
         required: false
-        default: main
-        type: string
-      platforms:
-        description: Platforms to build
-        required: false
-        default: mac
+        default: nightly
         type: choice
         options:
+          - nightly
+          - stable
+      version:
+        description: "Stable only: Threadboard version, for example 1.0.0"
+        required: false
+        type: string
+      ref:
+        description: Branch, tag or commit to build (default is the ref the run starts from)
+        required: false
+        type: string
+      platforms:
+        description: "Platforms to build (stable needs all)"
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
           - mac
           - windows
           - linux
-          - all
+  push:
+    tags:
+      - "threadboard-v*"
+  schedule:
+    # Avoid minute zero, when GitHub scheduled jobs are busiest.
+    - cron: "23 3 * * *"
 
 permissions:
   contents: read
 
+# One queue per channel, so a nightly never displaces a waiting stable release.
 concurrency:
-  group: fork-nightly
+  group: threadboard-release-${{ (github.event_name == 'push' || inputs.channel == 'stable') && 'stable' || 'nightly' }}
   cancel-in-progress: false
 
 env:
@@ -37,60 +56,122 @@ env:
 jobs:
   prepare:
     name: Resolve version
+    if: github.event_name != 'schedule' || github.repository == 'cogwal/threadboard'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      skip: ${{ steps.resolve.outputs.skip }}
+      channel: ${{ steps.resolve.outputs.channel }}
       sha: ${{ steps.resolve.outputs.sha }}
       version: ${{ steps.resolve.outputs.version }}
       tag: ${{ steps.resolve.outputs.tag }}
+      title: ${{ steps.resolve.outputs.title }}
+      product: ${{ steps.resolve.outputs.product }}
       matrix: ${{ steps.resolve.outputs.matrix }}
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           sparse-checkout: apps/desktop/package.json
           sparse-checkout-cone-mode: false
 
-      # -fork.<date>.<run> sorts and parses like upstream's -nightly.<date>.<run>
-      # but matches neither its nightly nor its preview pattern, so the app keeps
-      # stable branding. The tag never matches v*.*.*.
+      # Versions keep upstream's major.minor.patch, which client/server version
+      # checks and provider compatibility ranges read. Nightly appends
+      # -fork.<date>.<run> and stable -threadboard.<x.y.z>, so a stable release
+      # outranks every nightly of the same upstream version. Neither matches
+      # upstream's nightly or preview patterns, and no tag matches v*.*.*.
+      #
       # Linux and Windows both package on Ubuntu 24.04, like release.yml. Newer
       # Ubuntu compiles natives past the packager's glibc ceiling. On a Windows
       # host the packager also bakes in the server compile cache, which exceeds
-      # its Windows payload file limit.
+      # its Windows payload file limit. Both macOS targets build on Apple
+      # Silicon, as upstream does; x64 is launch-checked on an Intel runner.
       - id: resolve
         name: Resolve version and build matrix
         env:
-          PLATFORMS: ${{ inputs.platforms }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
         run: |
           set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          case "$EVENT" in
+            push) channel=stable; release_version="${GITHUB_REF_NAME#threadboard-v}"; platforms=all ;;
+            schedule) channel=nightly; release_version=""; platforms=all ;;
+            workflow_dispatch) channel="$INPUT_CHANNEL"; release_version="$INPUT_VERSION"; platforms="$INPUT_PLATFORMS" ;;
+            *) fail "Unsupported event: $EVENT" ;;
+          esac
+
           sha="$(git rev-parse HEAD)"
           base="$(jq -r .version apps/desktop/package.json)"
-          date="$(date -u +%Y%m%d)"
-          {
-            echo "sha=$sha"
-            echo "version=$base-fork.$date.$GITHUB_RUN_NUMBER"
-            echo "tag=fork-nightly-$date-$GITHUB_RUN_NUMBER"
-          } >> "$GITHUB_OUTPUT"
+          base="${base%%-*}"
+          product="$(jq -r .productName apps/desktop/package.json)"
+          skip=false
+
+          case "$channel" in
+            stable)
+              [[ "$release_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+                fail "A stable release needs a version like 1.0.0, got '$release_version'."
+              [[ "$platforms" == all ]] || fail "A stable release builds all platforms."
+              version="$base-threadboard.$release_version"
+              tag="threadboard-v$release_version"
+              title="Threadboard $release_version"
+              # The peeled ^{} line, listed last, is the commit of an annotated tag.
+              tagged="$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}" | tail -n1 | cut -f1)"
+              [[ -z "$tagged" || "$tagged" == "$sha" ]] || fail "Tag $tag already points at $tagged, not $sha."
+              if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                fail "Release $tag already exists."
+              fi
+              ;;
+            nightly)
+              date="$(date -u +%Y%m%d)"
+              version="$base-fork.$date.$GITHUB_RUN_NUMBER"
+              tag="threadboard-nightly-$date-$GITHUB_RUN_NUMBER"
+              title="Threadboard nightly $version (${sha:0:7})"
+              if [[ "$EVENT" == schedule ]]; then
+                nightlies="$(git ls-remote origin 'refs/tags/threadboard-nightly-*')"
+                if grep -q "^$sha" <<<"$nightlies"; then
+                  skip=true
+                  echo "::notice::No new commits since the last nightly of $sha. Nothing to release."
+                fi
+              fi
+              ;;
+            *) fail "Unknown channel: $channel" ;;
+          esac
+
           all='[
-            {"label":"macOS arm64","runner":"macos-latest","platform":"mac","target":"dmg","arch":"arm64","rust_target":"aarch64-apple-darwin"},
-            {"label":"Windows x64","runner":"ubuntu-24.04","platform":"win","target":"nsis","arch":"x64","rust_target":"x86_64-pc-windows-msvc"},
-            {"label":"Linux x64","runner":"ubuntu-24.04","platform":"linux","target":"AppImage","arch":"x64","rust_target":"x86_64-unknown-linux-gnu"}
+            {"label":"macOS arm64","runner":"macos-26","verify_runner":"macos-26","platform":"mac","target":"dmg","arch":"arm64","rust_target":"aarch64-apple-darwin","installers":"dmg"},
+            {"label":"macOS x64","runner":"macos-26","verify_runner":"macos-15-intel","platform":"mac","target":"dmg","arch":"x64","rust_target":"x86_64-apple-darwin","installers":"dmg"},
+            {"label":"Windows x64","runner":"ubuntu-24.04","verify_runner":"windows-2025","platform":"win","target":"nsis","arch":"x64","rust_target":"x86_64-pc-windows-msvc","installers":"exe"},
+            {"label":"Linux x64","runner":"ubuntu-24.04","verify_runner":"ubuntu-24.04","platform":"linux","target":"AppImage","arch":"x64","rust_target":"x86_64-unknown-linux-gnu","installers":"AppImage deb"}
           ]'
-          case "$PLATFORMS" in
+          case "$platforms" in
             mac) want=mac ;;
             windows) want=win ;;
             linux) want=linux ;;
             all) want="" ;;
-            *) echo "::error::Unknown platforms input: $PLATFORMS"; exit 1 ;;
+            *) fail "Unknown platforms input: $platforms" ;;
           esac
           matrix="$(jq -c --arg want "$want" '{include: map(select($want == "" or .platform == $want))}' <<<"$all")"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "skip=$skip"
+            echo "channel=$channel"
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "title=$title"
+            echo "product=$product"
+            echo "matrix=$matrix"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     name: Build ${{ matrix.label }}
     needs: [prepare]
+    if: needs.prepare.outputs.skip != 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     strategy:
@@ -116,6 +197,13 @@ jobs:
         uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+
+      - name: Ensure Rosetta for macOS x64 bytecode generation
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        run: |
+          if [[ "$(uname -m)" == "arm64" ]] && ! /usr/bin/arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
@@ -184,14 +272,19 @@ jobs:
             exit 1
           fi
 
+      # The Linux AppImage target also builds the .deb.
       - name: Collect installers
+        env:
+          INSTALLERS: ${{ matrix.installers }}
         run: |
           set -euo pipefail
           shopt -s nullglob
           mkdir -p release-publish
-          files=(release/*.dmg release/*.exe release/*.AppImage)
-          (( ${#files[@]} > 0 )) || { echo "::error::No installer in release/"; ls -la release; exit 1; }
-          cp "${files[@]}" release-publish/
+          for extension in $INSTALLERS; do
+            files=(release/*."$extension")
+            (( ${#files[@]} == 1 )) || { echo "::error::Expected one .$extension in release/"; ls -la release; exit 1; }
+            cp "${files[0]}" release-publish/
+          done
 
       - name: Upload installers
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -202,9 +295,127 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  release:
-    name: Publish prerelease
+  # A build can package fine and still not open. Each installer is installed on
+  # a runner of its own platform and architecture and launched against a seeded
+  # data folder, so nothing broken gets published.
+  verify:
+    name: Verify ${{ matrix.label }}
     needs: [prepare, build]
+    runs-on: ${{ matrix.verify_runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/scripts...
+
+      - name: Download installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          path: installers
+
+      - name: Check and launch the macOS app
+        if: matrix.platform == 'mac'
+        env:
+          MACHINE: ${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" installers/*.dmg
+          trap 'hdiutil detach "$mount" -force >/dev/null || true' EXIT
+          apps=("$mount"/*.app)
+          app="${apps[0]}"
+          executable="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Contents/Info.plist")"
+          for binary in "$executable" "$app/Contents/Resources/resource-monitor/t3-resource-monitor"; do
+            archs="$(lipo -archs "$binary")"
+            [[ "$archs" == "$MACHINE" ]] || { echo "::error::$binary is $archs, expected $MACHINE"; exit 1; }
+          done
+          # A broken ad hoc signature makes macOS call the download "damaged".
+          codesign --verify --deep --strict "$app"
+          if [[ -n "$(find "$app" -name app-update.yml)" ]]; then
+            echo "::error::The app ships an update feed."
+            exit 1
+          fi
+          node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch-check" --executable "$executable"
+
+      - name: Install, check and launch the Linux packages
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          debs=("$PWD"/installers/*.deb)
+          appimages=("$PWD"/installers/*.AppImage)
+          sudo apt-get update
+          sudo apt-get install -y xvfb "${debs[0]}"
+          package="$(dpkg-deb -f "${debs[0]}" Package)"
+          desktop="$(dpkg -L "$package" | grep '^/usr/share/applications/.*\.desktop$')"
+          exec_line="$(sed -n 's/^Exec=//p' "$desktop" | head -n1)"
+          if [[ "$exec_line" == \"* ]]; then
+            executable="${exec_line#\"}"
+            executable="${executable%%\"*}"
+          else
+            executable="${exec_line%% *}"
+          fi
+          chmod +x "${appimages[0]}"
+          (cd "$RUNNER_TEMP" && "${appimages[0]}" --appimage-extract >/dev/null)
+          if [[ -n "$(find "$(dirname "$executable")" "$RUNNER_TEMP/squashfs-root" -name app-update.yml)" ]]; then
+            echo "::error::The app ships an update feed."
+            exit 1
+          fi
+          for candidate in "$executable" "$RUNNER_TEMP/squashfs-root/$(basename "$executable")"; do
+            echo "Launching $candidate"
+            xvfb-run -a node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch-check" --executable "$candidate"
+          done
+
+      - name: Install the Windows app
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $programs = "$env:LOCALAPPDATA\Programs"
+          $before = @(Get-ChildItem $programs -Directory -ErrorAction SilentlyContinue | ForEach-Object FullName)
+          $installer = (Get-Item installers\*.exe).FullName
+          $process = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru
+          if (-not $process.WaitForExit(300000)) { throw "The installer did not finish." }
+          if ($process.ExitCode -ne 0) { throw "The installer exited with $($process.ExitCode)." }
+          $installed = @(Get-ChildItem $programs -Directory | Where-Object { $before -notcontains $_.FullName })
+          if ($installed.Count -ne 1) { throw "Expected one new folder in $programs, found $($installed.Count)." }
+          $apps = @(Get-ChildItem $installed[0].FullName -Filter *.exe | Where-Object Name -NotLike 'Uninstall*')
+          if ($apps.Count -ne 1) { throw "Expected one app executable, found: $($apps.Name -join ', ')" }
+          if (Get-ChildItem $installed[0].FullName -Recurse -Filter app-update.yml) { throw "The app ships an update feed." }
+          Write-Host "Installed $($apps[0].FullName)"
+          "APP_EXECUTABLE=$($apps[0].FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Launch the Windows app
+        if: matrix.platform == 'win'
+        run: node scripts/smoke-desktop-app.ts --artifacts-dir "$RUNNER_TEMP/launch-check" --executable "$APP_EXECUTABLE"
+
+      - name: Upload launch check output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: launch-check-${{ matrix.platform }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/launch-check
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    name: Publish ${{ needs.prepare.outputs.channel }} release
+    needs: [prepare, build, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -217,30 +428,56 @@ jobs:
           path: assets
           merge-multiple: true
 
-      - name: Create prerelease
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          TITLE: ${{ needs.prepare.outputs.title }}
           SHA: ${{ needs.prepare.outputs.sha }}
           VERSION: ${{ needs.prepare.outputs.version }}
-          REF: ${{ inputs.ref }}
+          PRODUCT: ${{ needs.prepare.outputs.product }}
+          REF: ${{ inputs.ref || github.ref_name }}
         run: |
           set -euo pipefail
-          (cd assets && sha256sum * > SHA256SUMS)
-          short="${SHA:0:7}"
+          (cd assets && sha256sum -- * > SHA256SUMS)
+          if [[ "$CHANNEL" == stable ]]; then
+            flags=(--latest)
+            about="Threadboard stable release."
+          else
+            flags=(--prerelease --latest=false)
+            about="Threadboard nightly build: the newest code, less tried than a stable release."
+          fi
           cat > notes.md <<EOF
-          Threadboard build from \`$REF\` at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SHA. Threadboard is an unofficial fork based on the T3 Code source code, not affiliated with, endorsed by or maintained by T3 Tools, Inc.
+          $about Built from \`$REF\` at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SHA.
 
-          Version \`$VERSION\`. Not on any update channel: this build never updates itself. Install the next one by hand.
+          Threadboard is an unofficial fork based on the T3 Code source code, not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
-          **Unsigned.** On macOS, right-click the app and choose **Open** the first time, or run \`xattr -dr com.apple.quarantine "/Applications/Threadboard (Beta).app"\`. On Windows, SmartScreen warns about an unknown publisher: choose **More info → Run anyway**.
+          | System | Download the file ending in |
+          | --- | --- |
+          | macOS, Apple Silicon | \`-arm64.dmg\` |
+          | macOS, Intel | \`-x64.dmg\` |
+          | Windows, x64 | \`-x64.exe\` |
+          | Linux, x64 | \`-x86_64.AppImage\` or \`-amd64.deb\` |
 
-          It installs as **Threadboard** beside any T3 Code install, with its own data in \`~/.threadboard\`. T3 Connect is not included; reach it remotely over your local network or Tailscale.
+          Version \`$VERSION\`. This build never updates itself: to upgrade, download a newer release and install it by hand.
+
+          **Unsigned.**
+
+          - macOS: drag the app to Applications and open it once. When macOS blocks it, go to **System Settings → Privacy & Security** and choose **Open Anyway**. Or run \`xattr -dr com.apple.quarantine "/Applications/$PRODUCT.app"\`.
+          - Windows: SmartScreen warns about an unknown publisher: choose **More info → Run anyway**.
+          - Linux: \`chmod +x\` the AppImage and run it, or install the package with \`sudo apt install ./<file>.deb\`.
+
+          Verify a download against \`SHA256SUMS\`: \`shasum -a 256 <file>\` on macOS, \`sha256sum <file>\` on Linux, \`Get-FileHash <file>\` in Windows PowerShell.
+
+          Its data lives in \`~/.threadboard\`. T3 Connect is not included; reach it remotely over your local network or Tailscale.
+
+          **Known issue.** The Windows installer and the \`.deb\` still use the internal name \`t3code\`, so on those two they install over an upstream T3 Code install instead of beside it.
           EOF
           gh release create "$TAG" assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
-            --title "Fork nightly $VERSION ($short)" \
+            --title "$TITLE" \
             --notes-file notes.md \
-            --prerelease \
-            --latest=false
+            "${flags[@]}"
+          echo "Published $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
