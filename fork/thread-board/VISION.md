@@ -102,11 +102,16 @@ board, a thread and its tools share the window, 2026-11-28);
      pull request, a subagent…) folds the board to the **strip**; chat and tools share the
      space.
   4. **Tool focus.** Upstream's maximize gives the tool the whole stage; the strip stays.
-- **Strip:** a slim column (about 52px): the board icon with the Needs-you count, the lane
-  counts, then the project marks (with a status dot) of the Needs-you and Unread threads,
-  which put that thread on the stage directly; New thread at the bottom. The board icon or
-  **B** slides the full board over the work; picking a card there switches the stage, Esc or
-  a click outside closes it.
+- **Strip:** a slim column (about 52px): the board icon with the Needs-you count, the Working
+  and Unread counts, then the project marks of the Needs-you and Unread threads (a divider
+  between the groups), which put that thread on the stage directly; New thread at the bottom.
+  A mark's dot shows the thread's status (red failed, amber approval, violet question, green
+  unread, blue working). The open thread always has a mark, highlighted, whatever its lane;
+  marks that do not fit become a "+N" that opens the board. Switching threads from the strip
+  or the flyout keeps the board folded: a thread without its tools open gets thread focus.
+  The board icon or **B** slides the full board over the work; picking a card there switches
+  the stage, Esc or a click outside closes it. No strip while the panel is upstream's sheet
+  (up to 980px wide).
 - **Tools** are upstream's right panel, unchanged and per thread: switching threads brings that
   thread's tabs along. Only the container around it changes.
 - **Narrow windows** (under 900px): one column at a time. The stage goes full width with a
@@ -419,6 +424,18 @@ Add new entries at the bottom: date, decision, reason.
   strip instead of hiding (S1's stopgap). The strip renders from the board, so both show the same
   lanes. Its lane counts open the flyout too; its marks clip on a short window, New thread stays
   at the bottom.
+- **2026-11-29** (PO) No strip whenever upstream shows the right panel as a sheet (900–980px):
+  the sheet's backdrop covers it and a click only closes the sheet. The flyout then takes the
+  whole width, as on a narrow window.
+- **2026-11-29** (PO) The open thread always has a strip mark, in any lane; marks that do not
+  fit (seven at most, or fewer on a short window) leave their place to a "+N" that opens the
+  board. Reason: the cap hid the thread on stage.
+- **2026-11-29** (PO) Switching threads from the strip or the flyout keeps the board folded: a
+  thread without its tools open goes into thread focus instead of level 2.
+- **2026-11-29** (PO) Strip marks show status by colour, a divider separates Needs you from
+  Unread, the open mark has a background, and the Needs-you count lives only in the board
+  icon's badge. B stays the board key; the "(B)" hint shows only while B reaches the board.
+  A draft's Resume chip names its project.
 
 ## Prior art (upstream, all closed)
 
