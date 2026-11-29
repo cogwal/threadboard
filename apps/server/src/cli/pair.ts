@@ -6,6 +6,7 @@ import {
   PortSchema,
 } from "@t3tools/contracts";
 import { resolveWorktreeT3Home } from "@t3tools/shared/devHome";
+import { FORK_PUBLISHES_CLI } from "@t3tools/shared/forkCli";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { formatHostForUrl, isWildcardHost } from "@t3tools/shared/hostClassification";
 import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
@@ -559,7 +560,10 @@ export const pairCommand = Command.make("pair", {
         return yield* new IncompatibleServerProtocolError({
           serverVersion: target.descriptor.serverVersion,
           serverProtocolVersion,
-          pairCommand: `npx t3@${target.descriptor.serverVersion} pair${baseDirArgs}`,
+          // Fork (Threadboard): `npx t3` runs official T3 Code.
+          pairCommand: FORK_PUBLISHES_CLI
+            ? `npx t3@${target.descriptor.serverVersion} pair${baseDirArgs}`
+            : `t3 pair${baseDirArgs}`,
         });
       }
 

@@ -13142,6 +13142,27 @@
   "c09d2b5d661ab7b6": "スヌーズ中",
   "e05fefb830a8f86b": "対応済み",
   "835facd2256b4bc0": "その他",
+  "3c61dec701e3fe61": "そのマシンに最新の Threadboard リリースをインストールしてください",
+  "510b12c9c53698c3": "Threadboard は CLI を公開していません。そのマシンに github.com/cogwal/threadboard/releases から最新リリースをインストールしてください。",
+  "8da4b0b09d5b04cc": "Threadboard はトラックを切り替えません。github.com/cogwal/threadboard/releases から安定版または Nightly 版をインストールしてください。",
+  "08498a06b6ade3b0": "Threadboard は CLI を公開していません。github.com/cogwal/threadboard/releases から最新リリースをインストールして {serverLabel} を更新してください。",
+  "81fec6cea9880503": "最新リリースを入手",
+  "1f61130e1ff14d6c": [
+    "Threadboard は CLI を公開していません。デスクトップアプリを次の場所から",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "そのコンピュータにインストールしてください。アプリで次のコマンドを追加できます: ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    }
+  ],
   "7254155eddd3db23": "下書きを再開",
   "509b8591bab4b850": "終了",
   "a3d7f947d2159832": "スレッドの横にボードを表示 (Esc)",

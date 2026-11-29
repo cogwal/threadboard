@@ -13214,6 +13214,28 @@
   "c09d2b5d661ab7b6": "Snoozade",
   "e05fefb830a8f86b": "Klara",
   "835facd2256b4bc0": "Mer",
+  "3c61dec701e3fe61": "installera den senaste Threadboard-versionen där",
+  "510b12c9c53698c3": "Threadboard publicerar ingen CLI. Installera den senaste versionen från github.com/cogwal/threadboard/releases på den datorn.",
+  "8da4b0b09d5b04cc": "Threadboard byter inte kanal. Installera en stabil eller nightly-version från github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "Threadboard publicerar ingen CLI. Uppdatera {serverLabel} genom att installera den senaste versionen från github.com/cogwal/threadboard/releases.",
+  "81fec6cea9880503": "Hämta senaste versionen",
+  "1f61130e1ff14d6c": [
+    "Threadboard publicerar ingen CLI. Installera skrivbordsappen från",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "på den datorn. Den kan lägga till kommandot ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    "."
+  ],
   "7254155eddd3db23": "Återuppta utkast",
   "509b8591bab4b850": "Avslutad",
   "a3d7f947d2159832": "Visa tavlan bredvid tråden (Esc)",

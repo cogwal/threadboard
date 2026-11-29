@@ -13215,6 +13215,28 @@
   "c09d2b5d661ab7b6": "Odłożone",
   "e05fefb830a8f86b": "Zamknięte",
   "835facd2256b4bc0": "Więcej",
+  "3c61dec701e3fe61": "zainstaluj tam najnowsze wydanie Threadboard",
+  "510b12c9c53698c3": "Threadboard nie publikuje CLI. Zainstaluj na tym komputerze najnowsze wydanie z github.com/cogwal/threadboard/releases.",
+  "8da4b0b09d5b04cc": "Threadboard nie przełącza kanałów. Zainstaluj wydanie stabilne lub nightly z github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "Threadboard nie publikuje CLI. Zaktualizuj {serverLabel}, instalując najnowsze wydanie z github.com/cogwal/threadboard/releases.",
+  "81fec6cea9880503": "Pobierz najnowsze wydanie",
+  "1f61130e1ff14d6c": [
+    "Threadboard nie publikuje CLI. Zainstaluj aplikację desktopową z",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "na tym komputerze. Może ona dodać polecenie ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    "."
+  ],
   "7254155eddd3db23": "Wróć do szkicu",
   "509b8591bab4b850": "Zakończony",
   "a3d7f947d2159832": "Pokaż tablicę obok wątku (Esc)",

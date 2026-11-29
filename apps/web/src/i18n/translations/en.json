@@ -13215,6 +13215,28 @@
   "c09d2b5d661ab7b6": "Snoozed",
   "e05fefb830a8f86b": "Settled",
   "835facd2256b4bc0": "More",
+  "3c61dec701e3fe61": "install the latest Threadboard release there",
+  "510b12c9c53698c3": "Threadboard doesn't publish a CLI. Install the latest release from github.com/cogwal/threadboard/releases on that machine.",
+  "8da4b0b09d5b04cc": "Threadboard doesn't switch tracks. Install a stable or nightly release from github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "Threadboard doesn't publish a CLI. Update {serverLabel} by installing the latest release from github.com/cogwal/threadboard/releases.",
+  "81fec6cea9880503": "Get latest release",
+  "1f61130e1ff14d6c": [
+    "Threadboard doesn't publish a CLI. Install the desktop app from",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "on that computer. It can add the ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    " command."
+  ],
   "7254155eddd3db23": "Resume draft",
   "509b8591bab4b850": "Finished",
   "a3d7f947d2159832": "Show the board beside the thread (Esc)",

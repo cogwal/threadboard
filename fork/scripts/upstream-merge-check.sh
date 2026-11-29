@@ -56,6 +56,7 @@ done
 # The group a path belongs to. Each id has a section in fork/UPSTREAM-SYNC.md; first match wins.
 group_of() {
   case "$1" in
+    apps/server/src/cloud/selfUpdate.ts | apps/server/src/cloud/bootService.ts | apps/server/src/cloud/pinnedRuntime.ts | apps/server/src/cloud/servicePreflight* | apps/server/src/cli/update.ts | apps/server/src/cli/install.ts | apps/server/src/cli/pair* | apps/web/src/components/ServerUpdateAction* | apps/web/src/components/InstallT3Commands.tsx | apps/web/src/components/sidebar/useUpdateEverything.ts | apps/mobile/src/features/settings/*Server* | apps/desktop/src/backend/DesktopHomeOwner.ts | apps/desktop/src/wsl/DesktopWslBackend.ts | apps/desktop/src/ssh/DesktopSshEnvironment.ts | packages/client-runtime/src/preview/serverBrowserStream.ts) echo downloads ;;
     apps/server/src/telemetry/* | apps/server/src/triage/* | apps/server/src/environment/ServerEnvironment.ts | apps/server/src/serverRuntimeStartup.ts | apps/web/src/lib/bootError* | */useStartTriage.ts | apps/web/src/connection/platform.ts | apps/web/src/components/onboarding/WelcomePage.tsx | packages/ssh/src/tunnel.ts | .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .github/SECURITY.md | SECURITY.md | CONTRIBUTING.md | docs/user/telemetry.md | docs/internals/08_product-analytics.md) echo privacy ;;
     */i18n/translations/*.json | apps/marketing/src/i18n/*) echo i18n ;;
     pnpm-lock.yaml | */routeTree.gen.ts | *.graphql.ts) echo generated ;;
@@ -69,13 +70,14 @@ group_of() {
   esac
 }
 
-GROUPS_IN_ORDER="toggle additive privacy branding art i18n generated docs ci other"
+GROUPS_IN_ORDER="toggle additive privacy downloads branding art i18n generated docs ci other"
 
 title_of() {
   case "$1" in
     toggle) echo "Board toggle branches" ;;
     additive) echo "Additive entries (settings, palette, contracts)" ;;
     privacy) echo "Privacy and reporting" ;;
+    downloads) echo "CLI releases and downloads" ;;
     branding) echo "Branding and desktop identity" ;;
     art) echo "Icons and brand art" ;;
     i18n) echo "Translation catalogs" ;;

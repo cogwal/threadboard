@@ -37,6 +37,7 @@ import {
   windowsShimTarget,
   writePosixLauncher,
 } from "../cloud/pinnedRuntime.ts";
+import { forkUpdateRefusal } from "../cloud/forkCliSource.ts";
 import {
   compareExactServiceVersions,
   decodeServiceUnit,
@@ -284,16 +285,23 @@ export const updateCommand = Command.make("update", {
     Effect.gen(function* () {
       const logLevel = yield* GlobalFlag.LogLevel;
       const config = yield* resolveCliAuthConfig(flags, logLevel);
-      return yield* runUpdate({
-        baseDir: config.baseDir,
-        logsDir: config.logsDir,
-        databasePath: config.dbPath,
-        serverRuntimeStatePath: config.serverRuntimeStatePath,
-        channel: Option.getOrUndefined(flags.channel),
-        requestedVersion: Option.getOrUndefined(flags.version),
-        allowDowngrade: flags.allowDowngrade,
-        assumeYes: flags.yes,
-      }).pipe(
+      // Fork (Threadboard): refuse before any release lookup or download.
+      return yield* forkUpdateRefusal(Option.getOrUndefined(flags.version)).pipe(
+        Effect.flatMap((reason) =>
+          reason === undefined ? Effect.void : Effect.fail(new CliUpdateError({ reason })),
+        ),
+        Effect.andThen(
+          runUpdate({
+            baseDir: config.baseDir,
+            logsDir: config.logsDir,
+            databasePath: config.dbPath,
+            serverRuntimeStatePath: config.serverRuntimeStatePath,
+            channel: Option.getOrUndefined(flags.channel),
+            requestedVersion: Option.getOrUndefined(flags.version),
+            allowDowngrade: flags.allowDowngrade,
+            assumeYes: flags.yes,
+          }),
+        ),
         Effect.provide(
           Layer.mergeAll(
             CliService.layer(config),

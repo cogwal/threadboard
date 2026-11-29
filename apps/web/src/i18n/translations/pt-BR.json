@@ -13207,6 +13207,28 @@
   "c09d2b5d661ab7b6": "Adiadas",
   "e05fefb830a8f86b": "Concluídas",
   "835facd2256b4bc0": "Mais",
+  "3c61dec701e3fe61": "instale a versão mais recente do Threadboard lá",
+  "510b12c9c53698c3": "O Threadboard não publica uma CLI. Instale nessa máquina a versão mais recente de github.com/cogwal/threadboard/releases.",
+  "8da4b0b09d5b04cc": "O Threadboard não troca de canal. Instale uma versão estável ou nightly de github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "O Threadboard não publica uma CLI. Atualize {serverLabel} instalando a versão mais recente de github.com/cogwal/threadboard/releases.",
+  "81fec6cea9880503": "Obter a versão mais recente",
+  "1f61130e1ff14d6c": [
+    "O Threadboard não publica uma CLI. Instale o aplicativo para desktop de",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "nesse computador. Ele pode adicionar o comando ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    "."
+  ],
   "7254155eddd3db23": "Retomar rascunho",
   "509b8591bab4b850": "Finalizado",
   "a3d7f947d2159832": "Mostrar o quadro ao lado da conversa (Esc)",

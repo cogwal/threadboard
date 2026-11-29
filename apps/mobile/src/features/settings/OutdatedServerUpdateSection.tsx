@@ -6,6 +6,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
 import { View } from "react-native";
+import { FORK_PUBLISHES_CLI } from "@t3tools/shared/forkCli";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
@@ -17,6 +18,7 @@ import {
 import { useAtomCommand } from "../../state/use-atom-command";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsSection } from "./components/SettingsSection";
+import { ForkNoCliSection } from "./ForkNoCliSection";
 import {
   environmentReleaseCheckAtom,
   releaseCheckError,
@@ -78,6 +80,9 @@ export function OutdatedServerUpdateSection({
       ],
     );
   }
+
+  // Fork (Threadboard): there is no release to look up or install.
+  if (!FORK_PUBLISHES_CLI) return <ForkNoCliSection />;
 
   return (
     <SettingsSection title="T3 Code">

@@ -1,5 +1,8 @@
 # Running T3 Code in the background
 
+> **Threadboard:** this unofficial fork publishes no `t3` CLI. `t3 service install` and `t3 up` can
+> only install a runtime already on the machine, and `t3 update` is off.
+
 Run T3 Code as a background user service on Linux, macOS, or Windows so your host stays reachable without keeping a terminal open.
 
 ## Manage the service

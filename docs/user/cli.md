@@ -2,6 +2,8 @@
 
 The `t3` command runs and manages T3 Code servers, background services, remote access, threads, workflows, and diagnostics. Run `t3 --help` or `t3 <command> --help` for full flags.
 
+> **Threadboard:** get `t3` from the desktop app. The installers below install official T3 Code.
+
 See [Install T3 Code](./install.md#command-line) for installation (`curl -fsSL https://t3.codes/install.sh | sh`, `irm https://t3.codes/install.ps1 | iex`, or `npx t3@latest`).
 
 ## Running and connecting

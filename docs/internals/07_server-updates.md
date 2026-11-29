@@ -1,5 +1,8 @@
 # Server updates
 
+> **Threadboard fork:** no `t3` CLI is published, so no release is downloaded unless a source is
+> configured. See [CLI releases and downloads](../../fork/UPSTREAM-SYNC.md#cli-releases-and-downloads).
+
 ## Launcher ownership and compatibility
 
 A [stable launcher](../../apps/server/src/serviceLauncher.ts) owns the runtime selected by systemd,

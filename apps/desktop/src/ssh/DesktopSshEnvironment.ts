@@ -34,6 +34,7 @@ import serverPackageJson from "../../../server/package.json" with { type: "json"
 import type * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 
 import * as DesktopSshPasswordPrompts from "./DesktopSshPasswordPrompts.ts";
+import { forkSshCliRunner } from "./forkSshCliRunner.ts";
 
 export type DesktopSshEnvironmentRuntimeServices =
   | ChildProcessSpawner.ChildProcessSpawner
@@ -91,10 +92,10 @@ export const resolveDesktopSshCliRunner = (
     };
   }
   const releaseBaseUrl = env[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined;
-  return {
+  return forkSshCliRunner({
     archiveVersion: environment.appVersion,
     ...(releaseBaseUrl === undefined ? {} : { releaseBaseUrl }),
-  };
+  });
 };
 
 // Remote servers record this ID as their owner, so it has to outlive restarts,

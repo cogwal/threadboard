@@ -89,9 +89,10 @@ board, a thread and its tools share the window, 2026-11-28);
      40% of the window (420–680px) with a compact header (New, search, and a menu holding
      Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
      fit (200px minimum) fold into slim count columns with the lane's icon; clicking one swaps
-     it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage,
-     then a lane you swapped in; empty lanes fold before lanes with cards. A slim cell holding
-     the card on stage shows its selected bar. Empty cells shrink, and a swimlane with nothing in the open
+     it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage;
+     a lane you swap in takes the last open place, so clicking a slim column always shows it.
+     Empty lanes fold before lanes with cards, and a slim cell holding the card on stage shows
+     its selected bar. Empty cells shrink, and a swimlane with nothing in the open
      lanes collapses to its header. The card on stage shows a selected ring, distinct from
      keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ beside the stage's close
      button gives the thread the window (the board folds to the strip, as in level 3).
@@ -397,7 +398,9 @@ Add new entries at the bottom: date, decision, reason.
   release launch test opens threads through the board. Reason: the board is the product.
 - **2026-11-29** (PO) Threadboard never downloads or installs official T3 Code for the user
   (`t3 update`, server self-update, service install, SSH host setup). Reason: the fork
-  publishes no CLI, and those flows would silently swap a Threadboard server for T3's.
+  publishes no CLI, and those flows would silently swap a Threadboard server for T3's. A
+  release source the user configures still works, as does anything already on the machine
+  ([how](../UPSTREAM-SYNC.md#cli-releases-and-downloads)).
 - **2026-11-29** (S2) ⤢ (thread focus) sits in the fork's stage controls beside the close button,
   not in `ChatHeader.tsx`, and only on threads and drafts with the right panel closed. It lasts
   across thread switches from the strip and ends on the board or a page. Reason: no upstream

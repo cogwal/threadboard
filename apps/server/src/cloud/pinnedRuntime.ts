@@ -368,6 +368,17 @@ export const isUnpublishedRelease = (error: unknown): error is PinnedRuntimeInst
       HttpClientError.isHttpClientError(error.cause) &&
       error.cause.response?.status === 404));
 
+/** Fork (Threadboard): whether installing would reuse a runtime instead of downloading one. */
+export const isRuntimeOnDisk = (
+  fs: FileSystem.FileSystem,
+  paths: PinnedRuntimePaths,
+  version: string,
+) =>
+  Effect.all([fs.exists(paths.entryPath), fs.readFileString(paths.sentinelPath)]).pipe(
+    Effect.map(([entryExists, sentinel]) => entryExists && sentinel.trim() === version),
+    Effect.orElseSucceed(() => false),
+  );
+
 const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(function* (
   input: PinnedRuntimeInstallInput,
 ) {

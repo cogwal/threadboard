@@ -130,5 +130,6 @@
   "8af79268f2349f4c": "E-Mail-Adresse kopieren",
   "a9f9254d458e49fe": "Bild kopieren",
   "9c1b20fbc881de5d": "Desktop-Konfiguration",
-  "1b14230874f19eb9": "Bilder"
+  "1b14230874f19eb9": "Bilder",
+  "a6b7ac72d28c0a77": "Ein anderer Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server und öffne Threadboard dann erneut. Um einen älteren Hintergrunddienst zu entfernen, führe `t3 service uninstall` aus und setze `--base-dir` auf sein T3-Home. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
 }
