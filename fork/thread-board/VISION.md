@@ -305,7 +305,7 @@ Add new entries at the bottom: date, decision, reason.
   profile). Package names, the `t3` CLI, wire contracts and dev data folders stay as
   upstream has them. Reason: keeps upstream merges cheap (principle 6). Still on T3 naming:
   the `t3code://` scheme (also the desktop page origin that servers allow, so renaming it
-  touches server CORS and remote connections) and Linux desktop-entry IDs.
+  touches server CORS and remote connections).
 - **2026-11-27** Threadboard ships without T3 Connect; remote access is local network or
   Tailscale only. Done by leaving the Clerk and relay config out of builds (`fork-nightly.yml`
   no longer copies it from `.env.example`). Upstream hides every Connect entry point when
@@ -359,12 +359,18 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-28** (PO) Every web and desktop surface says Threadboard. Upstream copy keeps
   "T3 Code" in source and catalogs; the name is swapped where strings render
   (`apps/web/src/i18n/forkBrand.ts`, which Vite substitutes for `gt-react`, and the desktop
-  `m()`). Reason: about 150 strings in 11 catalogs would conflict on every upstream merge, and
-  new upstream copy follows on its own. Links for help, downloads and release notes point at
-  cogwal/threadboard. Kept as upstream has them: T3 Connect and T3 Chat copy (hidden without
-  Connect config), "the T3 team" for agent feedback, "T3 home" and `T3CODE_HOME`, the `t3`
-  CLI, `t3_thread_*` tool labels, the server-side triage agent, and hard-coded English
-  errors in rare desktop paths.
+  `m()`), branding only the message template, never a variable's value. Reason: about 150
+  strings in 11 catalogs would conflict on every upstream merge, and new upstream copy follows
+  on its own. Links for help, downloads and release notes point at cogwal/threadboard. Kept as
+  upstream has them: T3 Connect and T3 Chat copy (hidden without Connect config), "the T3 team"
+  for agent feedback, "T3 home" and `T3CODE_HOME`, the `t3` CLI, `t3_thread_*` tool labels, the
+  server-side triage agent, and hard-coded English errors in rare desktop paths.
+- **2026-11-29** (PO) Threadboard gets its own OS install identity so it installs and uninstalls
+  beside T3 Code: package and executable `threadboard` (Windows folder, deb/rpm), Linux desktop
+  entry and WM class `dev.threadboard.Threadboard`, AppStream id `dev.threadboard.app`. Overturns
+  the 2026-11-27 note that kept Linux desktop-entry IDs on T3: they collided with upstream's
+  packages. The `t3code://` scheme stays shared; with both apps installed, links open in
+  whichever registered last.
 
 ## Prior art (upstream, all closed)
 

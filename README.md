@@ -7,7 +7,7 @@
 <p align="center">A live board of every coding-agent thread.</p>
 
 <p align="center">
-  <a href="https://github.com/cogwal/threadboard/releases/latest"><strong>Download</strong></a> ·
+  <a href="https://github.com/cogwal/threadboard/releases"><strong>Download</strong></a> ·
   <a href="./fork/thread-board/VISION.md">Vision</a> ·
   <a href="./fork/UPSTREAM-SYNC.md">How we follow upstream</a>
 </p>
@@ -46,15 +46,15 @@ Some T3 Code features are not part of Threadboard:
 
 ## Install
 
-Download the installer for your system from the [latest release](https://github.com/cogwal/threadboard/releases/latest): macOS (Apple Silicon or Intel), Windows, or Linux (AppImage or `.deb`).
+Download the installer for your system from the [releases page](https://github.com/cogwal/threadboard/releases): macOS (Apple Silicon or Intel), Windows, or Linux (AppImage or `.deb`). Nightly builds are marked as prereleases; until the first stable release, take the newest nightly.
 
 The builds are not signed yet, so your system warns you the first time:
 
-- **macOS.** Right-click the app in Applications and choose **Open**, then **Open** again. Or run `xattr -dr com.apple.quarantine /Applications/Threadboard*.app` in Terminal.
+- **macOS.** Drag the app to Applications and open it once. When macOS blocks it, go to **System Settings → Privacy & Security** and click **Open Anyway**. Or run `xattr -dr com.apple.quarantine /Applications/Threadboard*.app` in Terminal.
 - **Windows.** When SmartScreen says it protected your PC, click **More info**, then **Run anyway**.
 - **Linux.** Make the AppImage runnable with `chmod +x Threadboard-*.AppImage`, then start it. Or install the `.deb` with `sudo apt install ./Threadboard-*.deb`.
 
-Threadboard installs beside T3 Code. It keeps its own data in `~/.threadboard`, so it never touches an existing T3 Code install. There is no auto-update yet: download new releases yourself.
+Threadboard installs beside T3 Code under its own name and keeps its own data in `~/.threadboard`, so it never touches an existing T3 Code install. Both apps open `t3code://` links: with both installed, links open in whichever app registered last. There is no auto-update yet: download new releases yourself.
 
 You need one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`. [Provider setup](./docs/user/install.md#providers) has the steps for each agent.
 
