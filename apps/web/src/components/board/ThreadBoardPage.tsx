@@ -24,6 +24,7 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadBoardCard } from "./ThreadBoardCard";
+import { ThreadBoardCardMenu } from "./ThreadBoardCardMenu";
 import { ThreadBoardFilterBar, ThreadBoardProjectFilter } from "./ThreadBoardProjectFilter";
 import { ThreadBoardStrip } from "./ThreadBoardStrip";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
@@ -653,6 +654,7 @@ export function ThreadBoardPage(props: {
           )}
         </div>
       </section>
+      <ThreadBoardCardMenu />
     </>
   );
 }

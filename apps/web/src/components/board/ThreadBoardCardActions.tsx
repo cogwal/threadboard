@@ -2,9 +2,10 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
-import { CheckIcon, ClockIcon, MailCheckIcon, MailOpenIcon } from "lucide-react";
+import { CheckIcon, ClockIcon, EllipsisIcon, MailCheckIcon, MailOpenIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { contextMenuSourceOf } from "../../contextMenuSource";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAcknowledgeThreadWoke, useThreadActions } from "../../hooks/useThreadActions";
 import { cn } from "../../lib/utils";
@@ -14,6 +15,7 @@ import { canMarkLatestRunUnread } from "../threadActionMenu.logic";
 import { pickSnoozePreset, resolveSnoozePresets } from "../Sidebar.snooze";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { openBoardCardMenu } from "./boardCardMenu";
 import { resolveBoardSeenAt, type BoardCard } from "./threadBoard.logic";
 
 // The controls cover the card's time on its opaque surface while the card is hovered or focused.
@@ -21,8 +23,9 @@ const REVEAL_ON_HOVER =
   "pointer-events-none absolute inset-y-0 right-0 opacity-0 group-hover/board-card:pointer-events-auto group-hover/board-card:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100";
 
 /**
- * Mark read (Unread) or Mark unread (Done), Snooze and Settle, shown over `children` (the
- * card's time) while the card is hovered or focused, like the sidebar row's controls.
+ * Mark read (Unread) or Mark unread (Done), Snooze, Settle and the card menu, shown over
+ * `children` (the card's time) while the card is hovered or focused, like the sidebar row's
+ * controls. A connection that cannot change threads gets the menu alone.
  */
 export function ThreadBoardCardActions(props: {
   card: BoardCard;
@@ -42,10 +45,9 @@ export function ThreadBoardCardActions(props: {
   const canOperate = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const [snoozeOpen, setSnoozeOpen] = useState(false);
-  if (!canOperate) return props.children ?? null;
 
   // oxlint-disable-next-line react/purity -- Read when the card renders; snooze eligibility only depends on time for queued turns.
-  const snoozeAllowed = canSnooze(thread, { now: new Date().toISOString() });
+  const snoozeAllowed = canOperate && canSnooze(thread, { now: new Date().toISOString() });
   const presets = snoozeOpen
     ? // oxlint-disable-next-line react/purity -- Presets are resolved only while the menu is open, so each opening reads a fresh time.
       resolveSnoozePresets(new Date(), timestampFormat, threadRef.environmentId, m)
@@ -53,8 +55,9 @@ export function ThreadBoardCardActions(props: {
   const buttonClassName =
     "inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
   const seenAt = resolveBoardSeenAt(props.card);
-  const readToggle =
-    props.card.lane === "unread" && seenAt !== null
+  const readToggle = !canOperate
+    ? null
+    : props.card.lane === "unread" && seenAt !== null
       ? {
           label: gt("Mark read"),
           Icon: MailCheckIcon,
@@ -144,20 +147,44 @@ export function ThreadBoardCardActions(props: {
             </MenuPopup>
           </Menu>
         ) : null}
+        {canOperate ? (
+          <SharedTooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label={gt("Settle thread")}
+                tabIndex={props.tabbable ? 0 : -1}
+                onClick={() => void settleThread(threadRef)}
+                className={buttonClassName}
+              />
+            }
+            label={gt("Settle thread")}
+          >
+            <CheckIcon aria-hidden className="size-3.5" />
+            <T>Settle</T>
+          </SharedTooltipTrigger>
+        ) : null}
         <SharedTooltipTrigger
           render={
             <button
               type="button"
-              aria-label={gt("Settle thread")}
+              aria-label={gt("Thread actions for {title}", { title: thread.title })}
+              aria-haspopup="menu"
               tabIndex={props.tabbable ? 0 : -1}
-              onClick={() => void settleThread(threadRef)}
+              onClick={(event) => {
+                const bounds = event.currentTarget.getBoundingClientRect();
+                openBoardCardMenu(
+                  props.card,
+                  { x: bounds.left, y: bounds.bottom + 4 },
+                  contextMenuSourceOf(event),
+                );
+              }}
               className={buttonClassName}
             />
           }
-          label={gt("Settle thread")}
+          label={gt("More", { $context: "menu that holds more thread actions" })}
         >
-          <CheckIcon aria-hidden className="size-3.5" />
-          <T>Settle</T>
+          <EllipsisIcon aria-hidden className="size-3.5" />
         </SharedTooltipTrigger>
       </span>
     </span>

@@ -24,6 +24,7 @@ import {
   CircleXIcon,
   ListPlusIcon,
   MessageCircleQuestionIcon,
+  PinIcon,
   ShieldQuestionIcon,
   UnplugIcon,
   UserRoundIcon,
@@ -31,6 +32,7 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 
+import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -45,8 +47,10 @@ import { resolveWorkingStartedAt, type SidebarThreadStatus } from "../Sidebar.lo
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
+import { openBoardCardMenu } from "./boardCardMenu";
 import { hasQueuedFollowUp, type BoardCard, type BoardLane } from "./threadBoard.logic";
 import { ThreadBoardCardActions } from "./ThreadBoardCardActions";
+import { ThreadBoardCardTitle } from "./ThreadBoardCardTitle";
 import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 
 // Labels and colors match the sidebar's thread status (SidebarThreadRow).
@@ -206,6 +210,15 @@ export function ThreadBoardCard(props: {
     <article
       ref={articleRef}
       onFocus={props.onFocus}
+      onContextMenu={(event) => {
+        // A field keeps the browser's own menu, and so does text selected on the card.
+        if (event.target instanceof HTMLInputElement || holdsSelection(event.currentTarget)) return;
+        event.preventDefault();
+        openBoardCardMenu(card, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event));
+      }}
+      onKeyDown={(event) => {
+        if (!(event.target instanceof HTMLInputElement)) openContextMenuFromKeyboard(event);
+      }}
       className={cn(
         "group/board-card relative flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5 shadow-xs/5 transition-colors",
         // A bar, not a ring: keyboard focus draws the ring, and the two must read apart.
@@ -230,7 +243,10 @@ export function ThreadBoardCard(props: {
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
         <BoardStatusLabel card={card} lane={props.lane} />
-        <span className="ml-auto">
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {thread.pinnedAt == null ? null : (
+            <PinIcon aria-label={gt("Pinned")} className="size-3 shrink-0 text-muted-foreground" />
+          )}
           <ThreadBoardCardActions card={card} tabbable={props.tabStop} surfaceClassName="bg-card">
             <span className="text-xs text-muted-foreground tabular-nums">
               <BoardRelativeTime timestamp={card.activityAt} />
@@ -238,9 +254,7 @@ export function ThreadBoardCard(props: {
           </ThreadBoardCardActions>
         </span>
       </div>
-      <p className="pointer-events-none line-clamp-2 text-sm font-medium leading-snug">
-        {thread.title}
-      </p>
+      <ThreadBoardCardTitle cardKey={props.cardKey} threadRef={threadRef} title={thread.title} />
       {card.lane === "needs" ? (
         <BoardCardRequest
           card={card}
@@ -302,6 +316,11 @@ export function ThreadBoardCard(props: {
       )}
     </article>
   );
+}
+
+function holdsSelection(element: Element) {
+  const selection = window.getSelection();
+  return selection !== null && !selection.isCollapsed && element.contains(selection.anchorNode);
 }
 
 /** What the thread is waiting on, with the actions that answer it from the board. */
