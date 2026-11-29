@@ -2797,6 +2797,7 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
   return `${trimmed.slice(0, versionSeparator)}/${trimmed.slice(versionSeparator + 1)}`;
 }
 
+// Fork (Threadboard): the fork's name and links in what the installers show.
 export function resolveDesktopProductName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? "Threadboard (Nightly)"
@@ -2823,6 +2824,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
+    // Fork (Threadboard): the fork's name and links in what the installers show.
     artifactName: "Threadboard-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
@@ -2883,6 +2885,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       extendInfo: {
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
+        // Fork (Threadboard): the fork's name and links in what the installers show.
         NSLocalNetworkUsageDescription:
           "Threadboard connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
         NSCalendarsUsageDescription:
@@ -2914,6 +2917,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
+          // Fork (Threadboard): the fork's name and links in what the installers show.
           name: "Threadboard",
           schemes: ["t3code", "t3code-dev"],
         },
@@ -2960,10 +2964,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.afterPack = path.join(repoRoot, "scripts/linux-after-pack.ts");
     buildConfig.linux = {
       target: target === "AppImage" ? [target, "deb"] : [target],
-      executableName: "t3code",
+      // Fork (Threadboard): own executable, desktop entry and icon names, beside T3 Code.
+      executableName: "threadboard",
       icon: "icons",
       category: "Development",
       synopsis: "Desktop GUI for coding agents",
+      // Fork (Threadboard): the fork's name and links in what the installers show.
       maintainer: "cogwal <cogwal@users.noreply.github.com>",
       protocols: [
         {
@@ -2974,12 +2980,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       desktop: {
         entry: {
           // Match Electron's WM_CLASS from setDesktopName so docks use this launcher.
-          StartupWMClass: "com.t3tools.T3Code",
+          StartupWMClass: "dev.threadboard.Threadboard",
         },
       },
     };
     // electron-updater replaces an installed AppImage in place only when its name has no x.y.z version.
     if (buildConfig.publish) {
+      // Fork (Threadboard): the fork's name and links in what the installers show.
       buildConfig.appImage = {
         artifactName:
           updateChannel === "nightly"
@@ -2990,8 +2997,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.deb = {
       // FPM runs outside the staged app directory, so source paths must be absolute.
       fpm: [
-        `${path.join(repoRoot, "apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml")}=/usr/share/metainfo/com.t3tools.t3code.metainfo.xml`,
-        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/t3code/copyright`,
+        // Fork (Threadboard): installed under its own names so the package sits beside t3code.
+        `${path.join(repoRoot, "apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml")}=/usr/share/metainfo/dev.threadboard.app.metainfo.xml`,
+        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/threadboard/copyright`,
       ],
       // Debian 13 and Ubuntu 24.04 use 64-bit-time names; retain old-name fallbacks.
       depends: [
@@ -3967,7 +3975,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    // Fork (Threadboard): names the deb/rpm package and the Windows install folder.
+    name: "threadboard",
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,
@@ -3976,6 +3985,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
+      // Fork (Threadboard): the fork's name and links in what the installers show.
       "A live board of every coding-agent thread. An unofficial fork based on the T3 Code source code.",
     license: "MIT",
     homepage: "https://github.com/cogwal/threadboard",
