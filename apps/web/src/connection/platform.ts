@@ -51,6 +51,7 @@ import {
   type PrimaryEnvironmentTarget,
 } from "../environments/primary/target";
 import { clearComposerDraftsEnvironment } from "../composerDraftStore";
+import { FORK_COLLECTS_USAGE_DATA } from "../forkUsageData";
 import { isHostedStaticApp } from "../hostedPairing";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
 import { randomUUID } from "../lib/utils";
@@ -459,7 +460,11 @@ const layerCapabilities = Layer.effectContext(
     });
 
     return Context.make(ClientCapabilities.CloudSession, cloudSession).pipe(
-      Context.add(ClientCapabilities.AnalyticsDevice, analyticsDevice),
+      // Fork: a server that does report analytics gets no device id to count this client by.
+      Context.add(
+        ClientCapabilities.AnalyticsDevice,
+        FORK_COLLECTS_USAGE_DATA ? analyticsDevice : { id: Effect.succeedNone },
+      ),
       Context.add(ClientCapabilities.PrimaryEnvironmentAuth, primaryAuth),
       Context.add(ClientCapabilities.RelayDeviceIdentity, identity),
       Context.add(ClientCapabilities.ClientPresentation, presentation),
