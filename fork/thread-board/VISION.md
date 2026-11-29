@@ -437,6 +437,10 @@ Add new entries at the bottom: date, decision, reason.
   icon's badge. B stays the board key; the "(B)" hint shows only while B reaches the board.
   A draft's Resume chip names its project.
 
+- **2026-11-29** (PO) Board cards don't follow upstream's customizable sidebar thread rows (new
+  in the 2026-11-29 sync). Reason: the card has its own anatomy (see "Card"), and mirroring
+  sidebar row settings would couple the board to fast-moving upstream code.
+
 ## Prior art (upstream, all closed)
 
 - #9046: board view of simultaneous live chats; maintainers declined it "in its current
