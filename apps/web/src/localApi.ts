@@ -10,6 +10,7 @@ import { isWebUrl } from "./browser/webUrl";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
 import { readBrowserClientSettings, writeBrowserClientSettings } from "./clientPersistenceStorage";
+import { withThreadBoardDefault } from "./forkThreadBoardDefault";
 import { m } from "./i18n/messages";
 
 let cachedApi: LocalApi | undefined;
@@ -67,12 +68,13 @@ export function createLocalApi(): LocalApi {
       },
     },
     persistence: {
-      getClientSettings: async () => {
+      // Fork: the thread board is on unless the user turned it off.
+      getClientSettings: withThreadBoardDefault(async () => {
         if (window.desktopBridge) {
           return window.desktopBridge.getClientSettings();
         }
         return readBrowserClientSettings();
-      },
+      }),
       setClientSettings: async (settings) => {
         if (window.desktopBridge) {
           return window.desktopBridge.setClientSettings(settings);

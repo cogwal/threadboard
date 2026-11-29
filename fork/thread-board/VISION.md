@@ -70,8 +70,10 @@ board, a thread and its tools share the window, 2026-11-28);
 [prototype/index.html](prototype/index.html) is the phase 1 board (cards and lanes). Their
 "Prototype" panels only drive the fake simulation, the window width and the theme.
 
-- **Home:** with the toggle on, `/` is the board. The app opens on it; old `/board` links
-  redirect there. The server's startup jump to its bootstrap thread is skipped.
+- **Home:** with the toggle on (the default), `/` is the board. The app opens on it; old `/board`
+  links redirect there. The server's startup jump to its bootstrap thread is skipped. A `false`
+  saved by a build with the board off by default doesn't count as turning it off, so the board
+  comes on once; turning it off in Labs sticks.
 - **One surface, four levels.** The window is one row: _board | stage | tools_. Only two of
   them get real width at a time; the leftmost one folds. **Esc always steps one level back**
   (a field with text in it takes the first Esc; an empty one doesn't, so Esc from a freshly

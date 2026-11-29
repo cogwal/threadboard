@@ -79,10 +79,18 @@ the fork's keys with `git diff upstream/main -- <app>/src/i18n/translations/de.j
 
 ### Board toggle branches
 
-`__root.tsx`, `_chat*.tsx`. Take **upstream's** structure, then re-apply the fork's small branches
-(`// Fork:` comments, `threadBoardEnabled`). With the toggle off, the result must behave exactly
-like upstream. If upstream moved the code, move the branch with it; if upstream now does the job
-itself, drop ours.
+`__root.tsx`, `_chat*.tsx`, `localApi.ts`, `smoke-desktop-app.ts`, `scenarios/t3.ts`. Take
+**upstream's** structure, then re-apply the fork's small branches (`// Fork:` comments,
+`threadBoardEnabled`). With the toggle off, the result must behave exactly like upstream. If
+upstream moved the code, move the branch with it; if upstream now does the job itself, drop ours.
+
+The board is on by default:
+
+- `localApi.ts` reads saved client settings through
+  [`withThreadBoardDefault`](../apps/web/src/forkThreadBoardDefault.ts). The schema's default
+  stays `false`, so upstream tests that set their own settings still get upstream's UI.
+- `scripts/smoke-desktop-app.ts` opens the seeded thread from its board card.
+- `scripts/scenarios/t3.ts` starts scenarios with the board off, because they drive the sidebar.
 
 With the toggle on, `_chat.tsx` hands its untouched `ChatRouteLayout` to
 [`ThreadBoardFrame`](../apps/web/src/components/board/ThreadBoardFrame.tsx), which puts the board
@@ -267,9 +275,12 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   its export entry is in `packages/shared/package.json`)
 - `components/CommandPalette.tsx`: "Open board" action
 - `components/settings/LabsSettingsPanel.tsx`: Thread Board toggle
+- `localApi.ts`: the board is on unless turned off (`forkThreadBoardDefault.ts` is fork-only)
+- `scripts/smoke-desktop-app.ts`: the launch check opens the thread from the board
+- `scripts/scenarios/t3.ts`: scenarios start with the board off
 - `components/settings/settingsSearch.ts`: search entry for the toggle
 - `i18n/translations/*.json`: fork strings
-- `packages/contracts/src/settings.ts`: `threadBoardEnabled`
+- `packages/contracts/src/settings.ts`: `threadBoardEnabled`, `threadBoardChosen`
 - `oxlint-plugin-t3code/rules/no-untranslated-copy.ts`: "Threadboard" is a proper noun
 - `apps/server/src/telemetry/AnalyticsService.ts`: no default ingest key or host
 - `apps/server/src/environment/ServerEnvironment.ts`, `serverRuntimeStartup.ts`: agent feedback off
@@ -299,6 +310,7 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, `.github/SECURITY.md`,
   `SECURITY.md`, `CONTRIBUTING.md`: point at the fork
 - `docs/user/telemetry.md`, `docs/user/faq.md`, `docs/internals/08_product-analytics.md`: fork note
+- `docs/user/thread-sidebar.md`: fork note, the board is home instead of the sidebar
 - `apps/web/index.html`, `apps/web/public/*`: title, manifest, icons
 - `apps/desktop/package.json`: product name
 - `apps/desktop/src/app/DesktopAppIdentity.ts`, `DesktopEnvironment.ts`, `DesktopStatePaths.ts`,

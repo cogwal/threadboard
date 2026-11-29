@@ -28,8 +28,7 @@ Threadboard runs your coding agents and shows every thread on one board. You see
 - **Threads open beside the board.** A thread, a new draft or a page such as Settings opens on a stage next to the board, so the board stays in view.
 - **Tools make room.** When a diff or a browser preview needs the space, the board folds into a slim strip. What needs you stays in sight.
 
-Turn the board on in **Settings → Labs → Thread board**. The [vision](./fork/thread-board/VISION.md) has the plan and every decision behind it.
-
+The board is on by default. To get the classic sidebar back, turn off **Settings → Labs → Thread board**. The [vision](./fork/thread-board/VISION.md) has the plan and every decision behind it.
 
 <p align="center"><img src="./.github/readme/threadboard-stage.png" width="100%" alt="A thread open on the stage, with the board narrowed beside it" /></p>
 

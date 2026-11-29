@@ -13073,7 +13073,6 @@
   "6456fecfcaa2109d": "Pesquisar threads no quadro",
   "3d9b354325f8f174": "Nenhuma thread corresponde.",
   "1494b7c1d04e0d46": "O quadro está vazio. Threads em andamento, esperando por você ou prontas aparecem aqui.",
-  "1df19884ab0b0a09": "Faz de um quadro com todas as threads a sua página inicial. As threads passam sozinhas entre Precisa de você, Trabalhando e Pronto; ao abrir uma, o quadro se recolhe na barra lateral.",
   "cb65b071f68809cc": "Quadro de threads",
   "c662a9233320e2a3": "beta kanban colunas raias visão geral precisa de você trabalhando pronta",
   "aa14acb0ea65d943": "Verificações em andamento",
@@ -13228,5 +13227,6 @@
       "c": "t3"
     },
     "."
-  ]
+  ],
+  "b429a82502083130": "O quadro é a sua página inicial: cada thread passa sozinha entre Precisa de você, Trabalhando, Não lidas e Pronta, e abre em um palco ao lado dele. Desative para voltar à barra lateral clássica."
 }
