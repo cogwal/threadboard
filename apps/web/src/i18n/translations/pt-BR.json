@@ -13298,5 +13298,17 @@
     },
     "."
   ],
-  "b429a82502083130": "O quadro é a sua página inicial: cada thread passa sozinha entre Precisa de você, Trabalhando, Não lidas e Pronta, e abre em um palco ao lado dele. Desative para voltar à barra lateral clássica."
+  "b429a82502083130": "O quadro é a sua página inicial: cada thread passa sozinha entre Precisa de você, Trabalhando, Não lidas e Pronta, e abre em um palco ao lado dele. Desative para voltar à barra lateral clássica.",
+  "5d2ff9623eb8ed36": "Retomar rascunho em {project}",
+  "7254155eddd3db23": "Retomar rascunho",
+  "509b8591bab4b850": "Finalizado",
+  "a3d7f947d2159832": "Mostrar o quadro ao lado da conversa (Esc)",
+  "9e79827d46a756eb": "Dar a janela inteira à conversa",
+  "a77c66eae577f185": "Fechar o quadro (Esc)",
+  "087769e56344195f": "Quadro (B)",
+  "19927f36be448682": "Quadro",
+  "bffc660b2cf091d1": "Quadro recolhido",
+  "caf6a9ad476cae3e": "{lane}: {count}",
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "Mais {count} no quadro"
 }

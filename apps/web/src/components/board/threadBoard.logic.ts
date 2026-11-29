@@ -150,8 +150,12 @@ function compareActivity(
   return Date.parse(a.activityAt) - Date.parse(b.activityAt);
 }
 
-// Keep BOARD_STAGE_WIDTH in step with the board's width class in ThreadBoardPage.
+// Keep BOARD_STAGE_WIDTH and BOARD_FLYOUT_WIDTH in step with the board's width classes in
+// ThreadBoardPage.
 export const BOARD_STAGE_WIDTH = { min: 420, share: 0.4, max: 680 } as const;
+const BOARD_FLYOUT_WIDTH = { share: 0.7, max: 720 } as const;
+/** Below this width the window shows the board or the stage, not both, and no strip. */
+export const NARROW_WINDOW = 900;
 const LANE_MIN_WIDTH = 200;
 const SLIM_LANE_WIDTH = 40;
 const LANE_GAP = 10;
@@ -160,9 +164,19 @@ const BOARD_INSET = 32;
 /** After Needs you (while it has cards) and the card on stage, lanes stay open in this order. */
 const LANE_FOLD_ORDER: ReadonlyArray<BoardLane> = ["unread", "working", "done", "needs"];
 
-/** The board's width: the whole window, or its share beside the stage. */
-export function resolveBoardWidth(viewportWidth: number, besideStage: boolean): number {
-  if (!besideStage) return viewportWidth;
+/**
+ * The board's width: the whole window, its share beside the stage, or the flyout over the work
+ * (the whole window on a narrow one).
+ */
+export function resolveBoardWidth(
+  viewportWidth: number,
+  placement: "full" | "beside" | "flyout",
+): number {
+  if (placement === "full") return viewportWidth;
+  if (placement === "flyout") {
+    if (viewportWidth < NARROW_WINDOW) return viewportWidth;
+    return Math.min(BOARD_FLYOUT_WIDTH.max, viewportWidth * BOARD_FLYOUT_WIDTH.share);
+  }
   const { min, share, max } = BOARD_STAGE_WIDTH;
   return Math.min(max, Math.max(min, viewportWidth * share));
 }
@@ -186,12 +200,13 @@ export function countBoardLanesThatFit(width: number): number {
 
 /**
  * The lanes shown at full width, exactly as many as fit. Needs you comes first while it has
- * cards, then the lane holding the card on stage, then Unread, Working and Done. A lane the user
- * swapped in takes the last open place, so a swap always shows, even when one lane fits.
+ * cards, then the lane holding the card on stage, then Unread, Working and Done, those with
+ * cards before the empty ones. A lane the user swapped in takes the last open place, so a swap
+ * always shows, even when one lane fits.
  */
 export function resolveFullBoardLanes(input: {
   readonly fit: number;
-  readonly needsHasCards: boolean;
+  readonly lanesWithCards: ReadonlySet<BoardLane>;
   readonly stageLane: BoardLane | null;
   readonly pickedLane: BoardLane | null;
 }): ReadonlySet<BoardLane> {
@@ -199,8 +214,9 @@ export function resolveFullBoardLanes(input: {
   const add = (lane: BoardLane | null) => {
     if (lane !== null && !order.includes(lane)) order.push(lane);
   };
-  if (input.needsHasCards) add("needs");
+  if (input.lanesWithCards.has("needs")) add("needs");
   add(input.stageLane);
+  for (const lane of LANE_FOLD_ORDER) if (input.lanesWithCards.has(lane)) add(lane);
   for (const lane of LANE_FOLD_ORDER) add(lane);
   const open = order.slice(0, Math.max(1, input.fit));
   if (input.pickedLane !== null && !open.includes(input.pickedLane)) {
@@ -247,4 +263,33 @@ export function resolveBoardArrowTarget(
     }
   }
   return null;
+}
+
+/** Most project marks the strip shows; a "+N" button opens the board for the rest. */
+export const STRIP_MARK_LIMIT = 7;
+
+/**
+ * The threads the folded board keeps in reach, at most `limit` marks: Needs you (oldest wait
+ * first), then Unread (newest first), and always the thread on stage, whatever its lane. When
+ * they do not all fit, the last place goes to a "+N" button, so `hidden` counts the rest.
+ */
+export function resolveStripMarks<C extends Pick<BoardSwimlaneCard, "lane" | "activityAt">>(
+  cards: ReadonlyArray<C>,
+  options: { readonly limit: number; readonly stage: C | null },
+): { readonly marks: ReadonlyArray<C>; readonly hidden: number } {
+  const needs = cards.filter((card) => card.lane === "needs").toSorted(compareActivity);
+  const unread = cards
+    .filter((card) => card.lane === "unread")
+    .toSorted((a, b) => compareActivity(b, a));
+  const { stage } = options;
+  const attention = [...needs, ...unread];
+  const pool = stage !== null && !attention.includes(stage) ? [...attention, stage] : attention;
+  const limit = Math.max(0, options.limit);
+  if (pool.length <= limit) return { marks: pool, hidden: 0 };
+  const room = Math.max(0, limit - 1);
+  let marks = pool.slice(0, room);
+  if (stage !== null && room > 0 && !marks.includes(stage)) {
+    marks = [...pool.slice(0, room - 1), stage];
+  }
+  return { marks, hidden: pool.length - marks.length };
 }

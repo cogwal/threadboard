@@ -8,6 +8,7 @@ import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threa
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useLastStage } from "./boardStage";
+import { useBoardProjectLabels } from "./useBoardProjectLabels";
 
 /**
  * Picks up the thread or draft that last had the stage, so board and thread are one click apart.
@@ -18,19 +19,27 @@ export function ResumeStage() {
   const navigate = useNavigate();
   const stage = useLastStage();
   const thread = useQuietThreadShell(stage?.kind === "server" ? stage.threadRef : null);
-  const draftOpen = useComposerDraftStore((store) =>
-    stage?.kind === "draft" ? store.getDraftSession(stage.draftId)?.promotedTo == null : false,
-  );
+  const draft = useComposerDraftStore((store) => {
+    const session = stage?.kind === "draft" ? store.getDraftSession(stage.draftId) : null;
+    return session && session.promotedTo == null
+      ? `${session.environmentId}:${session.projectId}`
+      : null;
+  });
+  const projectLabels = useBoardProjectLabels();
   if (stage === null) return null;
-  const title =
+  // A draft has no title yet, and "New thread" would read like the button beside it.
+  const label =
     stage.kind === "draft"
-      ? draftOpen
-        ? gt("New thread")
-        : null
+      ? draft === null
+        ? null
+        : projectLabels.has(draft)
+          ? gt("Resume draft in {project}", { project: projectLabels.get(draft)!.displayName })
+          : gt("Resume draft")
       : thread !== null && thread.archivedAt === null
-        ? thread.title
+        ? gt("Resume {title}", { title: thread.title })
         : null;
-  if (title === null) return null;
+  if (label === null) return null;
+  const text = stage.kind === "draft" ? label : (thread?.title ?? label);
   const open = () => {
     if (stage.kind === "server") {
       void navigate({
@@ -48,14 +57,14 @@ export function ResumeStage() {
           size="sm"
           variant="outline"
           className="max-w-64 min-w-0 shrink"
-          aria-label={gt("Resume {title}", { title })}
+          aria-label={label}
           onClick={open}
         />
       }
-      label={gt("Resume {title}", { title })}
+      label={label}
       side="bottom"
     >
-      <span className="truncate">{title}</span>
+      <span className="truncate">{text}</span>
       <ArrowUpRightIcon aria-hidden className="text-muted-foreground" />
     </SharedTooltipTrigger>
   );

@@ -7,7 +7,7 @@ import {
   EllipsisIcon,
   SearchIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -76,14 +76,26 @@ export function ThreadBoardMenu(props: ShelvesProps) {
   const gt = useGT();
   const links = useBoardPageLinks();
   const label = gt("More", { $context: "board menu with snoozed, settled threads and pages" });
+  // Closing the menu returns focus to its trigger, whose tooltip would then take the next Esc.
+  const [tooltipQuiet, setTooltipQuiet] = useState(false);
   return (
-    <Menu>
+    <Menu
+      onOpenChange={(open) => {
+        if (!open) setTooltipQuiet(true);
+      }}
+    >
       <SharedTooltipTrigger
         render={
-          <MenuTrigger render={<Button size="icon-sm" variant="ghost" />} aria-label={label} />
+          <MenuTrigger
+            render={<Button size="icon-sm" variant="ghost" />}
+            aria-label={label}
+            onBlur={() => setTooltipQuiet(false)}
+            onPointerLeave={() => setTooltipQuiet(false)}
+          />
         }
         label={label}
         side="bottom"
+        disabled={tooltipQuiet}
       >
         <EllipsisIcon aria-hidden />
       </SharedTooltipTrigger>

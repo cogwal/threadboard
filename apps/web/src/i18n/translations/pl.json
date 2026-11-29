@@ -13306,5 +13306,17 @@
     },
     "."
   ],
-  "b429a82502083130": "Tablica jest stroną główną: każdy wątek sam przechodzi między kolumnami Czeka na ciebie, W toku, Nieprzeczytane i Gotowe, a otwiera się na scenie obok niej. Wyłącz ją, aby przywrócić klasyczny pasek boczny."
+  "b429a82502083130": "Tablica jest stroną główną: każdy wątek sam przechodzi między kolumnami Czeka na ciebie, W toku, Nieprzeczytane i Gotowe, a otwiera się na scenie obok niej. Wyłącz ją, aby przywrócić klasyczny pasek boczny.",
+  "5d2ff9623eb8ed36": "Wróć do szkicu w {project}",
+  "7254155eddd3db23": "Wróć do szkicu",
+  "509b8591bab4b850": "Zakończony",
+  "a3d7f947d2159832": "Pokaż tablicę obok wątku (Esc)",
+  "9e79827d46a756eb": "Daj wątkowi całe okno",
+  "a77c66eae577f185": "Zamknij tablicę (Esc)",
+  "087769e56344195f": "Tablica (B)",
+  "19927f36be448682": "Tablica",
+  "bffc660b2cf091d1": "Zwinięta tablica",
+  "caf6a9ad476cae3e": "{lane}: {count}",
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "{count} więcej na tablicy"
 }

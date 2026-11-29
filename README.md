@@ -32,6 +32,8 @@ The board is on by default. To get the classic sidebar back, turn off **Settings
 
 <p align="center"><img src="./.github/readme/threadboard-stage.png" width="100%" alt="A thread open on the stage, with the board narrowed beside it" /></p>
 
+<p align="center"><img src="./.github/readme/threadboard-tools.png" width="100%" alt="A thread with its diff open; the board folds into a slim strip that keeps what needs you in sight" /></p>
+
 ## What it inherits from T3 Code
 
 - **Your agents.** Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. Threadboard drives the agents you are already signed in to.
