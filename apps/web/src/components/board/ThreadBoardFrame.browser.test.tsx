@@ -31,6 +31,7 @@ import { setBoardFlyoutOpen, setThreadFocus, useBoardLevels } from "./boardLevel
 const boardRender = vi.hoisted(() => vi.fn());
 const frameRender = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({ threadBoardEnabled: true }));
+const startBoardThread = vi.hoisted(() => vi.fn());
 
 // The real board reads every thread shell; this stand-in shows what the frame hands it.
 vi.mock(import("./ThreadBoardPage"), () => ({
@@ -93,6 +94,11 @@ vi.mock(import("../../state/server"), async (original) => {
 vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useProjects: (() => [{}]) as never,
+}));
+// New threads go through upstream's draft flow (ThreadBoardNewThread.browser.test.tsx).
+vi.mock(import("./useBoardNewThread"), () => ({
+  startBoardThread,
+  useBoardNewThread: () => () => {},
 }));
 vi.mock(import("../../hooks/useSettings"), async (original) => ({
   ...(await original()),
@@ -194,6 +200,7 @@ function createTestRouter(path: string): AnyRouter {
       view("/$environmentId/$threadId", StageView),
       view("/draft/$draftId", StageView),
       view("/issues", StageView),
+      view("/pull-requests", StageView),
       view("/settings/general", () => <p>Settings</p>),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -323,6 +330,26 @@ describe("ThreadBoardFrame layout", () => {
     expect(board().dataset.placement).toBe("hidden");
     await expect.element(screen.getByRole("button", { name: "Back to the board" })).toBeVisible();
   });
+
+  it.each([DRAFT_PATH, "/issues"])(
+    "goes back to the board from %s on a narrow window, by the back arrow or Esc",
+    async (path) => {
+      await page.viewport(800, 800);
+      using _draft = addDraft();
+      await using screen = await renderFrame(path);
+      expect(board().dataset.placement).toBe("hidden");
+      await userEvent.click(screen.getByRole("button", { name: "Back to the board" }));
+      await vi.waitFor(() => expect(board().dataset.placement).toBe("full"));
+      expect(screen.pathname()).toBe("/");
+
+      await screen.router.navigate({ to: path });
+      await vi.waitFor(() => expect(board().dataset.placement).toBe("hidden"));
+      blurFocus();
+      await userEvent.keyboard("{Escape}");
+      await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+      expect(board().dataset.placement).toBe("full");
+    },
+  );
 
   it("folds the board to the strip when the thread's right panel opens, and back", async () => {
     await page.viewport(1280, 800);
@@ -598,15 +625,35 @@ describe("Esc on the stage", () => {
     expect(panelOf("environment-1:thread-1").isOpen).toBe(true);
   });
 
-  it("leaves pages their own Esc, and says so on the close button", async () => {
+  it("goes back from Issues like upstream's Pull requests page, a field with text first", async () => {
     await page.viewport(1280, 800);
     await using screen = await renderFrame("/issues");
     await expect
-      .element(screen.getByRole("button", { name: "Close, back to the board", exact: true }))
+      .element(screen.getByRole("button", { name: "Close, back to the board (Esc)" }))
+      .toBeVisible();
+    await userEvent.type(screen.getByRole("textbox", { name: "Composer" }), "filter");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.pathname()).toBe("/issues");
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+
+  it("leaves Esc on Pull requests to upstream, and on Settings to Settings", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame("/pull-requests");
+    // Upstream's own Esc leaves the page (AppSidebarLayout); the label says so.
+    await expect
+      .element(screen.getByRole("button", { name: "Close, back to the board (Esc)" }))
       .toBeVisible();
     blurFocus();
     await userEvent.keyboard("{Escape}");
-    expect(screen.pathname()).toBe("/issues");
+    expect(screen.pathname()).toBe("/pull-requests");
+
+    await screen.router.navigate({ to: "/settings/general" });
+    await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.pathname()).toBe("/settings/general");
   });
 });
 
@@ -902,5 +949,100 @@ describe("Over the flyout and in the sheet band", () => {
     await vi.waitFor(() => expect(stageLevel(screen)).toBe("tool-focus"));
     expect(screen.getByRole("button", { name: /^Close, back to the board/ }).query()).toBeNull();
     expect(strip()).not.toBeNull();
+  });
+});
+
+describe("N for a new thread", () => {
+  function started(): Disposable {
+    startBoardThread.mockClear();
+    return { [Symbol.dispose]: () => startBoardThread.mockClear() };
+  }
+
+  it.each(["/", THREAD_PATH, DRAFT_PATH, "/issues"])("opens a draft with N on %s", async (path) => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    using _draft = addDraft();
+    await using screen = await renderFrame(path);
+    blurFocus();
+    await userEvent.keyboard("n");
+    expect(startBoardThread).toHaveBeenCalledExactlyOnceWith(screen.router);
+  });
+
+  it("opens one from a narrow window's board too", async () => {
+    await page.viewport(800, 800);
+    using _started = started();
+    await using _screen = await renderFrame("/");
+    blurFocus();
+    press({ key: "n", code: "KeyN" });
+    expect(startBoardThread).toHaveBeenCalledOnce();
+  });
+
+  it("ignores N while you type, and leaves Shift+N, repeats and IME keys alone", async () => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    await using screen = await renderFrame(THREAD_PATH);
+    const composer = screen.getByRole("textbox", { name: "Composer" });
+    await userEvent.type(composer, "n");
+    expect((composer.element() as HTMLTextAreaElement).value).toBe("n");
+    blurFocus();
+    for (const init of [
+      { key: "N", code: "KeyN", shiftKey: true },
+      { key: "n", code: "KeyN", metaKey: true },
+      { key: "n", code: "KeyN", repeat: true },
+      { key: "n", code: "KeyN", isComposing: true },
+      { key: "n", code: "KeyN", keyCode: 229 },
+    ]) {
+      press(init);
+      expect(startBoardThread, JSON.stringify(init)).not.toHaveBeenCalled();
+    }
+    // By its key on any layout.
+    press({ key: "т", code: "KeyN" });
+    expect(startBoardThread).toHaveBeenCalledOnce();
+  });
+
+  it("leaves N to a keybinding on it and to the right panel's launcher letters", async () => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    await using _screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    {
+      using _bindings = useKeybindings([{ key: "n", command: "chat.find" }]);
+      press({ key: "n", code: "KeyN" });
+    }
+    {
+      using _launcher = inject('<div data-surface-launcher-keys="BNT"></div>');
+      press({ key: "n", code: "KeyN" });
+    }
+    expect(startBoardThread).not.toHaveBeenCalled();
+  });
+
+  it("opens one, not upstream's project picker, with the new-thread shortcut", async () => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    using _bindings = useKeybindings([{ key: "ctrl+n", command: "chat.new" }]);
+    await using screen = await renderFrame("/");
+    blurFocus();
+    press({ key: "n", code: "KeyN", ctrlKey: true });
+    expect(startBoardThread).toHaveBeenCalledExactlyOnceWith(screen.router);
+  });
+
+  it("leaves N to Settings, the palette and popups", async () => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    await using screen = await renderFrame("/settings/general");
+    blurFocus();
+    press({ key: "n", code: "KeyN" });
+    await screen.router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: "environment-1", threadId: "thread-1" },
+    });
+    await vi.waitFor(() => expect(screen.pathname()).toBe(THREAD_PATH));
+    {
+      using _palette = inject("<div data-command-palette><button>Palette</button></div>");
+      press({ key: "n", code: "KeyN" });
+    }
+    (screen.getByRole("menu", { name: "Open menu" }).element() as HTMLElement).focus();
+    press({ key: "n", code: "KeyN" });
+    expect(startBoardThread).not.toHaveBeenCalled();
   });
 });

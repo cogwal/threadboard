@@ -13102,7 +13102,6 @@
   "0d50b5bfe7151ece": "Impossible de télécharger le fichier",
   "eb1fd384ad5919dd": "Note interne",
   "b45f0b467e9406d0": "Répondre au client",
-  "82d76982135006eb": "Nouveau fil (Maj+clic pour choisir un projet)",
   "52b3caafc19be3b2": "Rechercher dans tous les fils",
   "ba6e4141506f646b": "Rien en attente",
   "28d8c2fde218b6a3": "Rien en cours",
@@ -13240,5 +13239,6 @@
   "bffc660b2cf091d1": "Tableau replié",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "{count} de plus sur le tableau"
+  "e89dae0d528c64d6": "{count} de plus sur le tableau",
+  "0d8d5b7aef4624c4": "Nouveau fil (N)"
 }

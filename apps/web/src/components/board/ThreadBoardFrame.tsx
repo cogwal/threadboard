@@ -20,6 +20,7 @@ import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { registerCommands } from "../../shortcuts/dispatcher";
+import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { useProjects } from "../../state/entities";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -32,6 +33,7 @@ import {
 } from "./boardLevels";
 import { keybindingClaims, registerFlyoutShortcutGuard, surfaceLauncherClaims } from "./boardKeys";
 import { ThreadBoardPage, type BoardPlacement } from "./ThreadBoardPage";
+import { startBoardThread } from "./useBoardNewThread";
 import { NARROW_WINDOW } from "./threadBoard.logic";
 import { useBoardStageTracking } from "./useBoardStageTracking";
 
@@ -181,7 +183,12 @@ function BoardAndStage(props: { children: ReactNode }) {
           <StageControls
             level={level}
             narrow={narrow}
-            escapeGoesBack={target !== null && !modalOpen && level === "stage"}
+            escapeGoesBack={
+              !modalOpen &&
+              (target !== null
+                ? level === "stage"
+                : ESCAPE_PAGES.has(stagePathname) || stagePathname === "/pull-requests")
+            }
             closeControl={closeControl}
             focusControl={focusControl}
           />
@@ -303,6 +310,7 @@ function registerBoardLevelShortcuts(router: AnyRouter): () => void {
   const disposers = [
     registerEscapeStepsBack(router),
     registerBoardFlyoutKey(router),
+    registerNewThreadKey(router),
     registerFlyoutShortcutGuard(),
   ];
   return () => {
@@ -330,7 +338,8 @@ const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode =
 /**
  * Esc on a thread or draft steps one level back (stepBack) once nothing else wants it: popups,
  * the find bar, a citation highlight and a text selection go first, and a field with text lets
- * go of focus first. Pages keep their own Esc.
+ * go of focus first. Issues and Workflows go back to the board like upstream's Pull requests
+ * page (which leaves on its own Esc); Settings and Usage keep theirs.
  */
 function registerEscapeStepsBack(router: AnyRouter): () => void {
   return registerCommands(
@@ -341,7 +350,8 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
         if (consumed && !preventedOnlyByProseMirror(event)) return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const target = readStageTarget(router);
-        if (target === null || keyBelongsElsewhere(event)) return;
+        const page = target === null && ESCAPE_PAGES.has(router.state.location.pathname);
+        if ((target === null && !page) || keyBelongsElsewhere(event)) return;
         // These dismiss on Esc without claiming it, some of them after this observer runs.
         if (document.querySelector(DISMISSED_FIRST_SELECTOR) !== null) return;
         // A field with text takes the first Esc and lets go; an empty one passes it on.
@@ -357,7 +367,8 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
         }
         event.preventDefault();
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        stepBack(router, target);
+        if (target === null) void router.navigate({ to: "/" });
+        else stepBack(router, target);
       },
     },
   );
@@ -422,6 +433,46 @@ function registerBoardFlyoutKey(router: AnyRouter): () => void {
   );
 }
 
+/**
+ * N (by its key, on any layout) and upstream's "chat.new" open a draft at once (startBoardThread).
+ * N is captured so the chat's type-to-focus does not take it, and gives way like B does. This
+ * "chat.new" scope is newer than upstream's (chatRouteCommands), so it wins.
+ */
+function registerNewThreadKey(router: AnyRouter): () => void {
+  const onModalPage = () => router.state.matches.some((match) => isAppModalPage(match.pathname));
+  const disposers = [
+    registerCommands(
+      {},
+      {
+        capture: true,
+        onKeyDown: (event) => {
+          if (event.repeat || composing(event) || surfaceShortcutKey(event) !== "n") return false;
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+          if (isEditableFocused(event.target) || keyBelongsElsewhere(event)) return false;
+          if (keybindingClaims(event) || surfaceLauncherClaims("n")) return false;
+          if (onModalPage()) return false;
+          event.preventDefault();
+          startBoardThread(router);
+          return true;
+        },
+      },
+    ),
+    registerCommands(
+      {
+        "chat.new": (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          startBoardThread(router);
+        },
+      },
+      { when: () => !onModalPage() && !isCommandPaletteOpen() },
+    ),
+  ];
+  return () => {
+    for (const dispose of disposers) dispose();
+  };
+}
+
 /** The board is folded away: to the strip, or off a narrow window. */
 function boardFolded(target: ThreadRouteTarget): boolean {
   if (window.innerWidth < NARROW_WINDOW) return true;
@@ -454,3 +505,5 @@ function fieldHasText(target: EventTarget | null) {
 const POPUP_SELECTOR =
   '[role="dialog"]:not([data-board-flyout]), [role="alertdialog"], [role="menu"], [role="listbox"]';
 const DISMISSED_FIRST_SELECTOR = "[data-thread-find-bar], [data-citation-highlighted]";
+// Upstream's Pull requests page leaves on its own Esc.
+const ESCAPE_PAGES: ReadonlySet<string> = new Set(["/issues", "/workflows"]);

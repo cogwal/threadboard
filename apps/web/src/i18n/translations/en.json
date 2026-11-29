@@ -13110,7 +13110,6 @@
   "0d50b5bfe7151ece": "Could not download file",
   "eb1fd384ad5919dd": "Internal note",
   "b45f0b467e9406d0": "Reply to customer",
-  "82d76982135006eb": "New thread (Shift-click to pick a project)",
   "52b3caafc19be3b2": "Search all threads",
   "ba6e4141506f646b": "Nothing waiting",
   "28d8c2fde218b6a3": "Nothing running",
@@ -13248,5 +13247,6 @@
   "bffc660b2cf091d1": "Folded board",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "{count} more on the board"
+  "e89dae0d528c64d6": "{count} more on the board",
+  "0d8d5b7aef4624c4": "New thread (N)"
 }

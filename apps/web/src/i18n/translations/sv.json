@@ -13109,7 +13109,6 @@
   "0d50b5bfe7151ece": "Det gick inte att ladda ned filen",
   "eb1fd384ad5919dd": "Intern anteckning",
   "b45f0b467e9406d0": "Svara kunden",
-  "82d76982135006eb": "Ny tråd (Skift-klicka för att välja ett projekt)",
   "52b3caafc19be3b2": "Sök i alla trådar",
   "ba6e4141506f646b": "Inget väntar",
   "28d8c2fde218b6a3": "Inget körs",
@@ -13247,5 +13246,6 @@
   "bffc660b2cf091d1": "Hopfälld tavla",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "{count} till på tavlan"
+  "e89dae0d528c64d6": "{count} till på tavlan",
+  "0d8d5b7aef4624c4": "Ny tråd (N)"
 }

@@ -1,15 +1,15 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
-  type MouseEvent,
 } from "react";
 
 import { isElectron } from "~/env";
@@ -27,7 +27,12 @@ import { ThreadBoardStrip } from "./ThreadBoardStrip";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
+import { boardKeyFree } from "./boardKeys";
 import { closeBoardFlyout, setThreadFocus } from "./boardLevels";
+import {
+  registerBoardThreadShortcuts,
+  type BoardThreadShortcutState,
+} from "./boardThreadShortcuts";
 import { clearArriving, peekArriving } from "./boardStage";
 import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
@@ -40,6 +45,7 @@ import {
   BOARD_LANES,
   buildBoardSwimlanes,
   countBoardLanesThatFit,
+  resolveAttentionOrder,
   resolveBoardArrowTarget,
   resolveBoardWidth,
   resolveFullBoardLanes,
@@ -70,12 +76,10 @@ export function ThreadBoardPage(props: {
   const gt = useGT();
   const m = useMessages();
   const navigate = useNavigate();
-  const startBoardThread = useBoardNewThread();
-  // A new draft goes on the stage, so the flyout closes even when that draft is already there.
-  const startNewThread = (event?: { readonly shiftKey: boolean }) => {
-    closeBoardFlyout();
-    startBoardThread(event);
-  };
+  const startNewThread = useBoardNewThread();
+  // The "(N)" hint only while N reaches the board; read when the tooltip is about to show.
+  const [newKeyHint, setNewKeyHint] = useState(() => boardKeyFree("n"));
+  const readNewKey = () => setNewKeyHint(boardKeyFree("n"));
   const { cards: boardCards, snoozed, settled } = useBoardThreads();
   const groups = useSidebarProjectGroups();
   const projectLabels = useBoardProjectLabels();
@@ -156,22 +160,25 @@ export function ThreadBoardPage(props: {
   // Once per layout: the placement, the lanes shown, the end of the width transition, the card.
   const scrolledLayoutRef = useRef<string | null>(null);
   const lastStageCardKeyRef = useRef<string | null>(null);
+  // Where the full board was scrolled to: hidden (a narrow window) it loses its offset, and
+  // beside the stage it has another layout.
+  const fullScrollTopRef = useRef(0);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the board's DOM so the card on stage stays in view when the board's layout changes
   useLayoutEffect(() => {
+    // Hidden too (a narrow window), so coming back scrolls to the card you left.
+    if (props.stageCardKey !== null) lastStageCardKeyRef.current = props.stageCardKey;
     const layout = [props.placement, props.stageCardKey, fullLanesKey, settledPlacement].join("|");
     if (!visible || scrolledLayoutRef.current === layout) return;
     scrolledLayoutRef.current = layout;
     const scroller = scrollRef.current;
     if (props.stageCardKey !== null) {
-      lastStageCardKeyRef.current = props.stageCardKey;
       findCardElement(scroller, props.stageCardKey)?.scrollIntoView({
         block: "nearest",
         inline: "nearest",
       });
     } else if (props.placement === "full" && scroller !== null) {
-      // Back on the full board, the narrow board's offset lands mid-board: start at the top and
-      // only scroll as far as the card just left.
-      scroller.scrollTop = 0;
+      // Back on the full board, where it was, then only as far as the card just left.
+      scroller.scrollTop = fullScrollTopRef.current;
       const left = lastStageCardKeyRef.current;
       const leftCard = left === null ? null : findCardElement(scroller, left);
       leftCard?.scrollIntoView({ block: "nearest" });
@@ -188,6 +195,7 @@ export function ThreadBoardPage(props: {
     settledPlacement,
     scrollRef,
     lastStageCardKeyRef,
+    fullScrollTopRef,
   ]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rings the card a just-sent thread became, once the board can show it; DOM animation only
@@ -253,6 +261,30 @@ export function ThreadBoardPage(props: {
       params: buildThreadRouteParams(ref),
     });
   };
+  // Next, previous and jump-to-thread walk the board in attention order. Registered once; the
+  // ref hands them the latest order and opener.
+  const attention = resolveAttentionOrder(placedCards);
+  const threadShortcutsRef = useRef<BoardThreadShortcutState | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the shortcut scope (registered once, below) the board's latest order and opener
+  useLayoutEffect(() => {
+    const threads = new Map(attention.map((entry) => [cardKey(entry), entry.thread]));
+    threadShortcutsRef.current = {
+      order: [...threads.keys()],
+      current: props.stageCardKey,
+      open: (key) => {
+        const thread = threads.get(key);
+        if (thread) openThread(thread);
+      },
+    };
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the thread shortcuts with the app's key dispatcher while the board is on
+  useEffect(
+    () =>
+      registerBoardThreadShortcuts(
+        () => threadShortcutsRef.current ?? { order: [], current: null, open: () => {} },
+      ),
+    [threadShortcutsRef],
+  );
   // Over the work the board is modal: Tab cycles inside it.
   const trapTab = (event: KeyboardEvent<HTMLElement>) => {
     if (props.placement !== "flyout" || event.key !== "Tab") return;
@@ -286,6 +318,7 @@ export function ThreadBoardPage(props: {
     if (!next.delete(projectKey)) next.add(projectKey);
     setCollapsed(next);
   };
+  const newThreadInLabel = (project: string) => gt("New thread in {project}", { project });
   const showLaneLabel = (lane: BoardLane, count: number) =>
     gt("Show {lane} ({count})", { lane: m(LANE_PRESENTATION[lane].label), count });
 
@@ -314,7 +347,7 @@ export function ThreadBoardPage(props: {
           projectLabels={projectLabels}
           inert={props.inert}
           onOpen={openThread}
-          onNewThread={startNewThread}
+          onNewThread={() => startNewThread()}
         />
       ) : null}
       <section
@@ -363,11 +396,13 @@ export function ThreadBoardPage(props: {
                 render={
                   <Button
                     size="sm"
-                    onClick={(event: MouseEvent) => startNewThread(event)}
+                    onClick={() => startNewThread()}
+                    onPointerEnter={readNewKey}
+                    onFocus={readNewKey}
                     aria-label={gt("New thread")}
                   />
                 }
-                label={gt("New thread (Shift-click to pick a project)")}
+                label={newKeyHint ? gt("New thread (N)") : gt("New thread")}
                 side="bottom"
               >
                 <SquarePenIcon aria-hidden />
@@ -402,7 +437,7 @@ export function ThreadBoardPage(props: {
             </>
           ) : (
             <>
-              <Button size="sm" onClick={(event: MouseEvent) => startNewThread(event)}>
+              <Button size="sm" onClick={() => startNewThread()}>
                 <SquarePenIcon aria-hidden />
                 <T>New thread</T>
               </Button>
@@ -426,6 +461,10 @@ export function ThreadBoardPage(props: {
           ref={scrollRef}
           data-board-scroll=""
           onKeyDown={onBoardKeyDown}
+          onScroll={(event) => {
+            if (props.placement === "full")
+              fullScrollTopRef.current = event.currentTarget.scrollTop;
+          }}
           className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4 scrollbar-gutter-both"
         >
           {swimlanes.length === 0 ? (
@@ -491,38 +530,59 @@ export function ThreadBoardPage(props: {
                     className="mt-2.5 flex flex-col last:grow"
                     aria-label={group.displayName}
                   >
-                    <button
-                      type="button"
-                      aria-expanded={!isCollapsed}
-                      onClick={() => toggleCollapsed(group.projectKey)}
-                      className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                    >
-                      <ChevronDownIcon
-                        aria-hidden
-                        className={cn(
-                          "size-4 shrink-0 text-muted-foreground transition-transform",
-                          isCollapsed && "-rotate-90",
-                        )}
-                      />
-                      <ProjectFavicon project={group} className="size-4" />
-                      <span className="truncate">{group.displayName}</span>
-                      <span className="ml-1 flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
-                        {BOARD_LANES.map((lane) =>
-                          lanes[lane].length === 0 ? null : (
-                            <span key={lane} className="flex items-center gap-1.5">
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  "size-2 rounded-full",
-                                  LANE_PRESENTATION[lane].dotClassName,
-                                )}
-                              />
-                              {lanes[lane].length}
-                            </span>
-                          ),
-                        )}
+                    <div className="group/swimlane-head flex min-w-0 items-center gap-1">
+                      <button
+                        type="button"
+                        aria-expanded={!isCollapsed}
+                        onClick={() => toggleCollapsed(group.projectKey)}
+                        className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      >
+                        <ChevronDownIcon
+                          aria-hidden
+                          className={cn(
+                            "size-4 shrink-0 text-muted-foreground transition-transform",
+                            isCollapsed && "-rotate-90",
+                          )}
+                        />
+                        <ProjectFavicon project={group} className="size-4" />
+                        <span className="truncate">{group.displayName}</span>
+                        <span className="ml-1 flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
+                          {BOARD_LANES.map((lane) =>
+                            lanes[lane].length === 0 ? null : (
+                              <span key={lane} className="flex items-center gap-1.5">
+                                <span
+                                  aria-hidden
+                                  className={cn(
+                                    "size-2 rounded-full",
+                                    LANE_PRESENTATION[lane].dotClassName,
+                                  )}
+                                />
+                                {lanes[lane].length}
+                              </span>
+                            ),
+                          )}
+                        </span>
+                      </button>
+                      {/* Shown on hover or focus, always on a touch screen. */}
+                      <span className="shrink-0 opacity-0 transition-opacity group-focus-within/swimlane-head:opacity-100 group-hover/swimlane-head:opacity-100 [@media(hover:none)]:opacity-100">
+                        <SharedTooltipTrigger
+                          render={
+                            <Button
+                              size="icon-xs"
+                              variant="ghost"
+                              aria-label={newThreadInLabel(group.displayName)}
+                              onClick={() =>
+                                startNewThread(scopeProjectRef(group.environmentId, group.id))
+                              }
+                            />
+                          }
+                          label={newThreadInLabel(group.displayName)}
+                          side="bottom"
+                        >
+                          <PlusIcon aria-hidden />
+                        </SharedTooltipTrigger>
                       </span>
-                    </button>
+                    </div>
                     {isCollapsed || (compact && !rowHasOpenCards(lanes)) ? null : (
                       <div className="mt-1 grid grow gap-2.5" style={{ gridTemplateColumns }}>
                         {BOARD_LANES.map((lane) => {
