@@ -158,9 +158,10 @@ function BoardStatusLabel(props: { card: BoardCard; lane: BoardLane }) {
       )}
     >
       <StatusIcon aria-hidden className="size-3.5 shrink-0" />
-      <span className="truncate">{m(status.label)}</span>
+      {/* The hover controls spread over the label; it steps aside rather than show half a word. */}
+      <span className="truncate group-hover/board-card:invisible">{m(status.label)}</span>
       {workingStartedAt === null ? null : (
-        <span className="font-normal text-muted-foreground tabular-nums">
+        <span className="font-normal text-muted-foreground tabular-nums group-hover/board-card:invisible">
           <WorkingDuration environmentId={card.thread.environmentId} startedAt={workingStartedAt} />
         </span>
       )}
@@ -383,7 +384,11 @@ function BoardCardPendingRequest(props: {
           {approval.detail || approval.requestKind}
         </p>
         {/* One row: the labels truncate before the ⋯ wraps onto a row of its own. */}
-        <div ref={approvalActionsRef} className="mt-2 flex min-w-0 gap-1.5 *:min-w-0">
+        {/* Buttons shrink (their own class says shrink-0) and their labels truncate. */}
+        <div
+          ref={approvalActionsRef}
+          className="mt-2 flex min-w-0 gap-1.5 *:min-w-0 *:shrink [&>button>span]:min-w-0"
+        >
           <ComposerPendingApprovalActions
             requestId={approval.requestId}
             isResponding={responding}

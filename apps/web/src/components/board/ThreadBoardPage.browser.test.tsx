@@ -35,6 +35,7 @@ vi.mock(import("./ThreadBoardUtilities"), () => ({
 }));
 
 import { ThreadBoardPage } from "./ThreadBoardPage";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { useBoardLevels } from "./boardLevels";
 
 function projectRef(project: string) {
@@ -119,7 +120,7 @@ describe("ThreadBoardPage", () => {
     using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
     board.cards = [card("a", "alpha", "unread"), card("b", "alpha", "working")];
     await using screen = await render(
-      <ThreadBoardPage placement="flyout" stageCardKey="env:b" inert={false} />,
+      <ThreadBoardPage placement="flyout" strip stageCardKey="env:b" inert={false} />,
     );
     expect((document.activeElement as HTMLElement | null)?.dataset.boardCard).toBe("env:b");
     // About 70% of the window: three lanes fit at 1440px.
@@ -212,5 +213,54 @@ describe("ThreadBoardPage", () => {
     await expect.element(screen.getByRole("button", { name: "Unread: 1" })).toBeVisible();
     const mark = screen.container.querySelector<HTMLElement>("[data-strip-mark]");
     expect(mark?.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("keeps the board folded when a thread opens from it: thread focus unless its tools are open", async () => {
+    await page.viewport(1440, 900);
+    useBoardLevels.setState({ threadFocus: false });
+    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ threadFocus: false }) };
+    board.cards = [card("a", "alpha", "needs"), card("b", "alpha", "needs")];
+    await using screen = await render(
+      <ThreadBoardPage placement="hidden" strip stageCardKey={null} inert={false} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Thread a · / }));
+    expect(useBoardLevels.getState().threadFocus).toBe(true);
+
+    useBoardLevels.setState({ threadFocus: false });
+    const panels = useRightPanelStore.getState().byThreadKey;
+    useRightPanelStore.setState({
+      byThreadKey: { ...panels, "env:b": { isOpen: true, activeSurfaceId: null, surfaces: [] } },
+    });
+    using _panel = { [Symbol.dispose]: () => useRightPanelStore.setState({ byThreadKey: panels }) };
+    await userEvent.click(screen.getByRole("button", { name: /^Thread b · / }));
+    expect(useBoardLevels.getState().threadFocus).toBe(false);
+  });
+
+  it("over the work, keeps Tab inside and gives focus back to its opener when it closes", async () => {
+    await page.viewport(1440, 900);
+    const opener = document.createElement("button");
+    opener.textContent = "Opener";
+    document.body.append(opener);
+    using _opener = { [Symbol.dispose]: () => opener.remove() };
+    opener.focus();
+    board.cards = [card("a", "alpha", "unread")];
+    await using screen = await render(
+      <ThreadBoardPage placement="flyout" strip stageCardKey={null} inert={false} />,
+    );
+    const dialog = page.getByRole("dialog", { name: "Board" }).element() as HTMLElement;
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    const stops = [
+      ...dialog.querySelectorAll<HTMLElement>(
+        'button, input, a[href], [tabindex]:not([tabindex="-1"])',
+      ),
+    ].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+    stops.at(-1)!.focus();
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(stops[0]);
+
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" strip stageCardKey={null} inert={false} />,
+    );
+    expect(document.activeElement).toBe(opener);
   });
 });

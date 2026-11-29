@@ -16,6 +16,7 @@ import { isElectron } from "~/env";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { cn } from "../../lib/utils";
+import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -26,7 +27,7 @@ import { ThreadBoardStrip } from "./ThreadBoardStrip";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
-import { closeBoardFlyout } from "./boardLevels";
+import { closeBoardFlyout, setThreadFocus } from "./boardLevels";
 import { clearArriving, peekArriving } from "./boardStage";
 import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
@@ -105,7 +106,11 @@ export function ThreadBoardPage(props: {
     countBoardLanesThatFit(
       resolveBoardWidth(
         window.innerWidth,
-        props.placement === "hidden" ? "beside" : props.placement,
+        props.placement === "hidden"
+          ? "beside"
+          : props.placement === "flyout" && !props.strip
+            ? "full"
+            : props.placement,
       ),
     ),
   );
@@ -196,22 +201,73 @@ export function ThreadBoardPage(props: {
     ringArrivedCard(card);
   }, [visible, boardCards, scrollRef]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves keyboard focus into the board as it slides over the work, so arrows and Esc act on it
+  // Set when a card opens from the flyout: the stage changes, so focus goes with it, not back.
+  const pickedFromFlyoutRef = useRef(false);
+  // Where focus was when the flyout opened; undefined while it is closed.
+  const flyoutOpenerRef = useRef<HTMLElement | null | undefined>(undefined);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves keyboard focus into the board as it slides over the work, and back to where it came from when it closes
   useLayoutEffect(() => {
-    if (props.placement !== "flyout") return;
     const section = sectionRef.current;
-    const card =
-      section?.querySelector<HTMLElement>('[data-board-card][aria-current="page"]') ??
-      section?.querySelector<HTMLElement>('[data-board-card][tabindex="0"]');
-    (card ?? section)?.focus({ preventScroll: card === null });
-  }, [props.placement, sectionRef]);
+    if (props.placement === "flyout") {
+      if (flyoutOpenerRef.current !== undefined) return;
+      flyoutOpenerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      pickedFromFlyoutRef.current = false;
+      const card =
+        section?.querySelector<HTMLElement>('[data-board-card][aria-current="page"]') ??
+        section?.querySelector<HTMLElement>('[data-board-card][tabindex="0"]');
+      (card ?? section)?.focus({ preventScroll: card === null });
+      return;
+    }
+    // Not in a cleanup: React restores the focus a commit started with after its cleanups run.
+    const opener = flyoutOpenerRef.current;
+    if (opener === undefined) return;
+    flyoutOpenerRef.current = undefined;
+    if (pickedFromFlyoutRef.current) return;
+    const active = document.activeElement;
+    if (active !== null && active !== document.body && !section?.contains(active)) return;
+    const back =
+      opener !== null &&
+      opener !== document.body &&
+      opener.isConnected &&
+      !section?.contains(opener)
+        ? opener
+        : document.querySelector<HTMLElement>('[data-board-stage] [data-testid="composer-editor"]');
+    back?.focus({ preventScroll: true });
+  }, [props.placement, sectionRef, pickedFromFlyoutRef, flyoutOpenerRef]);
 
   const openThread = (thread: Pick<BoardCard["thread"], "environmentId" | "id">) => {
+    pickedFromFlyoutRef.current = true;
     closeBoardFlyout();
+    // Switching from the folded board keeps it folded: a thread without its tools open gets the
+    // window (thread focus) instead of the board unfolding beside it.
+    const ref = scopeThreadRef(thread.environmentId, thread.id);
+    if (
+      props.strip &&
+      !selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).isOpen
+    ) {
+      setThreadFocus(true);
+    }
     void navigate({
       to: "/$environmentId/$threadId",
-      params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
+      params: buildThreadRouteParams(ref),
     });
+  };
+  // Over the work the board is modal: Tab cycles inside it.
+  const trapTab = (event: KeyboardEvent<HTMLElement>) => {
+    if (props.placement !== "flyout" || event.key !== "Tab") return;
+    const stops = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        'button, input, a[href], [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+    const first = stops[0];
+    const last = stops.at(-1);
+    if (first === undefined || last === undefined) return;
+    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
   };
   const onBoardKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const current =
@@ -270,6 +326,7 @@ export function ThreadBoardPage(props: {
         data-board-flyout={flyout ? "" : undefined}
         style={flyout ? FLYOUT_HEADER_INSET : undefined}
         inert={props.inert}
+        onKeyDown={trapTab}
         onTransitionEnd={(event) => {
           if (event.target === event.currentTarget) setSettledPlacement(props.placement);
         }}
@@ -279,10 +336,11 @@ export function ThreadBoardPage(props: {
           // Keep in step with BOARD_STAGE_WIDTH (threadBoard.logic.ts).
           props.placement === "beside" && "w-[clamp(420px,40vw,680px)]",
           props.placement === "hidden" && "hidden",
-          // Over the work, right of the strip (keep in step with BOARD_FLYOUT_WIDTH); a narrow
-          // window has no strip and gives it the whole width.
-          props.placement === "flyout" &&
-            "fixed inset-y-0 left-13 z-49 w-[min(720px,70vw)] border-r shadow-lg max-[900px]:left-0 max-[900px]:w-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-(--ease-drawer) motion-safe:starting:-translate-x-6",
+          // Over the work, right of the strip (keep in step with BOARD_FLYOUT_WIDTH); without the
+          // strip (a narrow window, or the panel as a sheet) it takes the whole width.
+          flyout &&
+            "fixed inset-y-0 z-49 border-r shadow-lg motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-(--ease-drawer) motion-safe:starting:-translate-x-6",
+          flyout && (props.strip ? "left-13 w-[min(720px,70vw)]" : "left-0 w-full"),
           settledPlacement !== props.placement &&
             "motion-safe:transition-[width] motion-safe:duration-(--panel-animation-duration) motion-safe:ease-out",
         )}
@@ -294,9 +352,9 @@ export function ThreadBoardPage(props: {
             isElectron && "drag-region",
             // Beside the stage, the window's own controls sit over the stage's title bar instead.
             isElectron && !compact && "wco:pr-(--workspace-native-controls-inset)",
-            // Over the work, right of the strip; a narrow window's flyout has the window's controls.
-            flyout && "min-[900px]:pl-(--board-flyout-header-left)",
-            isElectron && flyout && "max-[900px]:wco:pr-(--workspace-native-controls-inset)",
+            // Over the work, right of the strip; without it the flyout has the window's controls.
+            flyout && props.strip && "pl-(--board-flyout-header-left)",
+            isElectron && flyout && !props.strip && "wco:pr-(--workspace-native-controls-inset)",
           )}
         >
           {compact ? (
@@ -514,14 +572,10 @@ export function ThreadBoardPage(props: {
                           }
                           // Empty lanes stay short, so a calm board does not read as broken; beside
                           // the stage they shrink to a thin cell, the room goes to cards.
+                          // Beside the stage and over the work an empty cell is nothing at all;
+                          // the room goes to cards.
                           if (laneCards.length === 0 && compact) {
-                            return (
-                              <div
-                                key={lane}
-                                aria-hidden
-                                className="h-3 self-start rounded-lg border border-dashed"
-                              />
-                            );
+                            return <div key={lane} aria-hidden />;
                           }
                           return laneCards.length === 0 ? (
                             <div

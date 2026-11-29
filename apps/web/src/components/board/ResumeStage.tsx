@@ -8,6 +8,7 @@ import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threa
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useLastStage } from "./boardStage";
+import { useBoardProjectLabels } from "./useBoardProjectLabels";
 
 /**
  * Picks up the thread or draft that last had the stage, so board and thread are one click apart.
@@ -18,16 +19,22 @@ export function ResumeStage() {
   const navigate = useNavigate();
   const stage = useLastStage();
   const thread = useQuietThreadShell(stage?.kind === "server" ? stage.threadRef : null);
-  const draftOpen = useComposerDraftStore((store) =>
-    stage?.kind === "draft" ? store.getDraftSession(stage.draftId)?.promotedTo == null : false,
-  );
+  const draft = useComposerDraftStore((store) => {
+    const session = stage?.kind === "draft" ? store.getDraftSession(stage.draftId) : null;
+    return session && session.promotedTo == null
+      ? `${session.environmentId}:${session.projectId}`
+      : null;
+  });
+  const projectLabels = useBoardProjectLabels();
   if (stage === null) return null;
   // A draft has no title yet, and "New thread" would read like the button beside it.
   const label =
     stage.kind === "draft"
-      ? draftOpen
-        ? gt("Resume draft")
-        : null
+      ? draft === null
+        ? null
+        : projectLabels.has(draft)
+          ? gt("Resume draft in {project}", { project: projectLabels.get(draft)!.displayName })
+          : gt("Resume draft")
       : thread !== null && thread.archivedAt === null
         ? gt("Resume {title}", { title: thread.title })
         : null;
