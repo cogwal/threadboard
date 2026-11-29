@@ -1,3 +1,4 @@
+import { FORK_PUBLISHES_CLI, FORK_RELEASES_URL } from "@t3tools/shared/forkCli";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { pathSetupCommand, resolveCommandPath } from "@t3tools/shared/shell";
 import * as Console from "effect/Console";
@@ -57,14 +58,18 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
       ? "irm https://t3.codes/install.ps1 | iex"
       : "curl -fsSL https://t3.codes/install.sh | sh";
     return yield* new CliInstallError({
-      reason: `Only the standalone t3 can install itself. Use \`${script}\`, or Settings in the desktop app.`,
+      // Fork (Threadboard): the install scripts install official T3 Code.
+      reason: FORK_PUBLISHES_CLI
+        ? `Only the standalone t3 can install itself. Use \`${script}\`, or Settings in the desktop app.`
+        : `Only the standalone t3 can install itself, and Threadboard doesn't publish one. Install the t3 command from Settings in the desktop app (${FORK_RELEASES_URL}).`,
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;
   // cmd.exe expands `%` and reads the shim in the OEM code page, so such a path would not run.
   if (windows && /[%\u0080-\uffff]/.test(executable)) {
     return yield* new CliInstallError({
-      reason: `A t3.cmd cannot run ${executable}, because the path has % or non-ASCII characters. Keep using npx t3.`,
+      // Fork (Threadboard): `npx t3` runs official T3 Code.
+      reason: `A t3.cmd cannot run ${executable}, because the path has % or non-ASCII characters. ${FORK_PUBLISHES_CLI ? "Keep using npx t3." : "Run that file directly."}`,
     });
   }
   // Absolute, so the PATH hint never adds a folder that changes with the working directory.

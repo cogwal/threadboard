@@ -17,6 +17,11 @@ const testState = vi.hoisted(() => ({
   serverVersions: new Map<string, string>(),
 }));
 
+// Fork (Threadboard): these cover upstream's update buttons; forkCliNotices covers the shipped ones.
+vi.mock(import("@t3tools/shared/forkCli"), async (original) => ({
+  ...(await original()),
+  FORK_PUBLISHES_CLI: true,
+}));
 vi.mock(import("~/hooks/useCopyToClipboard"), async (original) => ({
   ...(await original()),
   useCopyToClipboard: ((options: { onCopy: (context: { command: string }) => void }) => ({

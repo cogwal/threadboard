@@ -8,6 +8,11 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 ## Command line
 
+> **Threadboard:** this unofficial fork publishes no `t3` CLI, and the commands below install
+> official T3 Code. Install the desktop app from
+> [github.com/cogwal/threadboard/releases](https://github.com/cogwal/threadboard/releases); it can
+> add the `t3` command.
+
 Install the `t3` command to `~/.local/bin`:
 
 ```bash

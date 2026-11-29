@@ -42,6 +42,10 @@ On web and desktop with 2+ connected machines, enable **Settings → Environment
 
 ## Desktop-managed SSH
 
+> **Threadboard:** this unofficial fork can't install a server over SSH, because it publishes no
+> `t3` CLI. SSH works with a host that already has a `t3` of the app's exact version. Otherwise
+> start Threadboard on the host and add it with a pairing link.
+
 In the desktop app, open **Settings → Environments → Add environment → SSH** and enter a host or SSH alias (e.g. `user@example.com`). T3 Code downloads its runtime to `~/.t3/runtime` on the Linux or Apple Silicon macOS host, starts or reuses a server, and manages port forwarding automatically.
 
 - Provider CLIs must be on a non-interactive login shell's `PATH` (check with `ssh user@example.com 'sh -lc "command -v claude codex"'`).

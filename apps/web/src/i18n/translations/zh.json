@@ -13219,5 +13219,27 @@
   "82ca5465bed143ff": "新建",
   "c09d2b5d661ab7b6": "已暂缓",
   "e05fefb830a8f86b": "已收尾",
-  "835facd2256b4bc0": "更多"
+  "835facd2256b4bc0": "更多",
+  "3c61dec701e3fe61": "在该机器上安装最新的 Threadboard 版本",
+  "510b12c9c53698c3": "Threadboard 不发布 CLI。请在该机器上从 github.com/cogwal/threadboard/releases 安装最新版本。",
+  "8da4b0b09d5b04cc": "Threadboard 不切换更新通道。请从 github.com/cogwal/threadboard/releases 安装稳定版或 Nightly 版。",
+  "08498a06b6ade3b0": "Threadboard 不发布 CLI。请从 github.com/cogwal/threadboard/releases 安装最新版本以更新 {serverLabel}。",
+  "81fec6cea9880503": "获取最新版本",
+  "1f61130e1ff14d6c": [
+    "Threadboard 不发布 CLI。请从",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "在该计算机上安装桌面应用。该应用可以添加命令 ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    "。"
+  ]
 }

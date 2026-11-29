@@ -13205,5 +13205,27 @@
   "82ca5465bed143ff": "Новый",
   "c09d2b5d661ab7b6": "Отложенные",
   "e05fefb830a8f86b": "Разобранные",
-  "835facd2256b4bc0": "Ещё"
+  "835facd2256b4bc0": "Ещё",
+  "3c61dec701e3fe61": "установите там последний выпуск Threadboard",
+  "510b12c9c53698c3": "Threadboard не публикует CLI. Установите на этом компьютере последний выпуск с github.com/cogwal/threadboard/releases.",
+  "8da4b0b09d5b04cc": "Threadboard не переключает каналы. Установите стабильный или nightly-выпуск с github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "Threadboard не публикует CLI. Чтобы обновить {serverLabel}, установите последний выпуск с github.com/cogwal/threadboard/releases.",
+  "81fec6cea9880503": "Скачать последний выпуск",
+  "1f61130e1ff14d6c": [
+    "Threadboard не публикует CLI. Установите настольное приложение с",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "на этом компьютере. Оно может добавить команду ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    "."
+  ]
 }

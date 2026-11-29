@@ -526,7 +526,8 @@ const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
       return { need: value.need, command: value.command };
     }
   } catch {}
-  return { need: "sandbox", command: "sudo npx t3 browser setup" };
+  // Fork (Threadboard): `npx t3` runs official T3 Code.
+  return { need: "sandbox", command: "sudo t3 browser setup" };
 };
 
 export const previewStreamHostSetupMessage = (

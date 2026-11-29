@@ -1,7 +1,9 @@
+import { FORK_PUBLISHES_CLI } from "@t3tools/shared/forkCli";
 import { T } from "gt-react";
 import { cn } from "~/lib/utils";
 
 import { CommandBlock } from "./CommandBlock";
+import { ForkInstallCommands } from "./forkCliNotices";
 
 /**
  * Setup steps for another computer: install `t3`, then run `command`. Both installers are shown
@@ -14,6 +16,8 @@ export function InstallT3Commands({
   readonly command: string;
   readonly className?: string;
 }) {
+  // Fork (Threadboard): these install scripts install official T3 Code.
+  if (!FORK_PUBLISHES_CLI) return <ForkInstallCommands command={command} className={className} />;
   return (
     <div className={cn("space-y-2", className)}>
       <p className="text-xs text-muted-foreground">macOS, Linux</p>
