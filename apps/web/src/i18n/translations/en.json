@@ -13318,5 +13318,11 @@
   "bffc660b2cf091d1": "Folded board",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "{count} more on the board"
+  "e89dae0d528c64d6": "{count} more on the board",
+  "96e556c8113ca119": "Nothing on the board in the selected projects.",
+  "8e50d611ae86352d": "Filter projects",
+  "708bc2fe40bf37a2": "Projects",
+  "de291f855d54d717": "Showing {projects}",
+  "b495d319b627c04c": "{count, plural, one {{count} needs you elsewhere} other {{count} need you elsewhere}}",
+  "a6e08e6a585d988b": "Show all"
 }

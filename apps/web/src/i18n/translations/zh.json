@@ -13323,5 +13323,11 @@
   "bffc660b2cf091d1": "折叠的看板",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "看板上还有 {count} 个"
+  "e89dae0d528c64d6": "看板上还有 {count} 个",
+  "96e556c8113ca119": "所选项目在看板上没有任何内容。",
+  "8e50d611ae86352d": "筛选项目",
+  "708bc2fe40bf37a2": "项目",
+  "de291f855d54d717": "正在显示：{projects}",
+  "b495d319b627c04c": "{count, plural, other {其他项目中还有 {count} 个等你处理}}",
+  "a6e08e6a585d988b": "显示全部"
 }

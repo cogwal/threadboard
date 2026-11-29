@@ -37,6 +37,7 @@ vi.mock(import("./ThreadBoardUtilities"), () => ({
 import { ThreadBoardPage } from "./ThreadBoardPage";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { useBoardLevels } from "./boardLevels";
+import { BOARD_VIEW_KEY, readStoredBoardView, useBoardView } from "./boardViewStore";
 
 function projectRef(project: string) {
   return { environmentId: EnvironmentId.make("env"), projectId: ProjectId.make(project) };
@@ -57,6 +58,18 @@ function card(id: string, project: string, lane: BoardLane): BoardCard {
     } as never,
   };
 }
+
+// The board view lives in module state and storage; each test starts from an untouched device.
+function freshBoardView(): Disposable {
+  const reset = () => {
+    localStorage.removeItem(BOARD_VIEW_KEY);
+    useBoardView.setState(readStoredBoardView());
+  };
+  reset();
+  return { [Symbol.dispose]: reset };
+}
+
+const openButton = (id: string) => page.getByRole("button", { name: `Open Thread ${id}` });
 
 const laneOf = (id: string) =>
   page
@@ -262,5 +275,69 @@ describe("ThreadBoardPage", () => {
       <ThreadBoardPage placement="hidden" strip stageCardKey={null} inert={false} />,
     );
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("narrows the board to the picked projects, says so, and clears with one click", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    board.cards = [card("a", "alpha", "working"), card("b", "beta", "needs")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Filter projects" }));
+    await userEvent.click(page.getByRole("menuitemcheckbox", { name: "Alpha" }));
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(screen.getByText("Showing Alpha")).toBeVisible();
+    // What the filter hides and waits on you stays announced.
+    await expect.element(screen.getByText("1 needs you elsewhere")).toBeVisible();
+    expect(openButton("b").query()).toBeNull();
+    const laneHeads = screen.container.querySelector("[data-board-scroll] .sticky");
+    expect(laneHeads!.textContent).toBe("Needs you0Working1Unread0Done0");
+    expect(readStoredBoardView().projectFilter).toEqual(["alpha"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Show all projects" }));
+    await expect.element(openButton("b")).toBeVisible();
+    expect(screen.getByText("Showing Alpha").query()).toBeNull();
+    expect(readStoredBoardView().projectFilter).toEqual([]);
+  });
+
+  it("filters neither the strip nor the card of the thread on stage", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    useBoardView.setState({ projectFilter: ["alpha"] });
+    board.cards = [
+      card("a", "alpha", "needs"),
+      card("open", "beta", "needs"),
+      card("other", "beta", "needs"),
+    ];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:open" inert={false} />,
+    );
+    await expect.element(openButton("open")).toBeVisible();
+    expect(openButton("other").query()).toBeNull();
+
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" strip stageCardKey="env:open" inert={false} />,
+    );
+    expect(screen.container.querySelectorAll("[data-strip-mark]")).toHaveLength(3);
+  });
+
+  it("shows everything when none of the stored projects exists", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    useBoardView.setState({ projectFilter: ["removed"] });
+    board.cards = [card("a", "alpha", "working")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    await expect.element(openButton("a")).toBeVisible();
+    expect(screen.container.querySelector("[data-board-filter-bar]")).toBeNull();
+  });
+
+  it("falls back to the full board when the stored view is unreadable", async () => {
+    using _view = freshBoardView();
+    localStorage.setItem(BOARD_VIEW_KEY, "{not json");
+    expect(readStoredBoardView()).toEqual({ projectFilter: [] });
   });
 });

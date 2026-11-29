@@ -150,6 +150,25 @@ function compareActivity(
   return Date.parse(a.activityAt) - Date.parse(b.activityAt);
 }
 
+export const boardProjectRefKey = (ref: {
+  readonly environmentId: string;
+  readonly projectId: string;
+}) => `${ref.environmentId}:${ref.projectId}`;
+
+/**
+ * The projects (`boardProjectRefKey`) the project filter narrows the board to, or null when it
+ * shows everything: nothing selected, or none of the selected projects is listed (removed, or its
+ * environment is not connected yet), so a stale choice never leaves the board blank.
+ */
+export function resolveBoardProjectScope(
+  groups: ReadonlyArray<BoardProjectGroup>,
+  selected: ReadonlyArray<string>,
+): ReadonlySet<string> | null {
+  const chosen = groups.filter((group) => selected.includes(group.projectKey));
+  if (chosen.length === 0) return null;
+  return new Set(chosen.flatMap((group) => group.memberProjectRefs.map(boardProjectRefKey)));
+}
+
 // Keep BOARD_STAGE_WIDTH and BOARD_FLYOUT_WIDTH in step with the board's width classes in
 // ThreadBoardPage.
 export const BOARD_STAGE_WIDTH = { min: 420, share: 0.4, max: 680 } as const;

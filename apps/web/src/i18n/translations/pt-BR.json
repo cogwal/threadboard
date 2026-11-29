@@ -13310,5 +13310,11 @@
   "bffc660b2cf091d1": "Quadro recolhido",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "Mais {count} no quadro"
+  "e89dae0d528c64d6": "Mais {count} no quadro",
+  "96e556c8113ca119": "Nada no quadro nos projetos selecionados.",
+  "8e50d611ae86352d": "Filtrar projetos",
+  "708bc2fe40bf37a2": "Projetos",
+  "de291f855d54d717": "Mostrando {projects}",
+  "b495d319b627c04c": "{count, plural, one {{count} precisa de você em outro projeto} other {{count} precisam de você em outros projetos}}",
+  "a6e08e6a585d988b": "Mostrar tudo"
 }

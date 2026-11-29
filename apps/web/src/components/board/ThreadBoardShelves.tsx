@@ -7,7 +7,7 @@ import {
   EllipsisIcon,
   SearchIcon,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -23,8 +23,9 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../ui/menu";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { BoardIconMenu } from "./BoardIconMenu";
 import { useBoardPageLinks } from "./ThreadBoardUtilities";
+import { boardProjectRefKey } from "./threadBoard.logic";
 import type { BoardProjectLabel } from "./useBoardProjectLabels";
 
 const SETTLED_SHOWN = 10;
@@ -32,6 +33,8 @@ const SETTLED_SHOWN = 10;
 interface ShelvesProps {
   snoozed: ReadonlyArray<EnvironmentThreadShell>;
   settled: ReadonlyArray<EnvironmentThreadShell>;
+  /** The project filter's projects (`boardProjectRefKey`), or null for all of them. */
+  projectScope: ReadonlySet<string> | null;
   projectLabels: ReadonlyMap<string, BoardProjectLabel>;
   onOpen: (thread: EnvironmentThreadShell) => void;
 }
@@ -40,7 +43,8 @@ interface ShelvesProps {
  * The threads that left the board, one click away: snoozed ones until they wake and the most
  * recently settled ones, each opening the thread on the stage.
  */
-export function ThreadBoardShelves(props: ShelvesProps) {
+export function ThreadBoardShelves(shelves: ShelvesProps) {
+  const props = inProjectScope(shelves);
   const gt = useGT();
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -72,33 +76,15 @@ export function ThreadBoardShelves(props: ShelvesProps) {
 }
 
 /** The narrow board's single menu beside the stage: the shelves, then the pages. */
-export function ThreadBoardMenu(props: ShelvesProps) {
+export function ThreadBoardMenu(shelves: ShelvesProps) {
+  const props = inProjectScope(shelves);
   const gt = useGT();
   const links = useBoardPageLinks();
-  const label = gt("More", { $context: "board menu with snoozed, settled threads and pages" });
-  // Closing the menu returns focus to its trigger, whose tooltip would then take the next Esc.
-  const [tooltipQuiet, setTooltipQuiet] = useState(false);
   return (
-    <Menu
-      onOpenChange={(open) => {
-        if (!open) setTooltipQuiet(true);
-      }}
+    <BoardIconMenu
+      label={gt("More", { $context: "board menu with snoozed, settled threads and pages" })}
+      icon={<EllipsisIcon aria-hidden />}
     >
-      <SharedTooltipTrigger
-        render={
-          <MenuTrigger
-            render={<Button size="icon-sm" variant="ghost" />}
-            aria-label={label}
-            onBlur={() => setTooltipQuiet(false)}
-            onPointerLeave={() => setTooltipQuiet(false)}
-          />
-        }
-        label={label}
-        side="bottom"
-        disabled={tooltipQuiet}
-      >
-        <EllipsisIcon aria-hidden />
-      </SharedTooltipTrigger>
       <MenuPopup side="bottom" align="end">
         {props.snoozed.length === 0 ? null : (
           <MenuSub>
@@ -129,8 +115,15 @@ export function ThreadBoardMenu(props: ShelvesProps) {
           </MenuItem>
         ))}
       </MenuPopup>
-    </Menu>
+    </BoardIconMenu>
   );
+}
+
+function inProjectScope(props: ShelvesProps): ShelvesProps {
+  const scope = props.projectScope;
+  if (scope === null) return props;
+  const listed = (thread: EnvironmentThreadShell) => scope.has(boardProjectRefKey(thread));
+  return { ...props, snoozed: props.snoozed.filter(listed), settled: props.settled.filter(listed) };
 }
 
 function ShelfItems(props: {
@@ -141,7 +134,7 @@ function ShelfItems(props: {
   return (
     <>
       {props.threads.map((thread) => {
-        const project = props.projectLabels.get(`${thread.environmentId}:${thread.projectId}`);
+        const project = props.projectLabels.get(boardProjectRefKey(thread));
         return (
           <MenuItem
             key={`${thread.environmentId}:${thread.id}`}

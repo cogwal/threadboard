@@ -8,6 +8,7 @@ import {
   countBoardLanesThatFit,
   resolveBoardArrowTarget,
   resolveBoardLane,
+  resolveBoardProjectScope,
   resolveBoardWidth,
   resolveFullBoardLanes,
   resolveStripMarks,
@@ -97,6 +98,30 @@ describe("buildBoardSwimlanes", () => {
   it("drops cards whose project is not in any group", () => {
     expect(buildBoardSwimlanes([group("alpha")], [card("stray", "done", 1)])).toEqual([]);
   });
+});
+
+describe("resolveBoardProjectScope", () => {
+  const group = (name: string, ...environments: string[]) => ({
+    projectKey: name,
+    memberProjectRefs: environments.map((environment) => ({
+      environmentId: EnvironmentId.make(environment),
+      projectId: ProjectId.make(name),
+    })),
+  });
+  const groups = [group("alpha", "local", "remote"), group("beta", "local")];
+
+  it("covers every environment's copy of the selected projects", () => {
+    expect(resolveBoardProjectScope(groups, ["alpha"])).toEqual(
+      new Set(["local:alpha", "remote:alpha"]),
+    );
+  });
+
+  it.each([{ selected: [] }, { selected: ["removed"] }])(
+    "filters nothing for $selected",
+    ({ selected }) => {
+      expect(resolveBoardProjectScope(groups, selected)).toBeNull();
+    },
+  );
 });
 
 describe("resolveBoardArrowTarget", () => {
