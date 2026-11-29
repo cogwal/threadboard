@@ -82,6 +82,8 @@ goes in the pre-release suffix:
 | `Threadboard-<version>-amd64.deb`       | Debian and Ubuntu x64 package      |
 | `SHA256SUMS`                            | Checksums of the five installers   |
 
+macOS 13 or later. The Linux builds need glibc 2.34 or later, as the `.deb` declares.
+
 ## Verify a download
 
 With the installer and `SHA256SUMS` in one folder:
