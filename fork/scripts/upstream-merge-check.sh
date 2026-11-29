@@ -95,6 +95,10 @@ apps/web/src/components/Sidebar.logic.ts
 apps/web/src/components/Sidebar.snooze.ts
 apps/web/src/components/threadActionMenu.logic.ts
 apps/web/src/hooks/useHandleNewThread.ts
+apps/web/src/components/chat/DraftHeroHeadline.tsx
+apps/web/src/shortcuts/chatRouteCommands.ts
+apps/web/src/components/AppSidebarLayout.tsx
+packages/contracts/src/keybindings.ts
 apps/web/src/hooks/useThreadActions.ts
 apps/web/src/hooks/useShownThreadRouteTarget.ts
 apps/web/src/rightPanelStore.ts
