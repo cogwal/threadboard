@@ -1,6 +1,9 @@
 export const CLIENT_NAMES = [
   "com.t3tools.T3Code.SnapShot",
   "com.t3tools.T3Code.Development.SnapShot",
+  // Fork (Threadboard): its desktop entry names its D-Bus client.
+  "dev.threadboard.Threadboard.SnapShot",
+  "dev.threadboard.Threadboard.Development.SnapShot",
 ];
 
 export function isWaylandSession(meta) {

@@ -195,7 +195,8 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
           onBackdrop ? "text-white/70" : "text-muted-foreground",
         )}
       >
-        {"Thread Board"}
+        {/* Fork (Threadboard): the fork's lockup. */}
+        {"Threadboard"}
       </span>
     </span>
   );

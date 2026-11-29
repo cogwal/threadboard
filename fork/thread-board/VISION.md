@@ -303,10 +303,9 @@ Add new entries at the bottom: date, decision, reason.
   an "unofficial fork of T3 Code" notice in the About panel and README. An installed build
   runs beside the official app with its own data (`~/.threadboard`, its own Electron
   profile). Package names, the `t3` CLI, wire contracts and dev data folders stay as
-  upstream has them. Reason: keeps upstream merges cheap (principle 6). Still on T3 branding:
-  icons (no logo yet), the `t3code://` scheme (also the desktop page origin that servers
-  allow, so renaming it touches server CORS and remote connections), Linux desktop-entry IDs,
-  and t3.codes links.
+  upstream has them. Reason: keeps upstream merges cheap (principle 6). Still on T3 naming:
+  the `t3code://` scheme (also the desktop page origin that servers allow, so renaming it
+  touches server CORS and remote connections).
 - **2026-11-27** Threadboard ships without T3 Connect; remote access is local network or
   Tailscale only. Done by leaving the Clerk and relay config out of builds (`fork-nightly.yml`
   no longer copies it from `.env.example`). Upstream hides every Connect entry point when
@@ -326,10 +325,8 @@ Add new entries at the bottom: date, decision, reason.
   so threads started by an agent, a delegate or a schedule still land in _Unread_.
 - **2026-11-28** The fork uses its own mark (three lane bars) instead of T3 branding on every
   surface: app icons (dev, nightly, prod), web favicons, Android and iOS assets, the widget,
-  DMG art and the in-app glyph. The logo lockup reads "Thread Board". Everything else still
-  says "T3 Code" for now, including the app name and window title. Reason: upstream's
-  TRADEMARK.md asks forks to use their own branding. Sources: `assets/*/app-icon.icon`, also
-  in the threadboard.dev repo under `brand/`.
+  DMG art and the in-app glyph. Reason: upstream's TRADEMARK.md asks forks to use their own
+  branding. Sources: `assets/*/app-icon.icon`, also in the threadboard.dev repo under `brand/`.
 
 - **2026-11-28** The developer handed the overnight build to an agent acting as product
   owner, with the instruction to decide as it goes. Its decisions below are marked (PO); the
@@ -359,6 +356,21 @@ Add new entries at the bottom: date, decision, reason.
   branches, not deleted code ([UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md#privacy-and-reporting)).
 - **2026-11-28** (PO) Releases ship installers for macOS (arm64 and x64), Windows (x64) and
   Linux (x64 AppImage and deb), still unsigned and without auto-update (open question 1).
+- **2026-11-28** (PO) Every web and desktop surface says Threadboard. Upstream copy keeps
+  "T3 Code" in source and catalogs; the name is swapped where strings render
+  (`apps/web/src/i18n/forkBrand.ts`, which Vite substitutes for `gt-react`, and the desktop
+  `m()`), branding only the message template, never a variable's value. Reason: about 150
+  strings in 11 catalogs would conflict on every upstream merge, and new upstream copy follows
+  on its own. Links for help, downloads and release notes point at cogwal/threadboard. Kept as
+  upstream has them: T3 Connect and T3 Chat copy (hidden without Connect config), "the T3 team"
+  in the agent-feedback copy (feedback is off in fork builds), "T3 home" and `T3CODE_HOME`, the
+  `t3` CLI, `t3_thread_*` tool labels, and hard-coded English errors in rare desktop paths.
+- **2026-11-29** (PO) Threadboard gets its own OS install identity so it installs and uninstalls
+  beside T3 Code: package and executable `threadboard` (Windows folder, deb/rpm), Linux desktop
+  entry and WM class `dev.threadboard.Threadboard`, AppStream id `dev.threadboard.app`. Overturns
+  the 2026-11-27 note that kept Linux desktop-entry IDs on T3: they collided with upstream's
+  packages. The `t3code://` scheme stays shared; with both apps installed, links open in
+  whichever registered last.
 
 ## Prior art (upstream, all closed)
 

@@ -119,9 +119,10 @@ Actions tab.
   unknown publisher.
 - **No auto-update.** Install newer releases by hand. Debian's `apt` treats a nightly installed
   over a stable release of the same upstream version as a downgrade: add `--allow-downgrades`.
-- **Windows and `.deb` collide with upstream T3 Code.** Both packages still use the internal
-  name `t3code`, so they install over an upstream install. The release notes say so; drop that
-  paragraph from the workflow when the name changes.
+- **Shared `t3code://` scheme.** Threadboard installs beside T3 Code under its own names
+  (Windows folder `threadboard`, package and executable `threadboard`, desktop entries
+  `threadboard.desktop` and `dev.threadboard.Threadboard.desktop`), but both apps register
+  `t3code://`: with both installed, links open in whichever registered last.
 - **No T3 Connect.**
 - **No embedded WSL runtime** in the Windows build (upstream embeds a Linux CLI archive that this
   pipeline doesn't build). The WSL backend falls back to the app's own server files and needs

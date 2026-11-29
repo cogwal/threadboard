@@ -2,6 +2,7 @@ import { resolveLocale } from "@t3tools/client-runtime/locales";
 import * as Effect from "effect/Effect";
 import { decodeOptions, gtFallback } from "gt-i18n";
 import { hashMessage } from "gt-i18n/internal";
+import { brandResolved, shieldVariables } from "@t3tools/shared/forkBrand";
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
 
@@ -37,15 +38,22 @@ let requestedLocale = DEFAULT_LOCALE;
 export function m(message: string, variables: Readonly<Record<string, string>> = {}): string {
   const decoded = decodeOptions(message);
   const source = typeof decoded?.$_source === "string" ? decoded.$_source : message;
-  const options = typeof decoded?.$_source === "string" ? decoded : variables;
+  // Fork (Threadboard): brand the copy, never a variable's value.
+  const shieldedValues: string[] = [];
+  const options = shieldVariables(
+    typeof decoded?.$_source === "string" ? decoded : variables,
+    shieldedValues,
+  );
   const target =
     activeLocale === DEFAULT_LOCALE
       ? undefined
       : activeCatalog[hashMessage(source, { ...options, $format: "ICU" })];
   // Untranslated text is English, so it takes English plural rules.
-  return target === undefined
-    ? gtFallback(source, { ...options, $locale: DEFAULT_LOCALE })
-    : gtFallback(target, { ...options, $locale: activeLocale, $_fallback: source });
+  const text =
+    target === undefined
+      ? gtFallback(source, { ...options, $locale: DEFAULT_LOCALE })
+      : gtFallback(target, { ...options, $locale: activeLocale, $_fallback: source });
+  return brandResolved(text, shieldedValues);
 }
 
 /** Runs `listener` after each switch to a different UI language. */
