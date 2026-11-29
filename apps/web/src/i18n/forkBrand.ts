@@ -1,6 +1,7 @@
 // Fork (Threadboard): vite.config.ts points the app's `gt-react` imports here, so upstream copy
 // that names "T3 Code" renders "Threadboard" in every language. Source text and catalog keys stay
-// upstream's: translations keep matching and upstream merges touch no strings.
+// upstream's: translations keep matching and upstream merges touch no strings. Variable values
+// are never branded (see @t3tools/shared/forkBrand).
 import {
   cloneElement,
   createElement,
@@ -9,20 +10,12 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { brandResolved, brandText, shieldVariables } from "@t3tools/shared/forkBrand";
 import * as GT from "gt-react";
 
 export * from "gt-react";
 
-const UPSTREAM_NAME = "T3 Code";
-const FORK_NAME = "Threadboard";
-
-export function brandText<V>(value: V): V {
-  return typeof value === "string" && value.includes(UPSTREAM_NAME)
-    ? (value.replaceAll(UPSTREAM_NAME, FORK_NAME) as V)
-    : value;
-}
-
-function brandCatalog(value: unknown): unknown {
+export function brandCatalog(value: unknown): unknown {
   if (typeof value === "string") return brandText(value);
   if (Array.isArray(value)) return value.map(brandCatalog);
   if (value !== null && typeof value === "object") {
@@ -63,13 +56,32 @@ export function T({ children, ...props }: TProps) {
 }
 T._gtt = GT.T._gtt;
 
+type Options = Record<string, unknown> | undefined;
+type Resolve = (message: string, options?: Options) => string;
+
+// msg() strings carry their variables encoded; shielded ones are re-encoded under the same hash.
+function resolveBranded(resolve: Resolve, message: string, options: Options): string {
+  const values: string[] = [];
+  const decoded = GT.decodeOptions(message) as Options | null;
+  let input = message;
+  if (decoded && typeof decoded.$_source === "string") {
+    const shielded = shieldVariables(decoded, values);
+    if (shielded !== decoded) input = GT.msg(decoded.$_source, shielded);
+  }
+  return brandResolved(resolve(input, shieldVariables(options, values)), values);
+}
+
 const brandedResolvers = new WeakMap<object, unknown>();
 
 // Keeps the resolver's identity stable per GT resolver, so memoized callers don't re-render.
-function brandResolver<F extends (...args: never[]) => unknown>(resolver: F): F {
+function brandResolver<F extends object>(resolver: F): F {
   let branded = brandedResolvers.get(resolver) as F | undefined;
   if (!branded) {
-    branded = ((...args: Parameters<F>) => brandText(resolver(...args))) as F;
+    const resolve = resolver as unknown as (message: unknown, options?: Options) => unknown;
+    branded = ((message: unknown, options?: Options) =>
+      typeof message === "string"
+        ? resolveBranded(resolve as Resolve, message, options)
+        : resolve(message, options)) as unknown as F;
     brandedResolvers.set(resolver, branded);
   }
   return branded;
@@ -83,7 +95,7 @@ export function useMessages(messages?: Parameters<typeof GT.useMessages>[0]) {
   return brandResolver(GT.useMessages(messages));
 }
 
-export const gtFallback: typeof GT.gtFallback = (...args) => brandText(GT.gtFallback(...args));
+export const gtFallback = brandResolver(GT.gtFallback);
 
 export const initializeGTSPA: typeof GT.initializeGTSPA = (config) => {
   const { loadTranslations } = config;
