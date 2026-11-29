@@ -8,11 +8,13 @@ export const BOARD_VIEW_KEY = "t3code:board:view";
 const StoredBoardView = Schema.Struct({
   /** Project group keys the board is narrowed to; empty shows every project. */
   projectFilter: Schema.Array(Schema.String),
+  /** Project group keys whose swimlane is folded to its header. */
+  collapsedProjects: Schema.Array(Schema.String),
 });
 type BoardView = typeof StoredBoardView.Type;
 
 export function readStoredBoardView(): BoardView {
-  const fallback: BoardView = { projectFilter: [] };
+  const fallback: BoardView = { projectFilter: [], collapsedProjects: [] };
   try {
     return getLocalStorageItem(BOARD_VIEW_KEY, StoredBoardView) ?? fallback;
   } catch {
@@ -40,4 +42,8 @@ export function toggleBoardProjectFilter(projectKey: string) {
 
 export function clearBoardProjectFilter() {
   save({ projectFilter: [] });
+}
+
+export function toggleBoardSwimlane(projectKey: string) {
+  save({ collapsedProjects: toggled(useBoardView.getState().collapsedProjects, projectKey) });
 }

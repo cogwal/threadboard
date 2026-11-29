@@ -385,9 +385,32 @@ describe("ThreadBoardPage", () => {
     expect(screen.container.querySelector("[data-board-filter-bar]")).toBeNull();
   });
 
+  it("remembers a collapsed swimlane for the next visit", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    board.cards = [card("a", "alpha", "working"), card("b", "beta", "working")];
+    const full = <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />;
+    const visit = await render(full);
+    await userEvent.click(visit.getByRole("button", { name: /^Alpha/ }));
+    expect(openButton("a").query()).toBeNull();
+    await visit[Symbol.asyncDispose]();
+
+    // The next visit reads the stored view afresh.
+    useBoardView.setState(readStoredBoardView());
+    await using screen = await render(full);
+    const header = screen.getByRole("button", { name: /^Alpha/ });
+    await expect.element(header).toHaveAttribute("aria-expanded", "false");
+    expect(openButton("a").query()).toBeNull();
+    await expect.element(openButton("b")).toBeVisible();
+
+    await userEvent.click(header);
+    await expect.element(openButton("a")).toBeVisible();
+    expect(readStoredBoardView().collapsedProjects).toEqual([]);
+  });
+
   it("falls back to the full board when the stored view is unreadable", async () => {
     using _view = freshBoardView();
     localStorage.setItem(BOARD_VIEW_KEY, "{not json");
-    expect(readStoredBoardView()).toEqual({ projectFilter: [] });
+    expect(readStoredBoardView()).toEqual({ projectFilter: [], collapsedProjects: [] });
   });
 });

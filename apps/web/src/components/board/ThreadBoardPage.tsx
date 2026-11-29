@@ -31,7 +31,7 @@ import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
 import { closeBoardFlyout, setThreadFocus } from "./boardLevels";
-import { useBoardView } from "./boardViewStore";
+import { toggleBoardSwimlane, useBoardView } from "./boardViewStore";
 import { clearArriving, peekArriving } from "./boardStage";
 import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
@@ -91,7 +91,7 @@ export function ThreadBoardPage(props: {
   // Like the sidebar's project picker, an archived project is not a filter choice.
   const projectChoices = pickableProjectGroups(groups);
   const projectScope = resolveBoardProjectScope(projectChoices, projectFilter);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const collapsed = new Set(useBoardView((view) => view.collapsedProjects));
   const [focusedCardKey, setFocusedCardKey] = useState<string | null>(null);
   const stagePin = useStagePin(boardCards, props.stageCardKey);
   useStageWakeSeen(boardCards, props.stageCardKey);
@@ -309,11 +309,6 @@ export function ThreadBoardPage(props: {
     if (target === null) return;
     event.preventDefault();
     event.currentTarget.querySelector<HTMLElement>(`[data-board-card="${target}"]`)?.focus();
-  };
-  const toggleCollapsed = (projectKey: string) => {
-    const next = new Set(collapsed);
-    if (!next.delete(projectKey)) next.add(projectKey);
-    setCollapsed(next);
   };
   const showLaneLabel = (lane: BoardLane, count: number) =>
     gt("Show {lane} ({count})", { lane: m(LANE_PRESENTATION[lane].label), count });
@@ -534,7 +529,7 @@ export function ThreadBoardPage(props: {
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
-                      onClick={() => toggleCollapsed(group.projectKey)}
+                      onClick={() => toggleBoardSwimlane(group.projectKey)}
                       className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
                       <ChevronDownIcon
