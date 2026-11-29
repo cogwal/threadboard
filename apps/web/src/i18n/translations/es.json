@@ -13068,7 +13068,6 @@
   "6456fecfcaa2109d": "Buscar hilos en el tablero",
   "3d9b354325f8f174": "Ningún hilo coincide.",
   "1494b7c1d04e0d46": "El tablero está vacío. Aquí aparecen los hilos en curso, los que te esperan y los terminados.",
-  "1df19884ab0b0a09": "Convierte un tablero con todos los hilos en tu página de inicio. Los hilos pasan solos entre Te necesita, Trabajando y Listo; al abrir uno, el tablero se pliega en la barra lateral.",
   "cb65b071f68809cc": "Tablero de hilos",
   "c662a9233320e2a3": "beta kanban columnas carriles resumen te necesita trabajando hecho",
   "aa14acb0ea65d943": "Comprobaciones en curso",
@@ -13223,5 +13222,6 @@
       "c": "t3"
     },
     "."
-  ]
+  ],
+  "b429a82502083130": "El tablero es tu página de inicio: cada hilo pasa solo entre Te necesita, Trabajando, No leídos y Hecho, y se abre en un escenario a su lado. Desactívalo para recuperar la barra lateral clásica."
 }

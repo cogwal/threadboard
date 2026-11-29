@@ -93,12 +93,15 @@ function ThreadBoardRow() {
       {...searchableSetting("thread-board")}
       devicePreference
       description={gt(
-        "Make a board of every thread your home page. Threads move between Needs you, Working and Done on their own; opening one folds the board into the sidebar.",
+        "The board is your home page: every thread moves between Needs you, Working, Unread and Done on its own, and opens on a stage beside it. Turn it off to get the classic sidebar back.",
       )}
       control={
         <Switch
           checked={settings.threadBoardEnabled}
-          onCheckedChange={(checked) => updateSettings({ threadBoardEnabled: Boolean(checked) })}
+          // Fork: marks the value as the user's choice, so `false` outlives the default.
+          onCheckedChange={(checked) =>
+            updateSettings({ threadBoardEnabled: Boolean(checked), threadBoardChosen: true })
+          }
           aria-label={gt("Thread board")}
         />
       }

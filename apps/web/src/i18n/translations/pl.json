@@ -13177,7 +13177,6 @@
   "6456fecfcaa2109d": "Szukaj wątków na tablicy",
   "3d9b354325f8f174": "Brak pasujących wątków.",
   "1494b7c1d04e0d46": "Tablica jest pusta. Pojawią się tu wątki, które działają, czekają na ciebie lub są gotowe.",
-  "1df19884ab0b0a09": "Ustaw tablicę wszystkich wątków jako stronę główną. Wątki same przechodzą między kolumnami Czeka na ciebie, W toku i Gotowe; otwarcie wątku zwija tablicę do paska bocznego.",
   "cb65b071f68809cc": "Tablica wątków",
   "c662a9233320e2a3": "beta kanban kolumny tory przegląd czeka na ciebie w toku gotowe tablica",
   "aa14acb0ea65d943": "Testy w toku",
@@ -13236,5 +13235,6 @@
       "c": "t3"
     },
     "."
-  ]
+  ],
+  "b429a82502083130": "Tablica jest stroną główną: każdy wątek sam przechodzi między kolumnami Czeka na ciebie, W toku, Nieprzeczytane i Gotowe, a otwiera się na scenie obok niej. Wyłącz ją, aby przywrócić klasyczny pasek boczny."
 }

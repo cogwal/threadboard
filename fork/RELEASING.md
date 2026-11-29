@@ -103,8 +103,8 @@ it, since they come from the same release.
 - macOS: the app and its resource monitor match the target architecture, and the ad hoc
   signature verifies.
 - Every installer opens: [`smoke-desktop-app.ts`](../scripts/smoke-desktop-app.ts) launches the
-  installed app on a seeded data folder and opens a thread **from the sidebar**. If the Thread
-  Board becomes the default, this check has to learn the board.
+  installed app on a seeded data folder, finds the seeded thread's card on the Thread Board, opens
+  it and checks that its messages show on the stage.
 
 macOS x64 is built on Apple Silicon and launched on `macos-15-intel`, GitHub's last Intel image.
 When it is retired, move that check to Rosetta on an Apple Silicon runner.

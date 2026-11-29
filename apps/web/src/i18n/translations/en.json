@@ -13081,7 +13081,6 @@
   "6456fecfcaa2109d": "Search threads on the board",
   "3d9b354325f8f174": "No threads match.",
   "1494b7c1d04e0d46": "Nothing on the board. Threads that are running, waiting on you, or done show up here.",
-  "1df19884ab0b0a09": "Make a board of every thread your home page. Threads move between Needs you, Working and Done on their own; opening one folds the board into the sidebar.",
   "cb65b071f68809cc": "Thread board",
   "c662a9233320e2a3": "beta kanban lanes swimlanes overview needs you working done",
   "aa14acb0ea65d943": "Checks running",
@@ -13236,5 +13235,6 @@
       "c": "t3"
     },
     " command."
-  ]
+  ],
+  "b429a82502083130": "The board is your home page: every thread moves between Needs you, Working, Unread and Done on its own, and opens on a stage beside it. Turn it off to get the classic sidebar back."
 }
