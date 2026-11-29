@@ -7,6 +7,7 @@ import { render } from "../../../test/render";
 import type { BoardCard, BoardLane } from "./threadBoard.logic";
 
 const board = vi.hoisted(() => ({ cards: [] as BoardCard[] }));
+const newThread = vi.hoisted(() => vi.fn());
 
 // Cards and projects come from the shells; these tests hand the board its cards directly.
 vi.mock(import("./useBoardCards"), () => ({
@@ -19,6 +20,7 @@ vi.mock(import("../../hooks/useSidebarProjectGroups"), () => ({
   ]) as never,
 }));
 vi.mock(import("./useBoardProjectLabels"), () => ({ useBoardProjectLabels: () => new Map() }));
+vi.mock(import("./useBoardNewThread"), () => ({ useBoardNewThread: () => newThread }));
 vi.mock(import("../ProjectFavicon"), () => ({ ProjectFavicon: (() => null) as never }));
 vi.mock(import("./ThreadBoardCardActions"), () => ({
   ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
@@ -163,5 +165,52 @@ describe("ThreadBoardPage", () => {
     (document.activeElement as HTMLElement | null)?.blur();
     await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
     expect((document.activeElement as HTMLElement | null)?.dataset.boardCard).toBe("env:b");
+  });
+
+  it("over the work, is a modal dialog that focuses the card on stage over the last focused", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "unread"), card("b", "alpha", "unread")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    (page.getByRole("button", { name: "Open Thread b" }).element() as HTMLElement).focus();
+    useBoardLevels.setState({ flyoutOpen: true });
+    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
+    await screen.rerender(
+      <ThreadBoardPage placement="flyout" stageCardKey="env:a" inert={false} />,
+    );
+    expect((document.activeElement as HTMLElement | null)?.dataset.boardCard).toBe("env:a");
+    const dialog = page.getByRole("dialog", { name: "Board" }).element();
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+  });
+
+  it("closes the flyout when New starts a draft, even the one already on stage", async () => {
+    await page.viewport(1440, 900);
+    useBoardLevels.setState({ flyoutOpen: true });
+    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
+    board.cards = [];
+    await using screen = await render(
+      <ThreadBoardPage placement="flyout" stageCardKey={null} inert={false} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "New thread" }));
+    expect(newThread).toHaveBeenCalled();
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+  });
+
+  it("folds to a strip that keeps the card on stage in the lane the board holds it in", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "unread")];
+    await using screen = await render(
+      <ThreadBoardPage placement="hidden" strip stageCardKey="env:a" inert={false} />,
+    );
+    await expect.element(screen.getByRole("button", { name: "Unread: 1" })).toBeVisible();
+    // Opening it marks it read: its real lane is Done, but board and strip keep it in Unread.
+    board.cards = [card("a", "alpha", "done")];
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" strip stageCardKey="env:a" inert={false} />,
+    );
+    await expect.element(screen.getByRole("button", { name: "Unread: 1" })).toBeVisible();
+    const mark = screen.container.querySelector<HTMLElement>("[data-strip-mark]");
+    expect(mark?.getAttribute("aria-current")).toBe("page");
   });
 });

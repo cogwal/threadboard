@@ -1,48 +1,47 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { SquareKanbanIcon, PlusIcon } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { isElectron } from "~/env";
 import { cn } from "../../lib/utils";
-import { buildThreadRouteParams } from "../../threadRoutes";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { LANE_PRESENTATION, LaneIcon } from "./boardLanePresentation";
 import { setBoardFlyoutOpen, useBoardLevels } from "./boardLevels";
 import { resolveBoardStatusLabel } from "./ThreadBoardCard";
-import { resolveStripMarks, type BoardLane } from "./threadBoard.logic";
-import { useBoardThreads } from "./useBoardCards";
-import { useBoardNewThread } from "./useBoardNewThread";
-import { useBoardProjectLabels } from "./useBoardProjectLabels";
-import { boardCardKey, useStagePin } from "./useStagePin";
+import { resolveStripMarks, type BoardCard, type BoardLane } from "./threadBoard.logic";
+import type { BoardProjectLabel } from "./useBoardProjectLabels";
+import { boardCardKey } from "./useStagePin";
 
 const STRIP_LANES: ReadonlyArray<BoardLane> = ["needs", "working", "unread"];
+
+/** A card in the lane the board shows it in (the card on stage keeps the lane it opened in). */
+export interface StripCard {
+  readonly card: BoardCard;
+  readonly lane: BoardLane;
+  readonly activityAt: string;
+}
 
 /**
  * The board folded to a slim column while the stage needs the room (the thread's tools, or the
  * thread given the window): the lane counts and the threads that want you, one click from the
- * stage. The board icon slides the full board over the work.
+ * stage. The board icon slides the full board over the work. ThreadBoardPage renders it with
+ * its own cards, so both show the same lanes.
  */
-export function ThreadBoardStrip(props: { stageCardKey: string | null; inert: boolean }) {
+export function ThreadBoardStrip(props: {
+  cards: ReadonlyArray<StripCard>;
+  stageCardKey: string | null;
+  projectLabels: ReadonlyMap<string, BoardProjectLabel>;
+  inert: boolean;
+  onOpen: (thread: BoardCard["thread"]) => void;
+  onNewThread: (event: { readonly shiftKey: boolean }) => void;
+}) {
   const gt = useGT();
   const m = useMessages();
-  const navigate = useNavigate();
-  const startNewThread = useBoardNewThread();
-  const { cards } = useBoardThreads();
-  const projectLabels = useBoardProjectLabels();
   const flyoutOpen = useBoardLevels((levels) => levels.flyoutOpen);
-  // Like the board, the thread on stage keeps the lane it was opened in.
-  const stagePin = useStagePin(cards, props.stageCardKey);
-  const placed = cards.map((card) =>
-    stagePin !== null && boardCardKey(card) === stagePin.key
-      ? { ...card, lane: stagePin.lane }
-      : card,
-  );
   const counts = { needs: 0, working: 0, unread: 0, done: 0 };
-  for (const card of placed) counts[card.lane] += 1;
-  const marks = resolveStripMarks(placed);
+  for (const entry of props.cards) counts[entry.lane] += 1;
+  const marks = resolveStripMarks(props.cards);
   const boardLabel = gt("Board (B)", { $context: "slides the thread board over the work" });
   const toggleFlyout = () => setBoardFlyoutOpen(!flyoutOpen);
 
@@ -89,15 +88,16 @@ export function ThreadBoardStrip(props: { stageCardKey: string | null; inert: bo
       ) : null}
       {/* Marks that do not fit a short window clip; New thread stays at the bottom. */}
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-hidden">
-        {marks.map((card) => {
+        {marks.map(({ card, lane }) => {
           const key = boardCardKey(card);
           const open = key === props.stageCardKey;
-          const project = projectLabels.get(
+          const project = props.projectLabels.get(
             `${card.thread.environmentId}:${card.thread.projectId}`,
           );
           const label = gt("{title} · {status}", {
             title: card.thread.title,
-            status: m(resolveBoardStatusLabel(card, card.lane)),
+            // The unpinned card: a finished thread held in Needs you has no failing checks.
+            status: m(resolveBoardStatusLabel(card, lane)),
             $context: "a thread's title and its status",
           });
           return (
@@ -106,14 +106,7 @@ export function ThreadBoardStrip(props: { stageCardKey: string | null; inert: bo
               label={label}
               current={open}
               data-strip-mark={key}
-              onClick={() =>
-                void navigate({
-                  to: "/$environmentId/$threadId",
-                  params: buildThreadRouteParams(
-                    scopeThreadRef(card.thread.environmentId, card.thread.id),
-                  ),
-                })
-              }
+              onClick={() => props.onOpen(card.thread)}
             >
               {project ? (
                 <ProjectFavicon project={project.favicon} className="size-6 rounded-md" />
@@ -124,7 +117,7 @@ export function ThreadBoardStrip(props: { stageCardKey: string | null; inert: bo
                 aria-hidden
                 className={cn(
                   "absolute right-1 bottom-1 size-2.25 rounded-full border-2 border-sidebar",
-                  LANE_PRESENTATION[card.lane].dotClassName,
+                  LANE_PRESENTATION[lane].dotClassName,
                 )}
               />
               {open ? (
@@ -139,7 +132,7 @@ export function ThreadBoardStrip(props: { stageCardKey: string | null; inert: bo
       </div>
       <StripButton
         label={gt("New thread (Shift-click to pick a project)")}
-        onClick={(event) => startNewThread(event)}
+        onClick={(event) => props.onNewThread(event)}
       >
         <PlusIcon aria-hidden className="size-4" />
       </StripButton>

@@ -4,8 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { useBoardLevels } from "./boardLevels";
 import type { BoardCard, BoardLane } from "./threadBoard.logic";
-
-const startNewThread = vi.hoisted(() => vi.fn());
+import { ThreadBoardStrip, type StripCard } from "./ThreadBoardStrip";
 
 function card(id: string, lane: BoardLane, minute: number): BoardCard {
   return {
@@ -16,31 +15,39 @@ function card(id: string, lane: BoardLane, minute: number): BoardCard {
   } as never;
 }
 
-const cards = vi.hoisted(() => ({ current: [] as BoardCard[] }));
+const shown = (entry: BoardCard, lane: BoardLane = entry.lane): StripCard => ({
+  card: entry,
+  lane,
+  activityAt: entry.activityAt,
+});
 
-vi.mock(import("./useBoardCards"), () => ({
-  useBoardThreads: () => ({ cards: cards.current, snoozed: [], settled: [] }),
-}));
-vi.mock(import("./useBoardProjectLabels"), () => ({
-  useBoardProjectLabels: () => new Map(),
-}));
-vi.mock(import("./useBoardNewThread"), () => ({
-  useBoardNewThread: () => startNewThread,
-}));
-
-import { ThreadBoardStrip } from "./ThreadBoardStrip";
+async function renderStrip(cards: ReadonlyArray<StripCard>, stageCardKey: string | null = null) {
+  const onOpen = vi.fn();
+  const onNewThread = vi.fn();
+  const screen = await render(
+    <ThreadBoardStrip
+      cards={cards}
+      stageCardKey={stageCardKey}
+      projectLabels={new Map()}
+      inert={false}
+      onOpen={onOpen}
+      onNewThread={onNewThread}
+    />,
+  );
+  return Object.assign(screen, { onOpen, onNewThread });
+}
 
 describe("ThreadBoardStrip", () => {
   it("counts the lanes and lists the threads that want you, the open one marked", async () => {
-    cards.current = [
-      card("needs-new", "needs", 9),
-      card("needs-old", "needs", 1),
-      card("running", "working", 5),
-      card("unread", "unread", 4),
-      card("done", "done", 3),
-    ];
-    await using screen = await render(
-      <ThreadBoardStrip stageCardKey="environment-1:needs-new" inert={false} />,
+    await using screen = await renderStrip(
+      [
+        shown(card("needs-new", "needs", 9)),
+        shown(card("needs-old", "needs", 1)),
+        shown(card("running", "working", 5)),
+        shown(card("unread", "unread", 4)),
+        shown(card("done", "done", 3)),
+      ],
+      "environment-1:needs-new",
     );
     await expect.element(screen.getByRole("button", { name: "Needs you: 2" })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Working: 1" })).toBeVisible();
@@ -56,20 +63,34 @@ describe("ThreadBoardStrip", () => {
     expect(marks[2]!.getAttribute("aria-label")).toBe("Thread unread · Finished");
   });
 
+  it("shows the card on stage in the lane the board holds it in", async () => {
+    // Opened from Unread, now read (Done), and the board still shows it in Unread.
+    const opened = card("opened", "done", 2);
+    await using screen = await renderStrip([shown(opened, "unread")], "environment-1:opened");
+    await expect.element(screen.getByRole("button", { name: "Unread: 1" })).toBeVisible();
+    const mark = screen.container.querySelector<HTMLElement>("[data-strip-mark]")!;
+    expect(mark.getAttribute("aria-current")).toBe("page");
+    expect(mark.getAttribute("aria-label")).toBe("Thread opened · Finished");
+  });
+
+  it("says Finished, not Checks failing, for a finished thread held in Needs you", async () => {
+    const finished = card("approved", "done", 2);
+    await using screen = await renderStrip([shown(finished, "needs")], "environment-1:approved");
+    const mark = screen.container.querySelector<HTMLElement>("[data-strip-mark]")!;
+    expect(mark.getAttribute("aria-label")).toBe("Thread approved · Finished");
+  });
+
   it("puts a thread on the stage from its mark", async () => {
-    cards.current = [card("needs", "needs", 1)];
-    await using screen = await render(<ThreadBoardStrip stageCardKey={null} inert={false} />);
+    const needs = card("needs", "needs", 1);
+    await using screen = await renderStrip([shown(needs)]);
     await userEvent.click(screen.getByRole("button", { name: "Thread needs · Approval" }));
-    await vi.waitFor(() =>
-      expect(screen.router!.history.location.pathname).toBe("/environment-1/needs"),
-    );
+    expect(screen.onOpen).toHaveBeenCalledWith(needs.thread);
   });
 
   it("slides the board over the work from its icon, and starts a new thread", async () => {
     useBoardLevels.setState({ flyoutOpen: false });
     using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
-    cards.current = [];
-    await using screen = await render(<ThreadBoardStrip stageCardKey={null} inert={false} />);
+    await using screen = await renderStrip([]);
     const boardButton = screen.getByRole("button", { name: "Board (B)" });
     await userEvent.click(boardButton);
     expect(useBoardLevels.getState().flyoutOpen).toBe(true);
@@ -78,6 +99,6 @@ describe("ThreadBoardStrip", () => {
     expect(useBoardLevels.getState().flyoutOpen).toBe(false);
 
     await userEvent.click(screen.getByRole("button", { name: /New thread/ }));
-    expect(startNewThread).toHaveBeenCalledOnce();
+    expect(screen.onNewThread).toHaveBeenCalledOnce();
   });
 });

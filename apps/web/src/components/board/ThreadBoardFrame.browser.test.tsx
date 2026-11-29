@@ -1,4 +1,4 @@
-import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
+import { parseScopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import {
   createMemoryHistory,
@@ -22,42 +22,57 @@ import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPane
 import { setBoardFlyoutOpen, setThreadFocus, useBoardLevels } from "./boardLevels";
 
 const boardRender = vi.hoisted(() => vi.fn());
-const stripRender = vi.hoisted(() => vi.fn());
+const frameRender = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({ threadBoardEnabled: true }));
 
 // The real board reads every thread shell; this stand-in shows what the frame hands it.
 vi.mock(import("./ThreadBoardPage"), () => ({
-  ThreadBoardPage: (props: { placement: string; stageCardKey: string | null; inert: boolean }) => {
+  ThreadBoardPage: (props: {
+    placement: string;
+    strip?: boolean;
+    stageCardKey: string | null;
+    inert: boolean;
+  }) => {
     boardRender(props);
     const navigate = useNavigate();
     return (
-      <section
-        aria-label="Board"
-        data-placement={props.placement}
-        data-stage-card={props.stageCardKey ?? ""}
-        inert={props.inert}
-      >
-        <button
-          type="button"
-          onClick={() =>
-            void navigate({
-              to: "/$environmentId/$threadId",
-              params: { environmentId: "environment-1", threadId: "thread-2" },
-            })
-          }
+      <>
+        {props.strip ? (
+          <nav aria-label="Folded board" data-stage-card={props.stageCardKey ?? ""} />
+        ) : null}
+        <section
+          aria-label="Board"
+          data-placement={props.placement}
+          data-stage-card={props.stageCardKey ?? ""}
+          inert={props.inert}
         >
-          Card of thread 2
-        </button>
-      </section>
+          <button
+            type="button"
+            onClick={() =>
+              void navigate({
+                to: "/$environmentId/$threadId",
+                params: { environmentId: "environment-1", threadId: "thread-2" },
+              })
+            }
+          >
+            Card of thread 2
+          </button>
+        </section>
+      </>
     );
   },
 }));
-vi.mock(import("./ThreadBoardStrip"), () => ({
-  ThreadBoardStrip: (props: { stageCardKey: string | null }) => {
-    stripRender(props);
-    return <nav aria-label="Folded board" data-stage-card={props.stageCardKey ?? ""} />;
-  },
-}));
+// The frame calls this once per render, so it counts the frame's own renders (React Compiler
+// keeps the board's element when its props are unchanged, so board renders alone do not).
+vi.mock(import("./useBoardStageTracking"), async (original) => {
+  const { useBoardStageTracking } = await original();
+  return {
+    useBoardStageTracking: (target) => {
+      frameRender();
+      useBoardStageTracking(target);
+    },
+  };
+});
 vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useProjects: (() => [{}]) as never,
@@ -72,16 +87,24 @@ import { ThreadBoardFrame } from "./ThreadBoardFrame";
 const THREAD_PATH = "/environment-1/thread-1";
 const DRAFT_PATH = "/draft/draft-1";
 
+// Writes the draft store as the real composer does, so a frame subscribed to the whole store
+// re-renders (and fails the typing tests).
+const THREAD_REF = scopeThreadRef(EnvironmentId.make("environment-1"), ThreadId.make("thread-1"));
 function Composer() {
   const [text, setText] = useState("");
   return (
     <textarea
       aria-label="Composer"
       value={text}
-      onChange={(event) => setText(event.target.value)}
+      onChange={(event) => {
+        setText(event.target.value);
+        useComposerDraftStore.getState().setPrompt(THREAD_REF, event.target.value);
+      }}
     />
   );
 }
+
+const rightPanelToggles = vi.hoisted(() => vi.fn());
 
 // The real composer is a ProseMirror editor, which prevents the default of every Esc; when its
 // own menu is open it also stops the Esc from propagating, as the real composer does.
@@ -117,6 +140,20 @@ function StageView() {
         Claims Esc
       </button>
       <button type="button">Plain</button>
+      {/* Upstream's panel toggle, which closes the panel its own way (mini player and all). */}
+      <button
+        type="button"
+        data-right-panel-toggle
+        onClick={() => {
+          rightPanelToggles();
+          const panels = useRightPanelStore.getState();
+          for (const key of Object.keys(panels.byThreadKey)) {
+            panels.close(parseScopedThreadKey(key)!);
+          }
+        }}
+      >
+        Toggle right panel
+      </button>
       <div role="menu" tabIndex={-1} aria-label="Open menu" />
       <p>Transcript text</p>
     </main>
@@ -345,21 +382,40 @@ describe("ThreadBoardFrame layout", () => {
     await page.viewport(1280, 800);
     await using screen = await renderFrame(THREAD_PATH);
     const rendersBefore = boardRender.mock.calls.length;
+    const frameRenders = frameRender.mock.calls.length;
     await userEvent.type(screen.getByRole("textbox", { name: "Composer" }), "hello");
     expect(boardRender).toHaveBeenCalledTimes(rendersBefore);
+    expect(frameRender).toHaveBeenCalledTimes(frameRenders);
   });
 
-  it("does not re-render the strip or the board while you type beside the tools", async () => {
+  it("does not re-render the board or its strip while you type beside the tools", async () => {
     await page.viewport(1280, 800);
     using _levels = resetLevels();
     using _panel = openRightPanel("environment-1:thread-1");
     await using screen = await renderFrame(THREAD_PATH);
     expect(strip()).not.toBeNull();
-    const stripRenders = stripRender.mock.calls.length;
     const boardRenders = boardRender.mock.calls.length;
+    const frameRenders = frameRender.mock.calls.length;
     await userEvent.type(screen.getByRole("textbox", { name: "Composer" }), "hello b");
-    expect(stripRender).toHaveBeenCalledTimes(stripRenders);
+    expect(useComposerDraftStore.getState().getComposerDraft(THREAD_REF)?.prompt).toBe("hello b");
     expect(boardRender).toHaveBeenCalledTimes(boardRenders);
+    expect(frameRender).toHaveBeenCalledTimes(frameRenders);
+  });
+
+  it("keeps the stage behind the flyout inert, under it, and free of drag regions", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    const stage = screen.container.querySelector<HTMLElement>("[data-board-stage]")!;
+    expect(stage.inert).toBe(false);
+    setBoardFlyoutOpen(true);
+    await vi.waitFor(() => expect(stage.inert).toBe(true));
+    expect(stage.className).toContain("z-0");
+    expect(stage.className).toContain("[&_.drag-region]:[-webkit-app-region:no-drag]!");
+    setBoardFlyoutOpen(false);
+    await vi.waitFor(() => expect(stage.inert).toBe(false));
+    expect(stage.className).not.toContain("drag-region");
   });
 });
 

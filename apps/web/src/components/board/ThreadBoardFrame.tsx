@@ -29,7 +29,6 @@ import {
   useBoardLevels,
 } from "./boardLevels";
 import { ThreadBoardPage, type BoardPlacement } from "./ThreadBoardPage";
-import { ThreadBoardStrip } from "./ThreadBoardStrip";
 import { NARROW_WINDOW } from "./threadBoard.logic";
 import { useBoardStageTracking } from "./useBoardStageTracking";
 
@@ -122,7 +121,6 @@ function BoardAndStage(props: { children: ReactNode }) {
   const stageCardKey = target?.kind === "server" ? scopedThreadKey(target.threadRef) : null;
   return (
     <>
-      {strip ? <ThreadBoardStrip stageCardKey={stageCardKey} inert={modalOpen} /> : null}
       {placement === "flyout" ? (
         <div
           aria-hidden
@@ -132,7 +130,12 @@ function BoardAndStage(props: { children: ReactNode }) {
         />
       ) : null}
       {placement === null ? null : (
-        <ThreadBoardPage placement={placement} stageCardKey={stageCardKey} inert={modalOpen} />
+        <ThreadBoardPage
+          placement={placement}
+          strip={strip}
+          stageCardKey={stageCardKey}
+          inert={modalOpen}
+        />
       )}
       <div
         data-board-stage=""
@@ -148,11 +151,17 @@ function BoardAndStage(props: { children: ReactNode }) {
               )
             : undefined
         }
+        // Behind the flyout the stage takes no keys or focus.
+        inert={placement === "flyout"}
         // Zero wide, not hidden, beside the full board: the layout's fixed overlays (the voice
         // indicator) still show from in here.
         className={cn(
           "relative flex h-dvh min-w-0 flex-1 overflow-hidden",
           placement === "beside" && "border-l",
+          // Under the flyout: its fixed title-bar buttons (z-50) would cover the flyout's, and
+          // Electron applies drag regions by DOM order, not z-index, so the stage's later
+          // title bars would drag the window from the flyout's header. `!`: unlayered CSS.
+          placement === "flyout" && "z-0 [&_.drag-region]:[-webkit-app-region:no-drag]!",
         )}
       >
         {props.children}
@@ -394,5 +403,7 @@ function fieldHasText(target: EventTarget | null) {
   return target instanceof Element && (target.textContent ?? "").trim() !== "";
 }
 
-const POPUP_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+// The board flyout is a dialog too, but the board's own Esc and B close it.
+const POPUP_SELECTOR =
+  '[role="dialog"]:not([data-board-flyout]), [role="alertdialog"], [role="menu"], [role="listbox"]';
 const DISMISSED_FIRST_SELECTOR = "[data-thread-find-bar], [data-citation-highlighted]";
