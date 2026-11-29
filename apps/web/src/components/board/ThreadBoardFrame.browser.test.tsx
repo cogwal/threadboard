@@ -1,3 +1,4 @@
+import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import {
   createMemoryHistory,
@@ -6,6 +7,7 @@ import {
   createRouter,
   Outlet,
   RouterProvider,
+  useNavigate,
   type AnyRouter,
 } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -14,23 +16,44 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
+import { setBoardFlyoutOpen, setThreadFocus, useBoardLevels } from "./boardLevels";
 
 const boardRender = vi.hoisted(() => vi.fn());
+const stripRender = vi.hoisted(() => vi.fn());
 const settings = vi.hoisted(() => ({ threadBoardEnabled: true }));
 
 // The real board reads every thread shell; this stand-in shows what the frame hands it.
 vi.mock(import("./ThreadBoardPage"), () => ({
   ThreadBoardPage: (props: { placement: string; stageCardKey: string | null; inert: boolean }) => {
     boardRender(props);
+    const navigate = useNavigate();
     return (
       <section
         aria-label="Board"
         data-placement={props.placement}
         data-stage-card={props.stageCardKey ?? ""}
         inert={props.inert}
-      />
+      >
+        <button
+          type="button"
+          onClick={() =>
+            void navigate({
+              to: "/$environmentId/$threadId",
+              params: { environmentId: "environment-1", threadId: "thread-2" },
+            })
+          }
+        >
+          Card of thread 2
+        </button>
+      </section>
     );
+  },
+}));
+vi.mock(import("./ThreadBoardStrip"), () => ({
+  ThreadBoardStrip: (props: { stageCardKey: string | null }) => {
+    stripRender(props);
+    return <nav aria-label="Folded board" data-stage-card={props.stageCardKey ?? ""} />;
   },
 }));
 vi.mock(import("../../state/entities"), async (original) => ({
@@ -112,14 +135,33 @@ async function renderFrame(path: string) {
 }
 
 const board = () => page.getByRole("region", { name: "Board" }).element() as HTMLElement;
+const strip = () => page.getByRole("navigation", { name: "Folded board" }).query();
+const stageLevel = (screen: { container: HTMLElement }) =>
+  screen.container.querySelector<HTMLElement>("[data-board-stage]")!.dataset.boardLevel;
 const blurFocus = () => (document.activeElement as HTMLElement | null)?.blur();
 
-function openRightPanel(threadKey: string): Disposable {
+function openRightPanel(threadKey: string, options: { maximized?: true } = {}): Disposable {
   const initial = useRightPanelStore.getState().byThreadKey;
   useRightPanelStore.setState({
-    byThreadKey: { ...initial, [threadKey]: { isOpen: true, activeSurfaceId: null, surfaces: [] } },
+    byThreadKey: {
+      ...useRightPanelStore.getState().byThreadKey,
+      [threadKey]: { isOpen: true, activeSurfaceId: null, surfaces: [], ...options },
+    },
   });
   return { [Symbol.dispose]: () => useRightPanelStore.setState({ byThreadKey: initial }) };
+}
+
+const panelOf = (threadKey: string) =>
+  selectThreadRightPanelState(
+    useRightPanelStore.getState().byThreadKey,
+    parseScopedThreadKey(threadKey),
+  );
+
+// The board's levels are module state; each test starts on level 2 with nothing slid over.
+function resetLevels(): Disposable {
+  const reset = () => useBoardLevels.setState({ threadFocus: false, flyoutOpen: false });
+  reset();
+  return { [Symbol.dispose]: reset };
 }
 
 function addDraft(): Disposable {
@@ -205,11 +247,75 @@ describe("ThreadBoardFrame layout", () => {
     await expect.element(screen.getByRole("button", { name: "Back to the board" })).toBeVisible();
   });
 
-  it("steps the board aside while the thread's right panel is open", async () => {
+  it("folds the board to the strip when the thread's right panel opens, and back", async () => {
     await page.viewport(1280, 800);
-    using _panel = openRightPanel("environment-1:thread-1");
-    await using _screen = await renderFrame(THREAD_PATH);
+    using _levels = resetLevels();
+    await using screen = await renderFrame(THREAD_PATH);
+    expect(stageLevel(screen)).toBe("stage");
+    expect(strip()).toBeNull();
+
+    const panel = openRightPanel("environment-1:thread-1");
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("tools"));
     expect(board().dataset.placement).toBe("hidden");
+    expect(strip()?.dataset.stageCard).toBe("environment-1:thread-1");
+    // At level 3 the board is already folded: no thread focus control.
+    expect(screen.getByRole("button", { name: "Give the thread the window" }).query()).toBeNull();
+
+    panel[Symbol.dispose]();
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("beside"));
+    expect(strip()).toBeNull();
+  });
+
+  it("keeps the strip while the tool is maximized", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1", { maximized: true });
+    await using screen = await renderFrame(THREAD_PATH);
+    expect(stageLevel(screen)).toBe("tool-focus");
+    expect(strip()).not.toBeNull();
+    expect(board().dataset.placement).toBe("hidden");
+  });
+
+  it("gives the thread the window with ⤢, folding the board to the strip", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    await using screen = await renderFrame(THREAD_PATH);
+    await userEvent.click(screen.getByRole("button", { name: "Give the thread the window" }));
+    expect(stageLevel(screen)).toBe("thread-focus");
+    expect(board().dataset.placement).toBe("hidden");
+    expect(strip()).not.toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show the board beside the thread (Esc)" }),
+    );
+    expect(stageLevel(screen)).toBe("stage");
+    expect(board().dataset.placement).toBe("beside");
+  });
+
+  it("offers no thread focus on a page, and ends it when you leave for the board", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    await using screen = await renderFrame("/issues");
+    expect(screen.getByRole("button", { name: "Give the thread the window" }).query()).toBeNull();
+
+    await screen.router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: "environment-1", threadId: "thread-1" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Give the thread the window" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close, back to the board (Esc)" }));
+    await vi.waitFor(() => expect(useBoardLevels.getState().threadFocus).toBe(false));
+  });
+
+  it("has no strip on a narrow window, even with the tools open", async () => {
+    await page.viewport(800, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    expect(stageLevel(screen)).toBe("tools");
+    expect(board().dataset.placement).toBe("hidden");
+    expect(strip()).toBeNull();
+    expect(screen.getByRole("button", { name: "Give the thread the window" }).query()).toBeNull();
   });
 
   it("does not re-render the board while you type on the stage", async () => {
@@ -218,6 +324,19 @@ describe("ThreadBoardFrame layout", () => {
     const rendersBefore = boardRender.mock.calls.length;
     await userEvent.type(screen.getByRole("textbox", { name: "Composer" }), "hello");
     expect(boardRender).toHaveBeenCalledTimes(rendersBefore);
+  });
+
+  it("does not re-render the strip or the board while you type beside the tools", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    expect(strip()).not.toBeNull();
+    const stripRenders = stripRender.mock.calls.length;
+    const boardRenders = boardRender.mock.calls.length;
+    await userEvent.type(screen.getByRole("textbox", { name: "Composer" }), "hello b");
+    expect(stripRender).toHaveBeenCalledTimes(stripRenders);
+    expect(boardRender).toHaveBeenCalledTimes(boardRenders);
   });
 });
 
@@ -286,16 +405,58 @@ describe("Esc on the stage", () => {
     await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
   });
 
-  it("leaves the thread's right panel level alone, on a thread and on a draft", async () => {
-    using _thread = openRightPanel("environment-1:thread-1");
-    using _draftPanel = openRightPanel("environment-1:draft-thread");
+  it("steps back one level at a time: tool focus, tools, stage, board", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1", { maximized: true });
+    await using screen = await renderFrame(THREAD_PATH);
+    expect(stageLevel(screen)).toBe("tool-focus");
+    blurFocus();
+
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("tools"));
+    expect(panelOf("environment-1:thread-1").maximized).toBeUndefined();
+
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("stage"));
+    expect(panelOf("environment-1:thread-1").isOpen).toBe(false);
+    expect(screen.pathname()).toBe(THREAD_PATH);
+
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+
+  it("closes a draft's right panel before going back", async () => {
+    using _levels = resetLevels();
     using _draft = addDraft();
-    for (const path of [THREAD_PATH, DRAFT_PATH]) {
-      await using screen = await renderFrame(path);
-      blurFocus();
-      await userEvent.keyboard("{Escape}");
-      expect(screen.pathname()).toBe(path);
-    }
+    using _panel = openRightPanel("environment-1:draft-thread");
+    await using screen = await renderFrame(DRAFT_PATH);
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(panelOf("environment-1:draft-thread").isOpen).toBe(false));
+    expect(screen.pathname()).toBe(DRAFT_PATH);
+  });
+
+  it("ends thread focus before going back", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    await using screen = await renderFrame(THREAD_PATH);
+    setThreadFocus(true);
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("thread-focus"));
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("stage"));
+    expect(screen.pathname()).toBe(THREAD_PATH);
+  });
+
+  it("leaves Esc to an open popup while the tools are open", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    (screen.getByRole("menu", { name: "Open menu" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(panelOf("environment-1:thread-1").isOpen).toBe(true);
   });
 
   it("leaves pages their own Esc, and says so on the close button", async () => {
@@ -307,5 +468,99 @@ describe("Esc on the stage", () => {
     blurFocus();
     await userEvent.keyboard("{Escape}");
     expect(screen.pathname()).toBe("/issues");
+  });
+});
+
+describe("The board flyout", () => {
+  it("slides the board over the work with B while it is folded, and back with B", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    await userEvent.keyboard("b");
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("flyout"));
+    expect(screen.container.querySelector("[data-board-scrim]")).not.toBeNull();
+    // The strip stays beside the flyout.
+    expect(strip()).not.toBeNull();
+
+    blurFocus();
+    await userEvent.keyboard("b");
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("hidden"));
+  });
+
+  it("closes on Esc before the right panel does", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using _screen = await renderFrame(THREAD_PATH);
+    setBoardFlyoutOpen(true);
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("flyout"));
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("hidden"));
+    expect(panelOf("environment-1:thread-1").isOpen).toBe(true);
+  });
+
+  it("closes on a click outside", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    setBoardFlyoutOpen(true);
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("flyout"));
+    (screen.container.querySelector("[data-board-scrim]") as HTMLElement).click();
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("hidden"));
+  });
+
+  it("puts a picked card on the stage and closes", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    setThreadFocus(true);
+    await using screen = await renderFrame(THREAD_PATH);
+    setBoardFlyoutOpen(true);
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("flyout"));
+    await userEvent.click(screen.getByRole("button", { name: "Card of thread 2" }));
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/environment-1/thread-2"));
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("hidden"));
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+  });
+
+  it("ignores B while you type, and while the board is beside the stage", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    await using screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    await userEvent.keyboard("b");
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+
+    setThreadFocus(true);
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("thread-focus"));
+    const composer = screen.getByRole("textbox", { name: "Composer" });
+    await userEvent.type(composer, "b");
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+    expect((composer.element() as HTMLTextAreaElement).value).toBe("b");
+  });
+
+  it("leaves B alone on pages", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    setThreadFocus(true);
+    await using screen = await renderFrame("/issues");
+    blurFocus();
+    await userEvent.keyboard("b");
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+    expect(screen.pathname()).toBe("/issues");
+  });
+
+  it("shows the board over the whole stage on a narrow window", async () => {
+    await page.viewport(800, 800);
+    using _levels = resetLevels();
+    await using _screen = await renderFrame(THREAD_PATH);
+    expect(board().dataset.placement).toBe("hidden");
+    blurFocus();
+    await userEvent.keyboard("b");
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("flyout"));
+    expect(strip()).toBeNull();
   });
 });

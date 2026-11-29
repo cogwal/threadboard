@@ -13206,5 +13206,12 @@
   "82ca5465bed143ff": "Nova",
   "c09d2b5d661ab7b6": "Adiadas",
   "e05fefb830a8f86b": "Concluídas",
-  "835facd2256b4bc0": "Mais"
+  "835facd2256b4bc0": "Mais",
+  "a3d7f947d2159832": "Mostrar o quadro ao lado da conversa (Esc)",
+  "9e79827d46a756eb": "Dar a janela inteira à conversa",
+  "a77c66eae577f185": "Fechar o quadro (Esc)",
+  "087769e56344195f": "Quadro (B)",
+  "bffc660b2cf091d1": "Quadro recolhido",
+  "caf6a9ad476cae3e": "{lane}: {count}",
+  "b3ccf78cbd2e4f74": "{title} · {status}"
 }

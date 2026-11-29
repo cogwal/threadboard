@@ -1,15 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { msg, T, useGT, useMessages } from "gt-react";
-import {
-  ChevronDownIcon,
-  CircleAlertIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
-  SearchIcon,
-  SquarePenIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { T, useGT, useMessages } from "gt-react";
+import { ChevronDownIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   useLayoutEffect,
   useRef,
@@ -32,12 +24,15 @@ import { ThreadBoardCard } from "./ThreadBoardCard";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
+import { closeBoardFlyout } from "./boardLevels";
 import { clearArriving, peekArriving } from "./boardStage";
 import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
 import { useBoardProjectLabels } from "./useBoardProjectLabels";
 import { useBoardNewThread } from "./useBoardNewThread";
 import { ringArrivedCard } from "./useLaneChangeAnimation";
+import { boardCardKey as cardKey, useStagePin } from "./useStagePin";
+import { LANE_PRESENTATION, LaneIcon } from "./boardLanePresentation";
 import {
   BOARD_LANES,
   buildBoardSwimlanes,
@@ -50,42 +45,11 @@ import {
   type BoardLane,
 } from "./threadBoard.logic";
 
-const LANE_PRESENTATION: Record<
-  BoardLane,
-  { label: string; empty: string; dotClassName: string; icon: LucideIcon; iconClassName: string }
-> = {
-  needs: {
-    label: msg("Needs you", { $context: "board lane" }),
-    empty: msg("Nothing waiting", { $context: "empty board lane" }),
-    dotClassName: "bg-warning",
-    icon: CircleAlertIcon,
-    iconClassName: "text-warning-foreground",
-  },
-  working: {
-    label: msg("Working", { $context: "board lane" }),
-    empty: msg("Nothing running", { $context: "empty board lane" }),
-    dotClassName: "bg-info",
-    icon: CircleDashedIcon,
-    iconClassName: "text-info-foreground",
-  },
-  unread: {
-    label: msg("Unread", { $context: "board lane" }),
-    empty: msg("Nothing to read", { $context: "empty board lane" }),
-    dotClassName: "bg-success",
-    icon: CircleCheckIcon,
-    iconClassName: "text-success-foreground",
-  },
-  done: {
-    label: msg("Done", { $context: "board lane" }),
-    empty: msg("Nothing done", { $context: "empty board lane" }),
-    dotClassName: "bg-muted-foreground/50",
-    icon: CircleCheckIcon,
-    iconClassName: "text-muted-foreground",
-  },
-};
-
-/** The whole window, the narrow column beside the stage, or out of sight on a narrow window. */
-export type BoardPlacement = "full" | "beside" | "hidden";
+/**
+ * The whole window, the narrow column beside the stage, out of sight (a narrow window, or folded
+ * to the strip), or sliding over the work from the strip.
+ */
+export type BoardPlacement = "full" | "beside" | "hidden" | "flyout";
 
 /**
  * Every thread, in project swimlanes crossed with state lanes. It is home and the navigation:
@@ -108,21 +72,9 @@ export function ThreadBoardPage(props: {
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [focusedCardKey, setFocusedCardKey] = useState<string | null>(null);
-  // The card on stage stays in the lane it was in when opened (an Unread card stays in Unread,
-  // a run finishing does not move it) and takes its real lane once you leave it.
-  const [stagePin, setStagePin] = useState<{ key: string; lane: BoardLane } | null>(null);
-  if ((stagePin?.key ?? null) !== props.stageCardKey) {
-    const openedLane =
-      props.stageCardKey === null
-        ? undefined
-        : boardCards.find((card) => cardKey(card) === props.stageCardKey)?.lane;
-    if (props.stageCardKey !== null && openedLane !== undefined) {
-      setStagePin({ key: props.stageCardKey, lane: openedLane });
-    } else if (stagePin !== null) {
-      setStagePin(null);
-    }
-  }
+  const stagePin = useStagePin(boardCards, props.stageCardKey);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   // A lane swapped in holds until the board changes level.
   const [picked, setPicked] = useState<{ placement: BoardPlacement; lane: BoardLane } | null>(null);
   if (picked !== null && picked.placement !== props.placement) setPicked(null);
@@ -130,17 +82,23 @@ export function ThreadBoardPage(props: {
   const pickLane = (lane: BoardLane) => setPicked({ placement: props.placement, lane });
   // Animates the width only right after the placement changes, not while the window resizes.
   const [settledPlacement, setSettledPlacement] = useState(props.placement);
-  // Nothing transitions to or from display:none, so no transitionend would settle those.
+  // Nothing transitions to or from display:none, so no transitionend would settle those; the
+  // flyout slides in on its own.
   if (
     settledPlacement !== props.placement &&
-    (settledPlacement === "hidden" || props.placement === "hidden")
+    [settledPlacement, props.placement].some((placement) => UNANIMATED.has(placement))
   ) {
     setSettledPlacement(props.placement);
   }
   const compact = props.placement !== "full";
   // A count, so resizing the window re-renders the board only when a lane folds or unfolds.
   const lanesThatFit = useSyncExternalStore(subscribeToViewportWidth, () =>
-    countBoardLanesThatFit(resolveBoardWidth(window.innerWidth, compact)),
+    countBoardLanesThatFit(
+      resolveBoardWidth(
+        window.innerWidth,
+        props.placement === "hidden" ? "beside" : props.placement,
+      ),
+    ),
   );
 
   const placedCards = boardCards.map((card) => ({
@@ -224,7 +182,16 @@ export function ThreadBoardPage(props: {
     ringArrivedCard(card);
   }, [visible, boardCards, scrollRef]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves keyboard focus into the board as it slides over the work, so arrows and Esc act on it
+  useLayoutEffect(() => {
+    if (props.placement !== "flyout") return;
+    const section = sectionRef.current;
+    const card = section?.querySelector<HTMLElement>('[data-board-card][tabindex="0"]');
+    (card ?? section)?.focus({ preventScroll: card === null });
+  }, [props.placement, sectionRef]);
+
   const openThread = (thread: Pick<BoardCard["thread"], "environmentId" | "id">) => {
+    closeBoardFlyout();
     void navigate({
       to: "/$environmentId/$threadId",
       params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
@@ -267,6 +234,7 @@ export function ThreadBoardPage(props: {
 
   return (
     <section
+      ref={sectionRef}
       {...workspaceAreaProps("board", 0, gt("Board", { $context: "the thread board" }))}
       inert={props.inert}
       onTransitionEnd={(event) => {
@@ -278,6 +246,10 @@ export function ThreadBoardPage(props: {
         // Keep in step with BOARD_STAGE_WIDTH (threadBoard.logic.ts).
         props.placement === "beside" && "w-[clamp(420px,40vw,680px)]",
         props.placement === "hidden" && "hidden",
+        // Over the work, right of the strip (keep in step with BOARD_FLYOUT_WIDTH); a narrow
+        // window has no strip and gives it the whole width.
+        props.placement === "flyout" &&
+          "fixed inset-y-0 left-13 z-49 w-[min(720px,70vw)] border-r shadow-lg max-[900px]:left-0 max-[900px]:w-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-(--ease-drawer) motion-safe:starting:-translate-x-6",
         settledPlacement !== props.placement &&
           "motion-safe:transition-[width] motion-safe:duration-(--panel-animation-duration) motion-safe:ease-out",
       )}
@@ -317,6 +289,22 @@ export function ThreadBoardPage(props: {
               projectLabels={projectLabels}
               onOpen={openThread}
             />
+            {props.placement === "flyout" ? (
+              <SharedTooltipTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={gt("Close the board (Esc)")}
+                    onClick={closeBoardFlyout}
+                  />
+                }
+                label={gt("Close the board (Esc)")}
+                side="bottom"
+              >
+                <XIcon aria-hidden />
+              </SharedTooltipTrigger>
+            ) : null}
           </>
         ) : (
           <>
@@ -530,20 +518,14 @@ export function ThreadBoardPage(props: {
 
 const SLIM_LANE_DOTS = 4;
 
+const UNANIMATED: ReadonlySet<BoardPlacement> = new Set(["hidden", "flyout"]);
+
 const ARROW_KEYS: ReadonlySet<string> = new Set([
   "ArrowUp",
   "ArrowDown",
   "ArrowLeft",
   "ArrowRight",
 ]);
-
-const cardKey = (card: { readonly thread: Pick<BoardCard["thread"], "environmentId" | "id"> }) =>
-  `${card.thread.environmentId}:${card.thread.id}`;
-
-function LaneIcon(props: { lane: BoardLane }) {
-  const { icon: Icon, iconClassName } = LANE_PRESENTATION[props.lane];
-  return <Icon aria-hidden className={cn("size-3.5", iconClassName)} />;
-}
 
 function findCardElement(scroller: HTMLElement | null, key: string) {
   return scroller?.querySelector<HTMLElement>(`[data-board-card="${CSS.escape(key)}"]`) ?? null;

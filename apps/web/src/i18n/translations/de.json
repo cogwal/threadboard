@@ -13206,5 +13206,12 @@
   "82ca5465bed143ff": "Neu",
   "c09d2b5d661ab7b6": "Zurückgestellt",
   "e05fefb830a8f86b": "Erledigt",
-  "835facd2256b4bc0": "Mehr"
+  "835facd2256b4bc0": "Mehr",
+  "a3d7f947d2159832": "Board neben dem Thread zeigen (Esc)",
+  "9e79827d46a756eb": "Dem Thread das ganze Fenster geben",
+  "a77c66eae577f185": "Board schließen (Esc)",
+  "087769e56344195f": "Board (B)",
+  "bffc660b2cf091d1": "Eingeklapptes Board",
+  "caf6a9ad476cae3e": "{lane}: {count}",
+  "b3ccf78cbd2e4f74": "{title} · {status}"
 }

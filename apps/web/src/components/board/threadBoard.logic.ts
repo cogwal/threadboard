@@ -150,8 +150,12 @@ function compareActivity(
   return Date.parse(a.activityAt) - Date.parse(b.activityAt);
 }
 
-// Keep BOARD_STAGE_WIDTH in step with the board's width class in ThreadBoardPage.
+// Keep BOARD_STAGE_WIDTH and BOARD_FLYOUT_WIDTH in step with the board's width classes in
+// ThreadBoardPage.
 export const BOARD_STAGE_WIDTH = { min: 420, share: 0.4, max: 680 } as const;
+const BOARD_FLYOUT_WIDTH = { share: 0.7, max: 720 } as const;
+/** Below this width the window shows the board or the stage, not both, and no strip. */
+export const NARROW_WINDOW = 900;
 const LANE_MIN_WIDTH = 200;
 const SLIM_LANE_WIDTH = 40;
 const LANE_GAP = 10;
@@ -160,9 +164,19 @@ const BOARD_INSET = 32;
 /** After Needs you (while it has cards) and the card on stage, lanes stay open in this order. */
 const LANE_FOLD_ORDER: ReadonlyArray<BoardLane> = ["unread", "working", "done", "needs"];
 
-/** The board's width: the whole window, or its share beside the stage. */
-export function resolveBoardWidth(viewportWidth: number, besideStage: boolean): number {
-  if (!besideStage) return viewportWidth;
+/**
+ * The board's width: the whole window, its share beside the stage, or the flyout over the work
+ * (the whole window on a narrow one).
+ */
+export function resolveBoardWidth(
+  viewportWidth: number,
+  placement: "full" | "beside" | "flyout",
+): number {
+  if (placement === "full") return viewportWidth;
+  if (placement === "flyout") {
+    if (viewportWidth < NARROW_WINDOW) return viewportWidth;
+    return Math.min(BOARD_FLYOUT_WIDTH.max, viewportWidth * BOARD_FLYOUT_WIDTH.share);
+  }
   const { min, share, max } = BOARD_STAGE_WIDTH;
   return Math.min(max, Math.max(min, viewportWidth * share));
 }
@@ -247,4 +261,22 @@ export function resolveBoardArrowTarget(
     }
   }
   return null;
+}
+
+/** Most project marks the strip shows; the board icon opens the rest. */
+const STRIP_MARK_LIMIT = 7;
+
+/**
+ * The threads the folded board keeps in reach: Needs you (oldest wait first), then Unread
+ * (newest first), at most `limit`.
+ */
+export function resolveStripMarks<C extends Pick<BoardSwimlaneCard, "lane" | "activityAt">>(
+  cards: ReadonlyArray<C>,
+  limit = STRIP_MARK_LIMIT,
+): ReadonlyArray<C> {
+  const needs = cards.filter((card) => card.lane === "needs").toSorted(compareActivity);
+  const unread = cards
+    .filter((card) => card.lane === "unread")
+    .toSorted((a, b) => compareActivity(b, a));
+  return [...needs, ...unread].slice(0, limit);
 }

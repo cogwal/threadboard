@@ -1,6 +1,6 @@
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import type { ReactNode } from "react";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
@@ -33,6 +33,7 @@ vi.mock(import("./ThreadBoardUtilities"), () => ({
 }));
 
 import { ThreadBoardPage } from "./ThreadBoardPage";
+import { useBoardLevels } from "./boardLevels";
 
 function projectRef(project: string) {
   return { environmentId: EnvironmentId.make("env"), projectId: ProjectId.make(project) };
@@ -104,5 +105,34 @@ describe("ThreadBoardPage", () => {
     expect(laneOf("a")).toBe("unread");
     expect(page.getByRole("button", { name: "Open Thread b" }).query()).toBeNull();
     expect(screen.getByRole("button", { name: /Beta/ }).query()).not.toBeNull();
+  });
+
+  it("over the work, takes keyboard focus on the card on stage, and closes from its header", async () => {
+    await page.viewport(1440, 900);
+    useBoardLevels.setState({ flyoutOpen: true });
+    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
+    board.cards = [card("a", "alpha", "unread"), card("b", "alpha", "working")];
+    await using screen = await render(
+      <ThreadBoardPage placement="flyout" stageCardKey="env:b" inert={false} />,
+    );
+    expect((document.activeElement as HTMLElement | null)?.dataset.boardCard).toBe("env:b");
+    // About 70% of the window: three lanes fit at 1440px.
+    const laneHeads = screen.container.querySelector<HTMLElement>("[data-board-scroll] .sticky");
+    expect(laneHeads!.style.gridTemplateColumns.match(/minmax/g)).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole("button", { name: "Close the board (Esc)" }));
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+  });
+
+  it("closes the flyout when a card is opened from it", async () => {
+    await page.viewport(1440, 900);
+    useBoardLevels.setState({ flyoutOpen: true });
+    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
+    board.cards = [card("a", "alpha", "unread")];
+    await using screen = await render(
+      <ThreadBoardPage placement="flyout" stageCardKey={null} inert={false} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open Thread a" }));
+    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
   });
 });

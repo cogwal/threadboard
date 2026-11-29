@@ -13214,5 +13214,12 @@
   "82ca5465bed143ff": "Nowy",
   "c09d2b5d661ab7b6": "Odłożone",
   "e05fefb830a8f86b": "Zamknięte",
-  "835facd2256b4bc0": "Więcej"
+  "835facd2256b4bc0": "Więcej",
+  "a3d7f947d2159832": "Pokaż tablicę obok wątku (Esc)",
+  "9e79827d46a756eb": "Daj wątkowi całe okno",
+  "a77c66eae577f185": "Zamknij tablicę (Esc)",
+  "087769e56344195f": "Tablica (B)",
+  "bffc660b2cf091d1": "Zwinięta tablica",
+  "caf6a9ad476cae3e": "{lane}: {count}",
+  "b3ccf78cbd2e4f74": "{title} · {status}"
 }

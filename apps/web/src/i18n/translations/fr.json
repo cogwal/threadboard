@@ -13206,5 +13206,12 @@
   "82ca5465bed143ff": "Nouveau",
   "c09d2b5d661ab7b6": "Reportés",
   "e05fefb830a8f86b": "Clos",
-  "835facd2256b4bc0": "Plus"
+  "835facd2256b4bc0": "Plus",
+  "a3d7f947d2159832": "Afficher le tableau à côté du fil (Échap)",
+  "9e79827d46a756eb": "Donner toute la fenêtre au fil",
+  "a77c66eae577f185": "Fermer le tableau (Échap)",
+  "087769e56344195f": "Tableau (B)",
+  "bffc660b2cf091d1": "Tableau replié",
+  "caf6a9ad476cae3e": "{lane}: {count}",
+  "b3ccf78cbd2e4f74": "{title} · {status}"
 }

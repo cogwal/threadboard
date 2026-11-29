@@ -120,6 +120,12 @@ const CHECKS_FAILING_PRESENTATION = {
   className: "text-error-foreground",
 };
 
+/** The card's status label, untranslated (a `msg`). */
+export function resolveBoardStatusLabel(card: BoardCard): string {
+  const checksFailing = card.lane === "needs" && card.status === "ready";
+  return (checksFailing ? CHECKS_FAILING_PRESENTATION : STATUS_PRESENTATION[card.status]).label;
+}
+
 /** Status icon and label, with the working time while the thread runs. */
 function BoardStatusLabel(props: { card: BoardCard }) {
   const m = useMessages();
