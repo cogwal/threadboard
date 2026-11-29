@@ -1,5 +1,10 @@
 # Contributing
 
+> **This is Threadboard, an unofficial fork of T3 Code.** It is not affiliated with, endorsed by or
+> maintained by T3 Tools, Inc. Report Threadboard bugs and ideas in
+> [cogwal/threadboard issues](https://github.com/cogwal/threadboard/issues), not to the T3 Code
+> project. The rest of this page is T3 Code's policy for its own repository.
+
 T3 Code is a project built by and for the community of agentic devs pushing the absolute limits of
 modern AI tools.
 

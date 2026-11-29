@@ -21,7 +21,8 @@ import {
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { usePrepareTriage } from "./usePrepareTriage";
 
-const CLI_COMMAND = "npx t3 triage";
+// Fork (Threadboard): `npx t3` runs official T3 Code, whose triage files issues upstream.
+const CLI_COMMAND = "t3 triage";
 
 /**
  * In-app `t3 triage`, as on web: the server writes the session files and

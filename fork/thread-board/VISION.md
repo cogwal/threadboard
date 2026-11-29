@@ -350,6 +350,13 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-28** (PO) The repo is renamed **cogwal/threadboard** and issues are enabled; work is
   tracked in an epic issue there. One word, "Threadboard", is the product name everywhere,
   including the logo lockup; "the board" is the feature.
+- **2026-11-28** (PO) Nothing goes to T3. No analytics key or host ships, so no usage data or
+  agent feedback is delivered, and the notices about it are hidden. Agent feedback is off. Triage
+  reads and files on cogwal/threadboard, still only after the user's yes, and suggests the
+  installed `t3`, never `npx t3`. Servers started over SSH run with telemetry off. Security
+  reports and issue templates point at the fork. Reason: this is an unofficial fork, and T3
+  should get neither its users' data nor reports about it. Done with empty defaults and small
+  branches, not deleted code ([UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md#privacy-and-reporting)).
 - **2026-11-28** (PO) Releases ship installers for macOS (arm64 and x64), Windows (x64) and
   Linux (x64 AppImage and deb), still unsigned and without auto-update (open question 1).
 

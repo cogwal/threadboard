@@ -1,4 +1,10 @@
 <!--
+Threadboard is an unofficial fork of T3 Code: this PR goes to cogwal/threadboard. Don't write
+upstream issue or PR URLs or numbers, because GitHub shows a backlink upstream. The contribution
+rules below and in CONTRIBUTING.md are T3 Code's.
+-->
+
+<!--
 Read CONTRIBUTING.md before opening a PR. Review capacity is limited, and meeting
 the requirements does not guarantee review or merging. Solve one underlying problem.
 The same requirements apply to drafts. Draft status does not defer triage or closure.

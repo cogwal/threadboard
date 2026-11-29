@@ -1,5 +1,7 @@
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 
+import { FORK_REPOSITORY_URL, forkTriagePlaybook } from "./forkTriage.ts";
+
 /** Keep TRIAGE_PLAYBOOK byte-identical to .github/triage/PLAYBOOK.md after unescaping backticks and backslashes. */
 
 export const TRIAGE_PLAYBOOK = `# T3 Code triage playbook
@@ -201,7 +203,7 @@ ${
 
 ---
 
-${TRIAGE_PLAYBOOK}`;
+${forkTriagePlaybook(TRIAGE_PLAYBOOK)}`;
 
 /** A clone the server made before the session started, or why it could not. */
 export type TriageSourceClone =
@@ -304,7 +306,7 @@ ${entry.before}
 - OS: ${input.os}
 - Node: ${input.nodeVersion}
 ${entry.after === undefined ? "" : `${entry.after}\n`}- Server process: ${input.server}
-- Repo: https://github.com/pingdotgg/t3code
+- Repo: ${FORK_REPOSITORY_URL}
 ${input.entry.kind === "app" ? IN_APP_SECTION : ""}${input.sourceClone === undefined ? "" : sourceSection(input.sourceClone)}
 ## Paths
 

@@ -1,5 +1,9 @@
 # Product usage data and diagnostics
 
+> **Threadboard**, the unofficial fork in this repository, sends no product usage data: it ships no
+> ingest key or host. Agent feedback is off, and its setting is hidden. Exporting diagnostics to
+> your own OpenTelemetry receiver still works. The rest of this page describes T3 Code.
+
 T3 Code sends lightweight product usage events and relay connection traces to keep the app reliable and fast. Prompts, responses, file contents, and credentials are never included (unless you explicitly approve an [agent feedback](#agent-feedback) card with conversation text attached).
 
 ## Product usage events
