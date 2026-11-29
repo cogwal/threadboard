@@ -92,19 +92,26 @@ board, a thread and its tools share the window, 2026-11-28);
      Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
      fit (200px minimum) fold into slim count columns with the lane's icon; clicking one swaps
      it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage;
-     a lane you swap in takes the last open place, so clicking a slim column always shows it. Empty cells shrink, and a swimlane with nothing in the open
+     a lane you swap in takes the last open place, so clicking a slim column always shows it.
+     Empty lanes fold before lanes with cards, and a slim cell holding the card on stage shows
+     its selected bar. Empty cells shrink, and a swimlane with nothing in the open
      lanes collapses to its header. The card on stage shows a selected ring, distinct from
-     keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ in the thread header gives the
-     thread the window (the board folds to the strip, as in level 3).
+     keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ beside the stage's close
+     button gives the thread the window (the board folds to the strip, as in level 3).
   3. **Stage + tools.** Opening the thread's right panel (Diff, Files, Browser, Terminal, a
      pull request, a subagent…) folds the board to the **strip**; chat and tools share the
      space.
   4. **Tool focus.** Upstream's maximize gives the tool the whole stage; the strip stays.
-- **Strip:** a slim column (about 52px): the board icon with the Needs-you count, the lane
-  counts, then the project marks (with a status dot) of the Needs-you and Unread threads,
-  which put that thread on the stage directly; New thread at the bottom. The board icon or
-  **B** slides the full board over the work; picking a card there switches the stage, Esc or
-  a click outside closes it.
+- **Strip:** a slim column (about 52px): the board icon with the Needs-you count, the Working
+  and Unread counts, then the project marks of the Needs-you and Unread threads (a divider
+  between the groups), which put that thread on the stage directly; New thread at the bottom.
+  A mark's dot shows the thread's status (red failed, amber approval, violet question, green
+  unread, blue working). The open thread always has a mark, highlighted, whatever its lane;
+  marks that do not fit become a "+N" that opens the board. Switching threads from the strip
+  or the flyout keeps the board folded: a thread without its tools open gets thread focus.
+  The board icon or **B** slides the full board over the work; picking a card there switches
+  the stage, Esc or a click outside closes it. No strip while the panel is upstream's sheet
+  (up to 980px wide).
 - **Tools** are upstream's right panel, unchanged and per thread: switching threads brings that
   thread's tabs along. Only the container around it changes.
 - **Narrow windows** (under 900px): one column at a time. The stage goes full width with a
@@ -135,7 +142,8 @@ board, a thread and its tools share the window, 2026-11-28);
   top with a "Woke" chip (cleared once you open it). It wakes early if it starts waiting
   on you. Snooze sits on the card's hover controls; Undo right after snoozing, and "Wake now" in the
   thread view. Snoozed threads stay reachable in the rail's _Snoozed_ section.
-- **Card:** status (icon, label, working time; grey once read in _Done_) and time since last activity; the title; a grey
+- **Card:** status (icon, label, working time; "Finished" for a finished turn outside _Done_, grey
+  "Done" in it) and time since last activity; the title; a grey
   line from thread state, only when it adds something (the running command or tool call, or the
   last assistant message of a finished turn); for Needs-you cards, the request itself with
   **quick actions** (Approve/Deny, answer options, Retry, switch model, Fix checks/Open PR); PR,
@@ -399,6 +407,35 @@ Add new entries at the bottom: date, decision, reason.
   publishes no CLI, and those flows would silently swap a Threadboard server for T3's. A
   release source the user configures still works, as does anything already on the machine
   ([how](../UPSTREAM-SYNC.md#cli-releases-and-downloads)).
+- **2026-11-29** (S2) ⤢ (thread focus) sits in the fork's stage controls beside the close button,
+  not in `ChatHeader.tsx`, and only on threads and drafts with the right panel closed. It lasts
+  across thread switches from the strip and ends on the board or a page. Reason: no upstream
+  touch, and at levels 3 and 4 the board is folded already.
+- **2026-11-29** (S2) Esc closes the right panel and restores a maximized tool first; upstream has
+  no Esc for either, so nothing is handled twice. It closes through upstream's own panel toggle,
+  so a browser or device view floats into the mini player as the user set it (PO). The terminal
+  and the browser page keep their Esc; the rest of the panel does not.
+- **2026-11-29** (S2) B works only on threads and drafts while the board is folded (strip, or a
+  narrow window, where the flyout takes the whole width); at level 2 the board is already in
+  view. It is read by its key on any layout, Shift+B is left alone, and it gives way to fields,
+  any keybinding on the key and the right panel's launcher letters. The flyout is the same board
+  instance (no second subscription), a modal over an inert stage, 70% of the window up to 720px.
+- **2026-11-29** (S2) While the thread's right panel is open (or maximized), the board folds to the
+  strip instead of hiding (S1's stopgap). The strip renders from the board, so both show the same
+  lanes. Its lane counts open the flyout too; its marks clip on a short window, New thread stays
+  at the bottom.
+- **2026-11-29** (PO) No strip whenever upstream shows the right panel as a sheet (900–980px):
+  the sheet's backdrop covers it and a click only closes the sheet. The flyout then takes the
+  whole width, as on a narrow window.
+- **2026-11-29** (PO) The open thread always has a strip mark, in any lane; marks that do not
+  fit (seven at most, or fewer on a short window) leave their place to a "+N" that opens the
+  board. Reason: the cap hid the thread on stage.
+- **2026-11-29** (PO) Switching threads from the strip or the flyout keeps the board folded: a
+  thread without its tools open goes into thread focus instead of level 2.
+- **2026-11-29** (PO) Strip marks show status by colour, a divider separates Needs you from
+  Unread, the open mark has a background, and the Needs-you count lives only in the board
+  icon's badge. B stays the board key; the "(B)" hint shows only while B reaches the board.
+  A draft's Resume chip names its project.
 
 ## Prior art (upstream, all closed)
 

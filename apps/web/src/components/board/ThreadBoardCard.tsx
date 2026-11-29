@@ -27,7 +27,7 @@ import {
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useNowSecond } from "../../hooks/useNowSecond";
@@ -43,7 +43,7 @@ import { resolveWorkingStartedAt, type SidebarThreadStatus } from "../Sidebar.lo
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
-import type { BoardCard } from "./threadBoard.logic";
+import type { BoardCard, BoardLane } from "./threadBoard.logic";
 import { ThreadBoardCardActions } from "./ThreadBoardCardActions";
 import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 
@@ -120,12 +120,29 @@ const CHECKS_FAILING_PRESENTATION = {
   className: "text-error-foreground",
 };
 
+// Only the Done lane says "Done"; a finished turn elsewhere (Unread, or a card held in its lane
+// while on stage) has not been seen there yet.
+const FINISHED_PRESENTATION = {
+  ...STATUS_PRESENTATION.ready,
+  label: msg("Finished", { $context: "thread status: the turn finished, outside the Done lane" }),
+};
+
+function resolveStatusPresentation(card: BoardCard, lane: BoardLane) {
+  if (card.lane === "needs" && card.status === "ready") return CHECKS_FAILING_PRESENTATION;
+  if (card.status === "ready" && lane !== "done") return FINISHED_PRESENTATION;
+  return STATUS_PRESENTATION[card.status];
+}
+
+/** The card's status label in the lane it is shown in, untranslated (a `msg`). */
+export function resolveBoardStatusLabel(card: BoardCard, lane: BoardLane): string {
+  return resolveStatusPresentation(card, lane).label;
+}
+
 /** Status icon and label, with the working time while the thread runs. */
-function BoardStatusLabel(props: { card: BoardCard }) {
+function BoardStatusLabel(props: { card: BoardCard; lane: BoardLane }) {
   const m = useMessages();
   const { card } = props;
-  const checksFailing = card.lane === "needs" && card.status === "ready";
-  const status = checksFailing ? CHECKS_FAILING_PRESENTATION : STATUS_PRESENTATION[card.status];
+  const status = resolveStatusPresentation(card, props.lane);
   const StatusIcon = status.icon;
   // No running clock while the connection is down: the agent may have stopped long ago.
   const workingStartedAt =
@@ -137,13 +154,14 @@ function BoardStatusLabel(props: { card: BoardCard }) {
       className={cn(
         "flex min-w-0 items-center gap-1.5 text-xs font-medium",
         // Read turns go grey; the green check is for what you have not seen yet.
-        card.lane === "done" ? "text-muted-foreground" : status.className,
+        props.lane === "done" ? "text-muted-foreground" : status.className,
       )}
     >
       <StatusIcon aria-hidden className="size-3.5 shrink-0" />
-      <span className="truncate">{m(status.label)}</span>
+      {/* The hover controls spread over the label; it steps aside rather than show half a word. */}
+      <span className="truncate group-hover/board-card:invisible">{m(status.label)}</span>
       {workingStartedAt === null ? null : (
-        <span className="font-normal text-muted-foreground tabular-nums">
+        <span className="font-normal text-muted-foreground tabular-nums group-hover/board-card:invisible">
           <WorkingDuration environmentId={card.thread.environmentId} startedAt={workingStartedAt} />
         </span>
       )}
@@ -200,10 +218,14 @@ export function ThreadBoardCard(props: {
         aria-current={props.onStage ? "page" : undefined}
         tabIndex={props.tabStop ? 0 : -1}
         data-board-card={props.cardKey}
-        className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        // Where focus lands when the focused control goes away (a lane swapped, a question
+        // answered), instead of the board's first button.
+        data-workspace-focus-default={props.tabStop ? "" : undefined}
+        // Scrolled into view clear of the sticky lane header and the board's bottom edge.
+        className="absolute inset-0 scroll-mt-14 scroll-mb-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
-        <BoardStatusLabel card={card} />
+        <BoardStatusLabel card={card} lane={props.lane} />
         <span className="ml-auto">
           <ThreadBoardCardActions card={card} tabbable={props.tabStop} surfaceClassName="bg-card">
             <span className="text-xs text-muted-foreground tabular-nums">
@@ -337,6 +359,13 @@ function BoardCardPendingRequest(props: {
   };
 
   const approval = card.status === "approval" ? (requests?.approvals[0] ?? null) : null;
+  const approvalActionsRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- upstream's approval buttons take no tabIndex; they leave the tab order with their card (one tab stop per board)
+  useLayoutEffect(() => {
+    for (const button of approvalActionsRef.current?.querySelectorAll("button") ?? []) {
+      button.tabIndex = props.tabbable ? 0 : -1;
+    }
+  });
   if (approval !== null) {
     const onRespond = async (requestId: RuntimeRequestId, decision: ProviderApprovalDecision) => {
       if (!canRespond || responding) return;
@@ -354,7 +383,12 @@ function BoardCardPendingRequest(props: {
         <p className="line-clamp-2 font-mono text-2xs leading-relaxed">
           {approval.detail || approval.requestKind}
         </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        {/* One row: the labels truncate before the ⋯ wraps onto a row of its own. */}
+        {/* Buttons shrink (their own class says shrink-0) and their labels truncate. */}
+        <div
+          ref={approvalActionsRef}
+          className="mt-2 flex min-w-0 gap-1.5 *:min-w-0 *:shrink [&>button>span]:min-w-0"
+        >
           <ComposerPendingApprovalActions
             requestId={approval.requestId}
             isResponding={responding}
@@ -397,14 +431,14 @@ function BoardCardPendingRequest(props: {
     <RequestBox tone="input" error={error}>
       <p className="line-clamp-3">{question.question}</p>
       {quickAnswer ? (
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-col gap-1.5">
           {question.options.map((option) => (
             <Button
               key={option.value ?? option.label}
               // Wraps instead of overflowing a narrow lane.
               size="sm-multiline"
               variant="outline"
-              className="max-w-full"
+              className="w-full justify-start text-left"
               tabIndex={props.tabbable ? 0 : -1}
               disabled={!canRespond || responding}
               title={option.description}

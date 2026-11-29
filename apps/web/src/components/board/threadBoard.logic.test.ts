@@ -10,6 +10,7 @@ import {
   resolveBoardLane,
   resolveBoardWidth,
   resolveFullBoardLanes,
+  resolveStripMarks,
   type BoardLane,
   type BoardSwimlaneCard,
 } from "./threadBoard.logic";
@@ -130,24 +131,42 @@ describe("lane folding", () => {
     besideStage: boolean,
     options: {
       needsHasCards?: boolean;
+      lanesWithCards?: ReadonlyArray<BoardLane>;
       stageLane?: BoardLane | null;
       pickedLane?: BoardLane | null;
     } = {},
   ) =>
     [
       ...resolveFullBoardLanes({
-        fit: countBoardLanesThatFit(resolveBoardWidth(viewportWidth, besideStage)),
-        needsHasCards: options.needsHasCards ?? false,
+        fit: countBoardLanesThatFit(
+          resolveBoardWidth(viewportWidth, besideStage ? "beside" : "full"),
+        ),
+        // Lanes hold cards unless a test says which do; Needs you only when asked.
+        lanesWithCards: new Set<BoardLane>(
+          options.lanesWithCards ?? [
+            "working",
+            "unread",
+            "done",
+            ...(options.needsHasCards ? (["needs"] as const) : []),
+          ],
+        ),
         stageLane: options.stageLane ?? null,
         pickedLane: options.pickedLane ?? null,
       }),
     ].toSorted();
 
   it("gives the board about 40% of the window beside the stage, within its bounds", () => {
-    expect(resolveBoardWidth(1500, true)).toBe(600);
-    expect(resolveBoardWidth(900, true)).toBe(BOARD_STAGE_WIDTH.min);
-    expect(resolveBoardWidth(2560, true)).toBe(BOARD_STAGE_WIDTH.max);
-    expect(resolveBoardWidth(1280, false)).toBe(1280);
+    expect(resolveBoardWidth(1500, "beside")).toBe(600);
+    expect(resolveBoardWidth(900, "beside")).toBe(BOARD_STAGE_WIDTH.min);
+    expect(resolveBoardWidth(2560, "beside")).toBe(BOARD_STAGE_WIDTH.max);
+    expect(resolveBoardWidth(1280, "full")).toBe(1280);
+  });
+
+  it("slides the board over the work at 70% of the window, the whole window when narrow", () => {
+    expect(resolveBoardWidth(1000, "flyout")).toBe(700);
+    expect(resolveBoardWidth(2560, "flyout")).toBe(720);
+    expect(resolveBoardWidth(800, "flyout")).toBe(800);
+    expect(countBoardLanesThatFit(resolveBoardWidth(1440, "flyout"))).toBe(3);
   });
 
   it("shows every lane when the board fills a desktop window", () => {
@@ -164,7 +183,7 @@ describe("lane folding", () => {
   it("folds lanes as the board narrows, keeping at least one", () => {
     expect(countBoardLanesThatFit(800)).toBe(3);
     expect(countBoardLanesThatFit(BOARD_STAGE_WIDTH.max)).toBe(2);
-    expect(countBoardLanesThatFit(resolveBoardWidth(1440, true))).toBe(2);
+    expect(countBoardLanesThatFit(resolveBoardWidth(1440, "beside"))).toBe(2);
     expect(countBoardLanesThatFit(BOARD_STAGE_WIDTH.min)).toBe(1);
     expect(countBoardLanesThatFit(200)).toBe(1);
   });
@@ -184,6 +203,19 @@ describe("lane folding", () => {
     expect(fullLanesAt(1440, true, { stageLane: "unread" })).toEqual(["unread", "working"]);
   });
 
+  it("folds empty lanes before lanes with cards", () => {
+    // Three fit at 800px: an empty Unread folds before Done does.
+    expect(fullLanesAt(800, false, { lanesWithCards: ["needs", "working", "done"] })).toEqual([
+      "done",
+      "needs",
+      "working",
+    ]);
+    expect(fullLanesAt(1440, true, { lanesWithCards: ["done"] })).toEqual(["done", "unread"]);
+    expect(fullLanesAt(900, true, { lanesWithCards: ["working"], stageLane: "unread" })).toEqual([
+      "unread",
+    ]);
+  });
+
   it("swaps a picked lane in for the last open one, so exactly the lanes that fit show", () => {
     expect(fullLanesAt(900, true, { stageLane: "working", pickedLane: "unread" })).toEqual([
       "unread",
@@ -192,5 +224,52 @@ describe("lane folding", () => {
       fullLanesAt(1440, true, { needsHasCards: true, stageLane: "working", pickedLane: "done" }),
     ).toEqual(["done", "needs"]);
     expect(fullLanesAt(1440, true, { pickedLane: "unread" })).toEqual(["unread", "working"]);
+  });
+});
+
+describe("resolveStripMarks", () => {
+  const card = (id: string, lane: BoardLane, minute: number) => ({
+    id,
+    lane,
+    activityAt: `2026-11-29T10:${String(minute).padStart(2, "0")}:00.000Z`,
+  });
+  const ids = (marks: ReadonlyArray<{ id: string }>) => marks.map((mark) => mark.id);
+
+  it("keeps Needs you oldest first, then Unread newest first, and skips the other lanes", () => {
+    const { marks, hidden } = resolveStripMarks(
+      [
+        card("unread-old", "unread", 1),
+        card("needs-new", "needs", 9),
+        card("working", "working", 5),
+        card("unread-new", "unread", 8),
+        card("needs-old", "needs", 2),
+        card("done", "done", 7),
+      ],
+      { limit: 7, stage: null },
+    );
+    expect(ids(marks)).toEqual(["needs-old", "needs-new", "unread-new", "unread-old"]);
+    expect(hidden).toBe(0);
+  });
+
+  it("gives the thread on stage a mark in any lane", () => {
+    const done = card("done", "done", 7);
+    const { marks } = resolveStripMarks([card("needs", "needs", 1), done], {
+      limit: 7,
+      stage: done,
+    });
+    expect(ids(marks)).toEqual(["needs", "done"]);
+  });
+
+  it("keeps the last place for +N when they do not fit, and the thread on stage in", () => {
+    const cards = Array.from({ length: 9 }, (_, index) => card(`needs-${index}`, "needs", index));
+    const stage = cards[8]!;
+    const { marks, hidden } = resolveStripMarks(cards, { limit: 7, stage });
+    expect(ids(marks)).toEqual(["needs-0", "needs-1", "needs-2", "needs-3", "needs-4", "needs-8"]);
+    expect(hidden).toBe(3);
+  });
+
+  it("shows only +N when a short window has room for one", () => {
+    const cards = [card("a", "needs", 1), card("b", "needs", 2)];
+    expect(resolveStripMarks(cards, { limit: 1, stage: null })).toEqual({ marks: [], hidden: 2 });
   });
 });
