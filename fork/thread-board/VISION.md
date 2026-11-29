@@ -389,9 +389,8 @@ Add new entries at the bottom: date, decision, reason.
   the lane it exists for.
 - **2026-11-29** (PO) "Read state while open" moved into S1, generalised: the card on stage keeps
   its lane until you leave it. Reason: pinning the open card's lane made whole columns swap.
-- **2026-11-29** (S2) While the thread's right panel is open (or maximized), the board folds to the
-  strip instead of hiding (S1's stopgap). The strip's lane counts open the flyout too; its marks
-  clip on a short window, New thread stays at the bottom.
+- **2026-11-29** (PO) Until S2 adds the strip, the board hides while the thread's right panel is
+  open, so the chat is never squeezed below upstream's minimum width.
 - **2026-11-29** (PO) The app keeps the name **Threadboard (Beta)**. Reason: renaming the product
   moves the Electron profile of existing installs, and it is a beta.
 - **2026-11-29** (PO) Threadboard turns the board on by default; the Labs toggle turns it off. The
@@ -406,12 +405,18 @@ Add new entries at the bottom: date, decision, reason.
   across thread switches from the strip and ends on the board or a page. Reason: no upstream
   touch, and at levels 3 and 4 the board is folded already.
 - **2026-11-29** (S2) Esc closes the right panel and restores a maximized tool first; upstream has
-  no Esc for either, so nothing is handled twice. The terminal and the browser keep their Esc.
+  no Esc for either, so nothing is handled twice. It closes through upstream's own panel toggle,
+  so a browser or device view floats into the mini player as the user set it (PO). The terminal
+  and the browser page keep their Esc; the rest of the panel does not.
 - **2026-11-29** (S2) B works only on threads and drafts while the board is folded (strip, or a
   narrow window, where the flyout takes the whole width); at level 2 the board is already in
-  view. It gives way to fields, a user keybinding on a bare B and the right panel's launcher
-  letters. The flyout is the same board instance (no second subscription), 70% of the window up
-  to 720px.
+  view. It is read by its key on any layout, Shift+B is left alone, and it gives way to fields,
+  any keybinding on the key and the right panel's launcher letters. The flyout is the same board
+  instance (no second subscription), a modal over an inert stage, 70% of the window up to 720px.
+- **2026-11-29** (S2) While the thread's right panel is open (or maximized), the board folds to the
+  strip instead of hiding (S1's stopgap). The strip renders from the board, so both show the same
+  lanes. Its lane counts open the flyout too; its marks clip on a short window, New thread stays
+  at the bottom.
 
 ## Prior art (upstream, all closed)
 

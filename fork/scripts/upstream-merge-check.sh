@@ -99,6 +99,13 @@ apps/web/src/hooks/useThreadActions.ts
 apps/web/src/hooks/useShownThreadRouteTarget.ts
 apps/web/src/rightPanelStore.ts
 apps/web/src/shortcuts/dispatcher.ts
+apps/web/src/lib/previewFocus.ts
+apps/web/src/components/chat/composerFocusRedirect.ts
+apps/web/src/components/RightPanelTabs.tsx
+apps/web/src/components/chat/useRightPanelActions.ts
+apps/web/src/components/chat/PanelLayoutControls.tsx
+apps/web/src/rightPanelLayout.ts
+apps/web/src/index.css
 apps/web/src/workspaceTitlebar.ts
 packages/client-runtime/src/state/threadSettled.ts
 packages/client-runtime/src/state/models.ts
