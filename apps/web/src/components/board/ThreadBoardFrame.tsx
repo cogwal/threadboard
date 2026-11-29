@@ -12,12 +12,16 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useShownThreadRouteTarget } from "../../hooks/useShownThreadRouteTarget";
 import { isEditableFocused } from "../../lib/editableFocus";
-import { isPreviewFocused } from "../../lib/previewFocus";
+import { isBrowserSurfaceFocused, isPreviewFocused } from "../../lib/previewFocus";
+import { surfaceShortcutKey } from "../../lib/surfaceShortcutKey";
 import { isTerminalFocused } from "../../lib/terminalFocus";
 import { cn } from "../../lib/utils";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
-import { hasCommandForKeyDown, registerCommands } from "../../shortcuts/dispatcher";
+import { resolveShortcutCommand } from "../../keybindings";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { registerCommands } from "../../shortcuts/dispatcher";
+import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useProjects } from "../../state/entities";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -237,7 +241,6 @@ function StageControls(props: {
               size="icon-sm"
               variant="ghost"
               aria-label={focusLabel}
-              aria-pressed={props.focusControl === "unfocus"}
               onClick={() => setThreadFocus(props.focusControl === "focus")}
             />
           }
@@ -280,12 +283,18 @@ function readStageTarget(router: AnyRouter): ThreadRouteTarget | null {
   return resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
 }
 
-/** Popups, the palette, the terminal and the browser keep their keys. */
+/**
+ * Popups, the palette, the terminal and the browser page keep their keys. The rest of the right
+ * panel (diff, files, tabs) does not: maximizing moves focus there.
+ */
 function keyBelongsElsewhere(event: KeyboardEvent): boolean {
-  if (isTerminalFocused() || isPreviewFocused()) return true;
+  if (isTerminalFocused() || isBrowserSurfaceFocused()) return true;
   if (isCommandPaletteOpen() || isModelPickerOpen()) return true;
   return event.target instanceof Element && event.target.closest(POPUP_SELECTOR) !== null;
 }
+
+// Safari can send a composition-cancelling key with isComposing false but keyCode 229.
+const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
 
 /**
  * Esc on a thread or draft steps one level back (stepBack) once nothing else wants it: popups,
@@ -297,7 +306,7 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
     {},
     {
       observe: (event, consumed) => {
-        if (event.repeat || event.isComposing || event.key !== "Escape") return;
+        if (event.repeat || composing(event) || event.key !== "Escape") return;
         if (consumed && !preventedOnlyByProseMirror(event)) return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const target = readStageTarget(router);
@@ -334,20 +343,33 @@ function stepBack(router: AnyRouter, target: ThreadRouteTarget) {
   const panel = selectThreadRightPanelState(panels.byThreadKey, panelRef);
   if (panelRef !== null && panel.isOpen) {
     if (panel.maximized) panels.setMaximized(panelRef, false);
-    else panels.close(panelRef);
+    else closeRightPanel(panelRef);
     return;
   }
   if (useBoardLevels.getState().threadFocus) {
     setThreadFocus(false);
-    return;
+    // A narrow window shows no thread focus, so this step would change nothing you can see.
+    if (window.innerWidth >= NARROW_WINDOW) return;
   }
   void router.navigate({ to: "/" });
 }
 
 /**
- * B toggles the board over the work while it is folded (or off a narrow window). Captured, so
- * the chat's type-to-focus does not take the letter; left to fields, keybindings and the right
- * panel's launcher.
+ * Closes the panel through upstream's own toggle, which also floats a browser or device view into
+ * the mini player when the user wants that; the store's close is the fallback.
+ */
+function closeRightPanel(panelRef: ScopedThreadRef) {
+  const toggle = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-board-stage] [data-right-panel-toggle]"),
+  ).find((element) => !element.disabled && element.closest("[data-side-chat-pane]") === null);
+  if (toggle) toggle.click();
+  else useRightPanelStore.getState().close(panelRef);
+}
+
+/**
+ * B (by its key, on any layout) toggles the board over the work while it is folded or off a
+ * narrow window. Captured, so the chat's type-to-focus does not take the letter; left to fields,
+ * any keybinding on the key and the right panel's launcher.
  */
 function registerBoardFlyoutKey(router: AnyRouter): () => void {
   return registerCommands(
@@ -355,10 +377,10 @@ function registerBoardFlyoutKey(router: AnyRouter): () => void {
     {
       capture: true,
       onKeyDown: (event) => {
-        if (event.repeat || event.isComposing || event.key.toLowerCase() !== "b") return false;
-        if (event.altKey || event.ctrlKey || event.metaKey) return false;
+        if (event.repeat || composing(event) || surfaceShortcutKey(event) !== "b") return false;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
         if (isEditableFocused(event.target) || keyBelongsElsewhere(event)) return false;
-        if (hasCommandForKeyDown(event) || surfaceLauncherClaims("b")) return false;
+        if (keybindingClaims(event) || surfaceLauncherClaims("b")) return false;
         const target = readStageTarget(router);
         if (target === null || !boardFolded(target)) return false;
         event.preventDefault();
@@ -375,6 +397,17 @@ function boardFolded(target: ThreadRouteTarget): boolean {
   if (useBoardLevels.getState().threadFocus) return true;
   const panelRef = readStagePanelThreadRef(target);
   return selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, panelRef).isOpen;
+}
+
+// Any binding, not only the dispatcher's scopes: the chat resolves its own commands.
+function keybindingClaims(event: KeyboardEvent): boolean {
+  const context = {
+    terminalFocus: isTerminalFocused(),
+    previewFocus: isPreviewFocused(),
+    modelPickerOpen: isModelPickerOpen(),
+  };
+  const keybindings = appAtomRegistry.get(primaryServerKeybindingsAtom);
+  return resolveShortcutCommand(event, keybindings, { context }) !== null;
 }
 
 // The right panel's empty state lists its own letter shortcuts.

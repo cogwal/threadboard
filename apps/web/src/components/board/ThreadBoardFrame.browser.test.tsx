@@ -16,7 +16,14 @@ import StarterKit from "@tiptap/starter-kit";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+import type { Atom } from "effect/reactivity";
+
 import { render } from "../../../test/render";
+import { registerModelPickerContent } from "../../modelPickerVisibility";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { primaryServerKeybindingsAtom } from "../../state/server";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { setBoardFlyoutOpen, setThreadFocus, useBoardLevels } from "./boardLevels";
@@ -71,6 +78,16 @@ vi.mock(import("./useBoardStageTracking"), async (original) => {
       frameRender();
       useBoardStageTracking(target);
     },
+  };
+});
+// The keybindings the frame and the dispatcher read, settable per test.
+vi.mock(import("../../state/server"), async (original) => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    ...(await original()),
+    primaryServerKeybindingsAtom: Atom.make<ResolvedKeybindingsConfig>([]).pipe(
+      Atom.keepAlive,
+    ) as never,
   };
 });
 vi.mock(import("../../state/entities"), async (original) => ({
@@ -682,5 +699,148 @@ describe("The board flyout", () => {
     await userEvent.keyboard("b");
     await vi.waitFor(() => expect(board().dataset.placement).toBe("flyout"));
     expect(strip()).toBeNull();
+  });
+});
+
+function press(init: KeyboardEventInit) {
+  (document.activeElement ?? document.body).dispatchEvent(
+    new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
+  );
+}
+
+/** Puts `html` in the page and focuses its first button, until disposed. */
+function inject(html: string): Disposable {
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  document.body.append(host);
+  host.querySelector("button")?.focus();
+  return { [Symbol.dispose]: () => host.remove() };
+}
+
+function useKeybindings(rules: Parameters<typeof compileResolvedKeybindingsConfig>[0]): Disposable {
+  // Writable here: the mock above replaces the derived atom with a plain one.
+  const atom = primaryServerKeybindingsAtom as unknown as Atom.Writable<ResolvedKeybindingsConfig>;
+  appAtomRegistry.set(atom, compileResolvedKeybindingsConfig(rules));
+  return { [Symbol.dispose]: () => appAtomRegistry.set(atom, []) };
+}
+
+const flyoutOpen = () => useBoardLevels.getState().flyoutOpen;
+
+describe("Esc and B guards", () => {
+  // B works while the board is folded; thread focus folds it without a right panel.
+  async function renderFolded() {
+    await page.viewport(1280, 800);
+    const screen = await renderFrame(THREAD_PATH);
+    setThreadFocus(true);
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("thread-focus"));
+    blurFocus();
+    return screen;
+  }
+
+  it("reads B by its key on any layout, and leaves Shift+B, repeats and IME keys alone", async () => {
+    using _levels = resetLevels();
+    await using _screen = await renderFolded();
+    for (const init of [
+      { key: "B", code: "KeyB", shiftKey: true },
+      { key: "b", code: "KeyB", repeat: true },
+      { key: "b", code: "KeyB", isComposing: true },
+      { key: "b", code: "KeyB", keyCode: 229 },
+    ]) {
+      press(init);
+      expect(flyoutOpen(), JSON.stringify(init)).toBe(false);
+    }
+    press({ key: "и", code: "KeyB" });
+    expect(flyoutOpen()).toBe(true);
+  });
+
+  it("leaves B to a keybinding on it, even one the chat resolves", async () => {
+    using _levels = resetLevels();
+    using _bindings = useKeybindings([{ key: "b", command: "chat.new" }]);
+    await using _screen = await renderFolded();
+    press({ key: "b", code: "KeyB" });
+    expect(flyoutOpen()).toBe(false);
+  });
+
+  it("leaves B to the right panel's launcher letters", async () => {
+    using _levels = resetLevels();
+    await using _screen = await renderFolded();
+    using _launcher = inject('<div data-surface-launcher-keys="BDT"></div>');
+    press({ key: "b", code: "KeyB" });
+    expect(flyoutOpen()).toBe(false);
+  });
+
+  it("leaves Esc and B to the terminal, the browser page, the palette and the model picker", async () => {
+    using _levels = resetLevels();
+    await using screen = await renderFolded();
+    const owners = [
+      '<div data-terminal-owner="drawer"><button>Terminal</button></div>',
+      '<div data-preview-panel-mode="inline"><div data-preview-view></div><button>Page</button></div>',
+      "<div data-command-palette><button>Palette</button></div>",
+    ];
+    // Both keys act synchronously, so the levels show at once whether they were taken.
+    const pressBoth = (owner: string) => {
+      press({ key: "b", code: "KeyB" });
+      expect(flyoutOpen(), owner).toBe(false);
+      press({ key: "Escape" });
+      expect(useBoardLevels.getState().threadFocus, owner).toBe(true);
+      expect(screen.pathname(), owner).toBe(THREAD_PATH);
+    };
+    for (const html of owners) {
+      using _owner = inject(html);
+      pressBoth(html);
+    }
+    const unregister = registerModelPickerContent();
+    using _picker = { [Symbol.dispose]: unregister };
+    pressBoth("model picker");
+  });
+
+  it("ignores a repeated or composing Esc", async () => {
+    await using screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    for (const init of [
+      { key: "Escape", repeat: true },
+      { key: "Escape", isComposing: true },
+      { key: "Escape", keyCode: 229 },
+    ]) {
+      press(init);
+      expect(screen.pathname(), JSON.stringify(init)).toBe(THREAD_PATH);
+    }
+  });
+
+  it("steps back with focus inside the right panel, which maximizing moves it into", async () => {
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1", { maximized: true });
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame(THREAD_PATH);
+    using _diff = inject('<div data-preview-panel-mode="inline"><button>Diff file</button></div>');
+    press({ key: "b", code: "KeyB" });
+    expect(flyoutOpen()).toBe(true);
+    press({ key: "Escape" });
+    expect(flyoutOpen()).toBe(false);
+    (document.querySelector("[data-preview-panel-mode] button") as HTMLElement).focus();
+    press({ key: "Escape" });
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("tools"));
+  });
+
+  it("closes the panel through upstream's toggle", async () => {
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    rightPanelToggles.mockClear();
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(stageLevel(screen)).toBe("stage"));
+    expect(rightPanelToggles).toHaveBeenCalledOnce();
+  });
+
+  it("skips thread focus a narrow window does not show", async () => {
+    using _levels = resetLevels();
+    setThreadFocus(true);
+    await page.viewport(800, 800);
+    await using screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
   });
 });
