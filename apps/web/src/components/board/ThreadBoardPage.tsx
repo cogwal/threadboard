@@ -2,28 +2,32 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, SearchIcon, SquarePenIcon } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
 
 import { isElectron } from "~/env";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
+import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { cn } from "../../lib/utils";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
-import { SidebarInset } from "../ui/sidebar";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadBoardCard } from "./ThreadBoardCard";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
-import { ThreadBoardUtilities } from "./ThreadBoardUtilities";
+import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
-import { ThreadBoardShelves } from "./ThreadBoardShelves";
+import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
 import { useBoardProjectLabels } from "./useBoardProjectLabels";
 import { useBoardNewThread } from "./useBoardNewThread";
 import {
   BOARD_LANES,
   buildBoardSwimlanes,
+  countBoardLanesThatFit,
   resolveBoardArrowTarget,
+  resolveBoardWidth,
+  resolveFullBoardLanes,
   type BoardArrowKey,
   type BoardCard,
   type BoardLane,
@@ -53,11 +57,20 @@ const LANE_PRESENTATION: Record<BoardLane, { label: string; empty: string; dotCl
     },
   };
 
+/** The whole window, the narrow column beside the stage, or out of sight on a narrow window. */
+export type BoardPlacement = "full" | "beside" | "hidden";
+
 /**
- * The home page: every thread, in project swimlanes crossed with state lanes. Opening a card
- * or starting a thread folds the board into the sidebar rail (ThreadBoardRail).
+ * Every thread, in project swimlanes crossed with state lanes. It is home and the navigation:
+ * it fills the window, or narrows beside the stage (ThreadBoardStage), folding the lanes that do
+ * not fit into slim count columns.
  */
-export function ThreadBoardPage(props: { background?: boolean } = {}) {
+export function ThreadBoardPage(props: {
+  placement: BoardPlacement;
+  /** The card whose thread is on the stage: its lane never folds and it shows a ring. */
+  stageCardKey: string | null;
+  inert: boolean;
+}) {
   const gt = useGT();
   const m = useMessages();
   const navigate = useNavigate();
@@ -67,12 +80,28 @@ export function ThreadBoardPage(props: { background?: boolean } = {}) {
   const projectLabels = useBoardProjectLabels();
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [pickedLane, setPickedLane] = useState<BoardLane | null>(null);
+  // Animates the width only right after the placement changes, not while the window resizes.
+  const [settledPlacement, setSettledPlacement] = useState(props.placement);
+  const compact = props.placement !== "full";
+  // A count, so resizing the window re-renders the board only when a lane folds or unfolds.
+  const lanesThatFit = useSyncExternalStore(subscribeToViewportWidth, () =>
+    countBoardLanesThatFit(resolveBoardWidth(window.innerWidth, compact)),
+  );
 
   const needle = query.trim().toLowerCase();
   const cards = needle
     ? boardCards.filter((card) => card.thread.title.toLowerCase().includes(needle))
     : boardCards;
   const swimlanes = buildBoardSwimlanes(groups, cards);
+  const stageLane =
+    props.stageCardKey === null
+      ? null
+      : (boardCards.find((card) => cardKey(card) === props.stageCardKey)?.lane ?? null);
+  const fullLanes = resolveFullBoardLanes({ fit: lanesThatFit, stageLane, pickedLane });
+  const gridTemplateColumns = BOARD_LANES.map((lane) =>
+    fullLanes.has(lane) ? "minmax(0, 1fr)" : "2.5rem",
+  ).join(" ");
 
   const openThread = (thread: Pick<BoardCard["thread"], "environmentId" | "id">) => {
     void navigate({
@@ -86,7 +115,9 @@ export function ThreadBoardPage(props: { background?: boolean } = {}) {
     if (current === undefined || !ARROW_KEYS.has(event.key)) return;
     const grid = swimlanes
       .filter(({ group }) => !collapsed.has(group.projectKey))
-      .map(({ lanes }) => BOARD_LANES.map((lane) => lanes[lane].map(cardKey)));
+      .map(({ lanes }) =>
+        BOARD_LANES.filter((lane) => fullLanes.has(lane)).map((lane) => lanes[lane].map(cardKey)),
+      );
     const target = resolveBoardArrowTarget(grid, current, event.key as BoardArrowKey);
     if (target === null) return;
     event.preventDefault();
@@ -97,160 +128,274 @@ export function ThreadBoardPage(props: { background?: boolean } = {}) {
     if (!next.delete(projectKey)) next.add(projectKey);
     setCollapsed(next);
   };
+  const showLaneLabel = (lane: BoardLane, count: number) =>
+    gt("Show {lane} ({count})", { lane: m(LANE_PRESENTATION[lane].label), count });
+
+  const search = (
+    <InputGroup className={compact ? "max-w-56 min-w-24 flex-1" : "w-60 min-w-28 shrink"}>
+      <InputGroupAddon>
+        <SearchIcon aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        aria-label={gt("Search threads on the board")}
+        placeholder={compact ? gt("Search") : gt("Search threads")}
+        value={query}
+        onChange={(event) => setQuery(event.currentTarget.value)}
+      />
+    </InputGroup>
+  );
 
   return (
-    <SidebarInset
-      inert={props.background}
-      className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
+    <section
+      {...workspaceAreaProps("board", 0, gt("Board", { $context: "the thread board" }))}
+      inert={props.inert}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget) setSettledPlacement(props.placement);
+      }}
+      className={cn(
+        "flex h-dvh min-h-0 shrink-0 flex-col overflow-hidden bg-background surface-grain outline-none",
+        props.placement === "full" && "w-full",
+        // Keep in step with BOARD_STAGE_WIDTH (threadBoard.logic.ts).
+        props.placement === "beside" && "w-[clamp(420px,40vw,680px)]",
+        props.placement === "hidden" && "hidden",
+        settledPlacement !== props.placement &&
+          "motion-safe:transition-[width] motion-safe:duration-(--panel-animation-duration) motion-safe:ease-out",
+      )}
     >
       <header
         className={cn(
-          "flex h-[var(--workspace-topbar-height)] shrink-0 items-center gap-3 border-b pr-(--workspace-gutter-end) pl-(--workspace-controls-left)",
-          isElectron && "drag-region wco:pr-(--workspace-native-controls-inset)",
+          "flex h-[var(--workspace-topbar-height)] shrink-0 items-center border-b pr-(--workspace-gutter-end) pl-(--workspace-controls-left)",
+          compact ? "gap-2" : "gap-3",
+          isElectron && "drag-region",
+          // Beside the stage, the window's own controls sit over the stage's title bar instead.
+          isElectron && !compact && "wco:pr-(--workspace-native-controls-inset)",
         )}
       >
-        <Button size="sm" onClick={() => startNewThread()}>
-          <SquarePenIcon aria-hidden />
-          <T>New thread</T>
-        </Button>
-        <ResumeStage />
-        <span className="flex-1" />
-        <ThreadBoardUndoNotice />
-        <ThreadBoardShelves
-          snoozed={snoozed}
-          settled={settled}
-          projectLabels={projectLabels}
-          onOpen={openThread}
-        />
-        <InputGroup className="w-60 min-w-28 shrink">
-          <InputGroupAddon>
-            <SearchIcon aria-hidden />
-          </InputGroupAddon>
-          <InputGroupInput
-            type="search"
-            aria-label={gt("Search threads on the board")}
-            placeholder={gt("Search threads")}
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-        </InputGroup>
-        <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
-        <ThreadBoardUtilities />
+        {compact ? (
+          <>
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  size="sm"
+                  onClick={(event: MouseEvent) => startNewThread(event)}
+                  aria-label={gt("New thread")}
+                />
+              }
+              label={gt("New thread (Shift-click to pick a project)")}
+              side="bottom"
+            >
+              <SquarePenIcon aria-hidden />
+              <T context="start a new thread">New</T>
+            </SharedTooltipTrigger>
+            {search}
+            <span className="flex-1" />
+            <ThreadBoardUndoNotice />
+            <ThreadBoardUpdatePill />
+            <ThreadBoardMenu
+              snoozed={snoozed}
+              settled={settled}
+              projectLabels={projectLabels}
+              onOpen={openThread}
+            />
+          </>
+        ) : (
+          <>
+            <Button size="sm" onClick={(event: MouseEvent) => startNewThread(event)}>
+              <SquarePenIcon aria-hidden />
+              <T>New thread</T>
+            </Button>
+            <ResumeStage />
+            <span className="flex-1" />
+            <ThreadBoardUndoNotice />
+            <ThreadBoardShelves
+              snoozed={snoozed}
+              settled={settled}
+              projectLabels={projectLabels}
+              onOpen={openThread}
+            />
+            {search}
+            <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
+            <ThreadBoardUtilities />
+          </>
+        )}
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <div
-          data-board-scroll=""
-          onKeyDown={onBoardKeyDown}
-          className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4 scrollbar-gutter-both"
-        >
-          {swimlanes.length === 0 ? (
-            <p className="mx-auto mt-16 max-w-sm text-center text-sm text-muted-foreground">
-              {needle ? (
-                <T>No threads match.</T>
-              ) : (
-                <T>
-                  Nothing on the board. Threads that are running, waiting on you, or done show up
-                  here.
-                </T>
-              )}
-            </p>
-          ) : (
-            // The last swimlane grows, so its lanes reach the bottom instead of stopping mid-page.
-            <div className="flex min-w-[60rem] grow flex-col">
-              <div className="sticky top-0 z-10 grid grid-cols-4 gap-2.5 bg-background surface-grain pt-3 pb-1.5">
-                {BOARD_LANES.map((lane) => (
-                  <div key={lane} className="flex items-center gap-2 px-1 text-sm font-semibold">
+      <div
+        data-board-scroll=""
+        onKeyDown={onBoardKeyDown}
+        className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4 scrollbar-gutter-both"
+      >
+        {swimlanes.length === 0 ? (
+          <p className="mx-auto mt-16 max-w-sm text-center text-sm text-muted-foreground">
+            {needle ? (
+              <T>No threads match.</T>
+            ) : (
+              <T>
+                Nothing on the board. Threads that are running, waiting on you, or done show up
+                here.
+              </T>
+            )}
+          </p>
+        ) : (
+          // The last swimlane grows, so its lanes reach the bottom instead of stopping mid-page.
+          <div className="flex grow flex-col">
+            <div
+              className="sticky top-0 z-10 grid gap-2.5 bg-background surface-grain pt-3 pb-1.5"
+              style={{ gridTemplateColumns }}
+            >
+              {BOARD_LANES.map((lane) => {
+                const count = cards.filter((card) => card.lane === lane).length;
+                return fullLanes.has(lane) ? (
+                  <div
+                    key={lane}
+                    className="flex min-w-0 items-center gap-2 px-1 text-sm font-semibold"
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-2 shrink-0 rounded-full",
+                        LANE_PRESENTATION[lane].dotClassName,
+                      )}
+                    />
+                    <span className="truncate">{m(LANE_PRESENTATION[lane].label)}</span>
+                    <span className="font-medium text-muted-foreground">{count}</span>
+                  </div>
+                ) : (
+                  <SharedTooltipTrigger
+                    key={lane}
+                    render={
+                      <button
+                        type="button"
+                        aria-label={showLaneLabel(lane, count)}
+                        onClick={() => setPickedLane(lane)}
+                        className="flex h-7 items-center justify-center rounded-lg outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      />
+                    }
+                    label={showLaneLabel(lane, count)}
+                    side="bottom"
+                  >
                     <span
                       aria-hidden
                       className={cn("size-2 rounded-full", LANE_PRESENTATION[lane].dotClassName)}
                     />
-                    {m(LANE_PRESENTATION[lane].label)}
-                    <span className="font-medium text-muted-foreground">
-                      {cards.filter((card) => card.lane === lane).length}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {swimlanes.map(({ group, lanes }) => {
-                const isCollapsed = collapsed.has(group.projectKey);
-                return (
-                  <section
-                    key={group.projectKey}
-                    className="mt-2.5 flex flex-col last:grow"
-                    aria-label={group.displayName}
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={!isCollapsed}
-                      onClick={() => toggleCollapsed(group.projectKey)}
-                      className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                    >
-                      <ChevronDownIcon
-                        aria-hidden
-                        className={cn(
-                          "size-4 text-muted-foreground transition-transform",
-                          isCollapsed && "-rotate-90",
-                        )}
-                      />
-                      <ProjectFavicon project={group} className="size-4" />
-                      <span className="truncate">{group.displayName}</span>
-                      <span className="ml-1 flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
-                        {BOARD_LANES.map((lane) =>
-                          lanes[lane].length === 0 ? null : (
-                            <span key={lane} className="flex items-center gap-1.5">
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  "size-2 rounded-full",
-                                  LANE_PRESENTATION[lane].dotClassName,
-                                )}
-                              />
-                              {lanes[lane].length}
-                            </span>
-                          ),
-                        )}
-                      </span>
-                    </button>
-                    {isCollapsed ? null : (
-                      <div className="mt-1 grid grow grid-cols-4 gap-2.5">
-                        {BOARD_LANES.map((lane) =>
-                          // Empty lanes stay short, so a calm board does not read as broken.
-                          lanes[lane].length === 0 ? (
-                            <div
-                              key={lane}
-                              className="flex h-13 items-center justify-center self-start rounded-xl border border-dashed px-3 text-xs text-muted-foreground"
-                            >
-                              {m(LANE_PRESENTATION[lane].empty)}
-                            </div>
-                          ) : (
-                            <div
-                              key={lane}
-                              className="flex min-h-13 flex-col gap-1.5 rounded-xl border bg-muted/60 p-1.5"
-                            >
-                              {lanes[lane].map((card) => (
-                                <ThreadBoardCard
-                                  key={card.thread.id}
-                                  card={card}
-                                  cardKey={cardKey(card)}
-                                  onOpen={() => openThread(card.thread)}
-                                />
-                              ))}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    )}
-                  </section>
+                  </SharedTooltipTrigger>
                 );
               })}
             </div>
-          )}
-        </div>
+            {swimlanes.map(({ group, lanes }) => {
+              const isCollapsed = collapsed.has(group.projectKey);
+              return (
+                <section
+                  key={group.projectKey}
+                  className="mt-2.5 flex flex-col last:grow"
+                  aria-label={group.displayName}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleCollapsed(group.projectKey)}
+                    className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  >
+                    <ChevronDownIcon
+                      aria-hidden
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform",
+                        isCollapsed && "-rotate-90",
+                      )}
+                    />
+                    <ProjectFavicon project={group} className="size-4" />
+                    <span className="truncate">{group.displayName}</span>
+                    <span className="ml-1 flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
+                      {BOARD_LANES.map((lane) =>
+                        lanes[lane].length === 0 ? null : (
+                          <span key={lane} className="flex items-center gap-1.5">
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "size-2 rounded-full",
+                                LANE_PRESENTATION[lane].dotClassName,
+                              )}
+                            />
+                            {lanes[lane].length}
+                          </span>
+                        ),
+                      )}
+                    </span>
+                  </button>
+                  {isCollapsed ? null : (
+                    <div className="mt-1 grid grow gap-2.5" style={{ gridTemplateColumns }}>
+                      {BOARD_LANES.map((lane) => {
+                        const laneCards = lanes[lane];
+                        if (!fullLanes.has(lane)) {
+                          return (
+                            <button
+                              key={lane}
+                              type="button"
+                              aria-label={showLaneLabel(lane, laneCards.length)}
+                              onClick={() => setPickedLane(lane)}
+                              className="flex min-h-13 flex-col items-center gap-1.5 self-start rounded-xl border border-dashed py-2 text-xs font-semibold text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                            >
+                              {laneCards.length === 0 ? (
+                                <span aria-hidden className="opacity-50">
+                                  ·
+                                </span>
+                              ) : (
+                                <>
+                                  <span>{laneCards.length}</span>
+                                  {laneCards.slice(0, SLIM_LANE_DOTS).map((card) => (
+                                    <span
+                                      key={cardKey(card)}
+                                      aria-hidden
+                                      className={cn(
+                                        "size-1.5 rounded-full",
+                                        LANE_PRESENTATION[lane].dotClassName,
+                                      )}
+                                    />
+                                  ))}
+                                </>
+                              )}
+                            </button>
+                          );
+                        }
+                        // Empty lanes stay short, so a calm board does not read as broken.
+                        return laneCards.length === 0 ? (
+                          <div
+                            key={lane}
+                            className="flex h-13 items-center justify-center self-start rounded-xl border border-dashed px-3 text-center text-xs text-muted-foreground"
+                          >
+                            {m(LANE_PRESENTATION[lane].empty)}
+                          </div>
+                        ) : (
+                          <div
+                            key={lane}
+                            className="flex min-h-13 min-w-0 flex-col gap-1.5 rounded-xl border bg-muted/60 p-1.5"
+                          >
+                            {laneCards.map((card) => (
+                              <ThreadBoardCard
+                                key={card.thread.id}
+                                card={card}
+                                cardKey={cardKey(card)}
+                                onStage={cardKey(card) === props.stageCardKey}
+                                onOpen={() => openThread(card.thread)}
+                              />
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
-    </SidebarInset>
+    </section>
   );
 }
+
+const SLIM_LANE_DOTS = 4;
 
 const ARROW_KEYS: ReadonlySet<string> = new Set([
   "ArrowUp",
@@ -260,3 +405,8 @@ const ARROW_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 const cardKey = (card: BoardCard) => `${card.thread.environmentId}:${card.thread.id}`;
+
+function subscribeToViewportWidth(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}

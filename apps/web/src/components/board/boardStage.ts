@@ -19,9 +19,9 @@ const StoredStage = Schema.Union([
 ]);
 
 /**
- * What the board remembers about the stage beside the rail: the last thread or draft that had
- * it (for the board's Resume button), and the card a just-sent new thread became (highlighted
- * once when the board shows it). Module state, so it survives the board and the rail swapping.
+ * What the board remembers about the stage beside it: the last thread or draft that had it (for
+ * the board's Resume button), and the card a just-sent new thread became (highlighted once when
+ * the board shows it). Module state, so it outlives the components that set and read it.
  */
 let lastStage: ThreadRouteTarget | null = readStoredStage();
 let arrivingKey: string | null = null;

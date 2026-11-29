@@ -13114,12 +13114,7 @@
   "82d76982135006eb": "New thread (Shift-click to pick a project)",
   "da37e73cfb9fce24": "Snoozed",
   "79f3b731658564be": "Settled",
-  "36c06d0649b5c076": "Open draft {title}",
-  "ec8669a8033856b1": "No threads on the board.",
   "52b3caafc19be3b2": "Search all threads",
-  "a94f4f487f873c7c": "Draft",
-  "4e5a6e86a3565e8b": "Board",
-  "e37e75744340f109": "Board, {count} need you",
   "ba6e4141506f646b": "Nothing waiting",
   "28d8c2fde218b6a3": "Nothing running",
   "d454bfdeea6f1129": "Open preview",
@@ -13212,5 +13207,11 @@
   "5345dbcc9b282d15": "Mark read",
   "6d2df7183faeedc1": "Unread",
   "33a279e51f602462": "Nothing to read",
-  "d5b68f415593d4d5": "Nothing done"
+  "d5b68f415593d4d5": "Nothing done",
+  "82ca5465bed143ff": "New",
+  "dcae227f8e2b1892": "Board",
+  "a2388faa2e613651": "Close, back to the board (Esc)",
+  "ee5bd0206ed3ba8a": "Back to the board",
+  "4b5de54d8f94ccad": "Show {lane} ({count})",
+  "835facd2256b4bc0": "More"
 }

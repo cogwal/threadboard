@@ -13,55 +13,80 @@ import { Button } from "../ui/button";
 import { SidebarMenu } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-/** The sidebar footer's links and update pill, for the full board, which has no sidebar. */
-export function ThreadBoardUtilities() {
+export interface BoardPageLink {
+  readonly key: string;
+  readonly label: string;
+  readonly icon: ReactNode;
+  readonly open: () => void;
+}
+
+/** The sidebar footer's pages, which the board carries since it replaces the sidebar. */
+export function useBoardPageLinks(): ReadonlyArray<BoardPageLink> {
   const gt = useGT();
   const navigate = useNavigate();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const links: BoardPageLink[] = [];
+  if (pullRequestsSupported) {
+    links.push({
+      key: "pull-requests",
+      label: gt("Pull requests"),
+      icon: <PullRequestGlyph.pullRequest />,
+      open: () => void navigate({ to: "/pull-requests", search: readPullRequestListPreferences() }),
+    });
+  }
+  if (issuesSupported) {
+    links.push({
+      key: "issues",
+      label: gt("Issues", { $context: "sidebar link to the list of issues" }),
+      icon: <IssueGlyph.issue />,
+      open: () => void navigate({ to: "/issues", search: readIssueListPreferences() }),
+    });
+  }
+  links.push(
+    {
+      key: "usage",
+      label: gt("Usage"),
+      icon: <ChartNoAxesColumnIcon />,
+      open: () => void navigate({ to: "/usage" }),
+    },
+    {
+      key: "settings",
+      label: gt("Settings"),
+      icon: <SettingsIcon />,
+      open: () => void navigate({ to: "/settings" }),
+    },
+  );
+  return links;
+}
+
+/** The sidebar's update pill: on desktop, or on the web while servers update. */
+export function ThreadBoardUpdatePill() {
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
-      <SidebarMenu className="flex-row items-center">
-        <SidebarUpdatePill />
-      </SidebarMenu>
-      {pullRequestsSupported ? (
-        <UtilityButton
-          label={gt("Pull requests")}
-          onClick={() =>
-            void navigate({ to: "/pull-requests", search: readPullRequestListPreferences() })
-          }
-        >
-          <PullRequestGlyph.pullRequest />
-        </UtilityButton>
-      ) : null}
-      {issuesSupported ? (
-        <UtilityButton
-          label={gt("Issues", { $context: "sidebar link to the list of issues" })}
-          onClick={() => void navigate({ to: "/issues", search: readIssueListPreferences() })}
-        >
-          <IssueGlyph.issue />
-        </UtilityButton>
-      ) : null}
-      <UtilityButton label={gt("Usage")} onClick={() => void navigate({ to: "/usage" })}>
-        <ChartNoAxesColumnIcon />
-      </UtilityButton>
-      <UtilityButton label={gt("Settings")} onClick={() => void navigate({ to: "/settings" })}>
-        <SettingsIcon />
-      </UtilityButton>
-    </div>
+    <SidebarMenu className="flex-row items-center">
+      <SidebarUpdatePill />
+    </SidebarMenu>
   );
 }
 
-function UtilityButton(props: { label: string; onClick: () => void; children: ReactNode }) {
+/** The update pill and the page links as icon buttons, for the board filling the window. */
+export function ThreadBoardUtilities() {
+  const links = useBoardPageLinks();
   return (
-    <SharedTooltipTrigger
-      render={
-        <Button size="icon-sm" variant="ghost" aria-label={props.label} onClick={props.onClick} />
-      }
-      label={props.label}
-      side="bottom"
-    >
-      {props.children}
-    </SharedTooltipTrigger>
+    <div className="flex shrink-0 items-center gap-0.5">
+      <ThreadBoardUpdatePill />
+      {links.map((link) => (
+        <SharedTooltipTrigger
+          key={link.key}
+          render={
+            <Button size="icon-sm" variant="ghost" aria-label={link.label} onClick={link.open} />
+          }
+          label={link.label}
+          side="bottom"
+        >
+          {link.icon}
+        </SharedTooltipTrigger>
+      ))}
+    </div>
   );
 }

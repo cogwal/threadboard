@@ -121,7 +121,7 @@ const CHECKS_FAILING_PRESENTATION = {
 };
 
 /** Status icon and label, with the working time while the thread runs. */
-export function BoardStatusLabel(props: { card: BoardCard }) {
+function BoardStatusLabel(props: { card: BoardCard }) {
   const m = useMessages();
   const { card } = props;
   const checksFailing = card.lane === "needs" && card.status === "ready";
@@ -151,7 +151,13 @@ export function BoardStatusLabel(props: { card: BoardCard }) {
   );
 }
 
-export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpen: () => void }) {
+export function ThreadBoardCard(props: {
+  card: BoardCard;
+  cardKey: string;
+  /** Its thread is on the stage beside the board. */
+  onStage: boolean;
+  onOpen: () => void;
+}) {
   const gt = useGT();
   const m = useMessages();
   const { card } = props;
@@ -174,7 +180,10 @@ export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpe
     <article
       ref={articleRef}
       className={cn(
-        "group/board-card relative flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5 shadow-xs/5 transition-colors has-[>button:hover]:border-foreground/20",
+        "group/board-card relative flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5 shadow-xs/5 transition-colors",
+        props.onStage
+          ? "border-primary ring-1 ring-primary"
+          : "has-[>button:hover]:border-foreground/20",
       )}
     >
       {/* The whole card opens the thread; controls inside it sit above this button. */}
@@ -182,13 +191,14 @@ export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpe
         type="button"
         onClick={props.onOpen}
         aria-label={gt("Open {title}", { title: thread.title })}
+        aria-current={props.onStage ? "page" : undefined}
         data-board-card={props.cardKey}
         className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
         <BoardStatusLabel card={card} />
         <span className="ml-auto">
-          <ThreadBoardCardActions card={card} host="card" surfaceClassName="bg-card">
+          <ThreadBoardCardActions card={card} surfaceClassName="bg-card">
             <span className="text-xs text-muted-foreground tabular-nums">
               <BoardRelativeTime timestamp={card.activityAt} />
             </span>

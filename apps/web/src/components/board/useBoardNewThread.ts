@@ -9,7 +9,7 @@ import { resolveThreadRouteTarget } from "../../threadRoutes";
 
 /**
  * Starts a new thread in the project of the thread on screen, or asks for a project when none
- * is (the full board) or Shift is held. The draft opens in the stage beside the rail.
+ * is (the full board) or Shift is held. The draft opens on the stage beside the board.
  */
 export function useBoardNewThread() {
   const router = useRouter();

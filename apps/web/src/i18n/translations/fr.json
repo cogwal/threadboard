@@ -13106,12 +13106,7 @@
   "82d76982135006eb": "Nouveau fil (Maj+clic pour choisir un projet)",
   "da37e73cfb9fce24": "Reportés",
   "79f3b731658564be": "Clos",
-  "36c06d0649b5c076": "Ouvrir le brouillon {title}",
-  "ec8669a8033856b1": "Aucun fil sur le tableau.",
   "52b3caafc19be3b2": "Rechercher dans tous les fils",
-  "a94f4f487f873c7c": "Brouillon",
-  "4e5a6e86a3565e8b": "Tableau",
-  "e37e75744340f109": "Tableau, {count} pour vous",
   "ba6e4141506f646b": "Rien en attente",
   "28d8c2fde218b6a3": "Rien en cours",
   "d454bfdeea6f1129": "Ouvrir l’aperçu",
@@ -13204,5 +13199,11 @@
   "5345dbcc9b282d15": "Marquer comme lu",
   "6d2df7183faeedc1": "Non lus",
   "33a279e51f602462": "Rien à lire",
-  "d5b68f415593d4d5": "Rien de terminé"
+  "d5b68f415593d4d5": "Rien de terminé",
+  "82ca5465bed143ff": "Nouveau",
+  "dcae227f8e2b1892": "Tableau",
+  "a2388faa2e613651": "Fermer et revenir au tableau (Esc)",
+  "ee5bd0206ed3ba8a": "Revenir au tableau",
+  "4b5de54d8f94ccad": "Afficher {lane} ({count})",
+  "835facd2256b4bc0": "Plus"
 }

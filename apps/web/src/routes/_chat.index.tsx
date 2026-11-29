@@ -7,7 +7,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isElectron } from "../env";
 import { NoProjectsHero } from "../components/NoProjectsHero";
-import { ThreadBoardPage } from "../components/board/ThreadBoardPage";
 import { useClientSettings, useClientSettingsHydrated } from "../hooks/useSettings";
 import { sortScopedProjectsForSidebar } from "../components/Sidebar.logic";
 import { Button } from "../components/ui/button";
@@ -40,12 +39,11 @@ function ChatIndexRouteView() {
   return threadBoardEnabled ? <BoardHome /> : <IndexDraftLanding />;
 }
 
-/** Fork: with the board on, home is the board instead of a fresh draft. */
+/** Fork: with the board on, home is the board (in the `_chat` layout) instead of a fresh draft. */
 function BoardHome() {
   const projects = useProjects();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
-  if (projects.length === 0) return bootstrapped ? <NoProjectsHero /> : null;
-  return <ThreadBoardPage />;
+  return projects.length === 0 && bootstrapped ? <NoProjectsHero /> : null;
 }
 
 function IndexDraftLanding() {

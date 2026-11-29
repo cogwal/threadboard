@@ -2,8 +2,8 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
-import { ThreadBoardPage } from "../components/board/ThreadBoardPage";
-import { isAppModalOverHome, isAppModalPage } from "../components/sidebar/mainAppLocation";
+import { ThreadBoardChatLayout } from "../components/board/ThreadBoardChatLayout";
+import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { useClientSettings } from "../hooks/useSettings";
 import { SidebarInset } from "../components/ui/sidebar";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -15,6 +15,10 @@ function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
   const threadBoardEnabled = useClientSettings((settings) => settings.threadBoardEnabled);
+  // Fork: with the board on, the board stays mounted and the views open on a stage beside it.
+  if (threadBoardEnabled) {
+    return <ThreadBoardChatLayout shownTarget={shownTarget} modalOpen={modalOpen} />;
+  }
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (
@@ -23,12 +27,7 @@ function ChatRouteLayout() {
       {shownTarget ? (
         <ThreadRouteView target={shownTarget} background={modalOpen} />
       ) : modalOpen ? (
-        threadBoardEnabled && isAppModalOverHome() ? (
-          // Fork: Settings or Usage opened from the board keeps the board behind it.
-          <ThreadBoardPage background />
-        ) : (
-          <SidebarInset className="h-dvh" />
-        )
+        <SidebarInset className="h-dvh" />
       ) : (
         <Outlet />
       )}
