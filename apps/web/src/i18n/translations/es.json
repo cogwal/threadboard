@@ -13224,13 +13224,16 @@
     "."
   ],
   "b429a82502083130": "El tablero es tu página de inicio: cada hilo pasa solo entre Te necesita, Trabajando, No leídos y Hecho, y se abre en un escenario a su lado. Desactívalo para recuperar la barra lateral clásica.",
+  "5d2ff9623eb8ed36": "Reanudar borrador en {project}",
   "7254155eddd3db23": "Reanudar borrador",
   "509b8591bab4b850": "Finalizado",
   "a3d7f947d2159832": "Mostrar el tablero junto al hilo (Esc)",
   "9e79827d46a756eb": "Dar al hilo toda la ventana",
   "a77c66eae577f185": "Cerrar el tablero (Esc)",
   "087769e56344195f": "Tablero (B)",
+  "19927f36be448682": "Tablero",
   "bffc660b2cf091d1": "Tablero plegado",
   "caf6a9ad476cae3e": "{lane}: {count}",
-  "b3ccf78cbd2e4f74": "{title} · {status}"
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "{count} más en el tablero"
 }

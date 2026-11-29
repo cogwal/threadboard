@@ -13237,13 +13237,16 @@
     " command."
   ],
   "b429a82502083130": "The board is your home page: every thread moves between Needs you, Working, Unread and Done on its own, and opens on a stage beside it. Turn it off to get the classic sidebar back.",
+  "5d2ff9623eb8ed36": "Resume draft in {project}",
   "7254155eddd3db23": "Resume draft",
   "509b8591bab4b850": "Finished",
   "a3d7f947d2159832": "Show the board beside the thread (Esc)",
   "9e79827d46a756eb": "Give the thread the window",
   "a77c66eae577f185": "Close the board (Esc)",
   "087769e56344195f": "Board (B)",
+  "19927f36be448682": "Board",
   "bffc660b2cf091d1": "Folded board",
   "caf6a9ad476cae3e": "{lane}: {count}",
-  "b3ccf78cbd2e4f74": "{title} · {status}"
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "{count} more on the board"
 }

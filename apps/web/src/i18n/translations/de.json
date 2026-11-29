@@ -13229,13 +13229,16 @@
     " hinzufügen."
   ],
   "b429a82502083130": "Das Board ist deine Startseite: Jeder Thread wandert von selbst zwischen „Braucht dich“, „Arbeitet“, „Ungelesen“ und „Fertig“ und öffnet sich auf einer Bühne daneben. Schalte es aus, um die klassische Seitenleiste zurückzubekommen.",
+  "5d2ff9623eb8ed36": "Entwurf in {project} fortsetzen",
   "7254155eddd3db23": "Entwurf fortsetzen",
   "509b8591bab4b850": "Beendet",
   "a3d7f947d2159832": "Board neben dem Thread zeigen (Esc)",
   "9e79827d46a756eb": "Dem Thread das ganze Fenster geben",
   "a77c66eae577f185": "Board schließen (Esc)",
   "087769e56344195f": "Board (B)",
+  "19927f36be448682": "Board",
   "bffc660b2cf091d1": "Eingeklapptes Board",
   "caf6a9ad476cae3e": "{lane}: {count}",
-  "b3ccf78cbd2e4f74": "{title} · {status}"
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "{count} weitere auf dem Board"
 }

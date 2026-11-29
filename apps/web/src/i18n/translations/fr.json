@@ -13229,13 +13229,16 @@
     "."
   ],
   "b429a82502083130": "Le tableau est votre page d’accueil : chaque fil passe de lui-même entre Pour vous, En cours, Non lus et Terminé, et s’ouvre sur une scène à côté. Désactivez-le pour retrouver la barre latérale classique.",
+  "5d2ff9623eb8ed36": "Reprendre le brouillon dans {project}",
   "7254155eddd3db23": "Reprendre le brouillon",
   "509b8591bab4b850": "Achevé",
   "a3d7f947d2159832": "Afficher le tableau à côté du fil (Échap)",
   "9e79827d46a756eb": "Donner toute la fenêtre au fil",
   "a77c66eae577f185": "Fermer le tableau (Échap)",
   "087769e56344195f": "Tableau (B)",
+  "19927f36be448682": "Tableau",
   "bffc660b2cf091d1": "Tableau replié",
   "caf6a9ad476cae3e": "{lane}: {count}",
-  "b3ccf78cbd2e4f74": "{title} · {status}"
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "{count} de plus sur le tableau"
 }

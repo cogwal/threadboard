@@ -13236,13 +13236,16 @@
     "."
   ],
   "b429a82502083130": "Tavlan är din startsida: varje tråd flyttas själv mellan Behöver dig, Arbetar, Olästa och Klar och öppnas på en scen bredvid. Stäng av den för att få tillbaka det klassiska sidofältet.",
+  "5d2ff9623eb8ed36": "Återuppta utkast i {project}",
   "7254155eddd3db23": "Återuppta utkast",
   "509b8591bab4b850": "Avslutad",
   "a3d7f947d2159832": "Visa tavlan bredvid tråden (Esc)",
   "9e79827d46a756eb": "Ge tråden hela fönstret",
   "a77c66eae577f185": "Stäng tavlan (Esc)",
   "087769e56344195f": "Tavla (B)",
+  "19927f36be448682": "Tavla",
   "bffc660b2cf091d1": "Hopfälld tavla",
   "caf6a9ad476cae3e": "{lane}: {count}",
-  "b3ccf78cbd2e4f74": "{title} · {status}"
+  "b3ccf78cbd2e4f74": "{title} · {status}",
+  "e89dae0d528c64d6": "{count} till på tavlan"
 }
