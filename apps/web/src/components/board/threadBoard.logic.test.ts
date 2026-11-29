@@ -6,6 +6,8 @@ import {
   BOARD_STAGE_WIDTH,
   buildBoardSwimlanes,
   countBoardLanesThatFit,
+  resolveAdjacentInOrder,
+  resolveAttentionOrder,
   resolveBoardArrowTarget,
   resolveBoardLane,
   resolveBoardWidth,
@@ -271,5 +273,49 @@ describe("resolveStripMarks", () => {
   it("shows only +N when a short window has room for one", () => {
     const cards = [card("a", "needs", 1), card("b", "needs", 2)];
     expect(resolveStripMarks(cards, { limit: 1, stage: null })).toEqual({ marks: [], hidden: 2 });
+  });
+});
+
+describe("resolveAttentionOrder", () => {
+  const card = (id: string, lane: BoardLane, minute: number) => ({
+    id,
+    lane,
+    activityAt: `2026-11-29T10:${String(minute).padStart(2, "0")}:00.000Z`,
+  });
+
+  it("walks Needs you oldest first, then Unread, Working and Done newest first", () => {
+    const order = resolveAttentionOrder([
+      card("done-old", "done", 1),
+      card("working", "working", 4),
+      card("needs-new", "needs", 9),
+      card("unread", "unread", 3),
+      card("done-new", "done", 8),
+      card("needs-old", "needs", 2),
+    ]);
+    expect(order.map((entry) => entry.id)).toEqual([
+      "needs-old",
+      "needs-new",
+      "unread",
+      "working",
+      "done-new",
+      "done-old",
+    ]);
+  });
+});
+
+describe("resolveAdjacentInOrder", () => {
+  const order = ["a", "b", "c"];
+
+  it("steps one place and stops at either end", () => {
+    expect(resolveAdjacentInOrder(order, "b", "next")).toBe("c");
+    expect(resolveAdjacentInOrder(order, "b", "previous")).toBe("a");
+    expect(resolveAdjacentInOrder(order, "c", "next")).toBeNull();
+    expect(resolveAdjacentInOrder(order, "a", "previous")).toBeNull();
+  });
+
+  it("starts at the top or the bottom from something off the list", () => {
+    expect(resolveAdjacentInOrder(order, null, "next")).toBe("a");
+    expect(resolveAdjacentInOrder(order, "draft", "previous")).toBe("c");
+    expect(resolveAdjacentInOrder([], null, "next")).toBeNull();
   });
 });
