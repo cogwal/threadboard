@@ -1,5 +1,6 @@
-blank_issues_enabled: false
+# Threadboard is an unofficial fork of T3 Code. Feature requests are blank issues here.
+blank_issues_enabled: true
 contact_links:
-  - name: Feature request
-    url: https://github.com/pingdotgg/t3code/discussions/categories/ideas
-    about: Suggest an improvement or new capability in Discussions.
+  - name: Threadboard is an unofficial fork
+    url: https://github.com/cogwal/threadboard#readme
+    about: Report Threadboard problems and ideas in this repository, not to the T3 Code project.

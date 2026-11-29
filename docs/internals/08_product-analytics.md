@@ -1,5 +1,10 @@
 # Product analytics
 
+> **Threadboard fork:** [`AnalyticsService.ts`](../../apps/server/src/telemetry/AnalyticsService.ts)
+> defaults the ingest key and host to empty, so nothing is delivered unless someone sets both
+> `T3CODE_TELEMETRY_KEY` and `T3CODE_TELEMETRY_HOST`. Agent feedback travels the same way, so the
+> fork turns it off. Keep both when merging upstream. The rest of this page is upstream's design.
+
 The server owns analytics delivery, opt-out, and identity for every connected client. Clients never
 load an analytics browser SDK, and visiting hosted web without an authenticated connection does not
 count as product use.

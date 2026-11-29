@@ -90,6 +90,23 @@ the branch with it; if upstream now does the job itself, drop ours.
 `no-untranslated-copy.ts`. Keep both sides. A client setting needs its line in both
 `ClientSettingsSchema` and `ClientSettingsPatch`.
 
+### Privacy and reporting
+
+Nothing goes to T3: **keep the fork's value**, inside upstream's surrounding code.
+
+- `AnalyticsService.ts` defaults the ingest key and host to empty. Never take upstream's values.
+- The server advertises `agentFeedback: false` and switches a saved opt-in off at startup.
+- Triage prompts go through `forkTriagePlaybook`; the repository and the suggested command are the
+  fork's. `.github/triage/PLAYBOOK.md` stays upstream's.
+- SSH launches set `T3CODE_TELEMETRY_ENABLED=false`.
+- Notices about usage data stay hidden behind `FORK_COLLECTS_USAGE_DATA`.
+- Issue templates, the PR template, both `SECURITY.md` files and the top note of
+  `CONTRIBUTING.md` keep the fork's text.
+
+The `fork*.test.ts` files check most of this, and `check:changed` runs them. A **new** upstream
+way to send data or file reports merges cleanly: read what upstream added under
+`apps/server/src/{telemetry,feedback,triage}`.
+
 ### Branding and desktop identity
 
 Keep the **fork's value** of every name, app ID, data directory, color and wordmark path, inside
@@ -128,7 +145,8 @@ keep the fork's account of the fork, take upstream changes that are still true h
 
 ### CI
 
-The fork only adds `fork-*.yml`, so take upstream's version of everything else. A new upstream
+The fork only adds `fork-*.yml`, so take upstream's version of everything else (templates and
+`SECURITY.md` are under [Privacy and reporting](#privacy-and-reporting)). A new upstream
 workflow can start running here: unless it is guarded to `pingdotgg/t3code`, check what it does
 and `gh workflow disable <name> --repo cogwal/threadboard` if it should not.
 
@@ -212,6 +230,18 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `i18n/translations/*.json`: fork strings
 - `packages/contracts/src/settings.ts`: `threadBoardEnabled`
 - `oxlint-plugin-t3code/rules/no-untranslated-copy.ts`: "Thread Board" is a proper noun
+- `apps/server/src/telemetry/AnalyticsService.ts`: no default ingest key or host
+- `apps/server/src/environment/ServerEnvironment.ts`, `serverRuntimeStartup.ts`: agent feedback off
+- `apps/server/src/triage/triagePrompt.ts`, `TriageService.ts`: triage goes to the fork
+- `hooks/useStartTriage.ts`, `lib/bootError.ts` and its test,
+  `apps/mobile/src/features/triage/useStartTriage.ts`: no `npx t3`
+- `components/onboarding/WelcomePage.tsx`, `components/settings/SettingsPanels.tsx`,
+  `components/settings/settingsSearch.ts`: no usage-data notices
+- `connection/platform.ts`: no analytics device id
+- `packages/ssh/src/tunnel.ts`: remote servers run with telemetry off
+- `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, `.github/SECURITY.md`,
+  `SECURITY.md`, `CONTRIBUTING.md`: point at the fork
+- `docs/user/telemetry.md`, `docs/user/faq.md`, `docs/internals/08_product-analytics.md`: fork note
 - `apps/web/index.html`, `apps/web/public/*`: title, manifest, icons
 - `apps/desktop/package.json`: product name
 - `apps/desktop/src/app/DesktopAppIdentity.ts`, `DesktopEnvironment.ts`, `DesktopStatePaths.ts`,

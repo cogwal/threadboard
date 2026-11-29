@@ -56,6 +56,7 @@ done
 # The group a path belongs to. Each id has a section in fork/UPSTREAM-SYNC.md; first match wins.
 group_of() {
   case "$1" in
+    apps/server/src/telemetry/* | apps/server/src/triage/* | apps/server/src/environment/ServerEnvironment.ts | apps/server/src/serverRuntimeStartup.ts | apps/web/src/lib/bootError* | */useStartTriage.ts | apps/web/src/connection/platform.ts | apps/web/src/components/onboarding/WelcomePage.tsx | packages/ssh/src/tunnel.ts | .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .github/SECURITY.md | SECURITY.md | CONTRIBUTING.md | docs/user/telemetry.md | docs/internals/08_product-analytics.md) echo privacy ;;
     */i18n/translations/*.json | apps/marketing/src/i18n/*) echo i18n ;;
     pnpm-lock.yaml | */routeTree.gen.ts | *.graphql.ts) echo generated ;;
     *.png | *.ico | *.icns | assets/*.svg | assets/*/app-icon.icon/* | apps/mobile/assets/* | apps/desktop/resources/* | *Wordmark.tsx | scripts/export-*icons.ts) echo art ;;
@@ -68,12 +69,13 @@ group_of() {
   esac
 }
 
-GROUPS_IN_ORDER="toggle additive branding art i18n generated docs ci other"
+GROUPS_IN_ORDER="toggle additive privacy branding art i18n generated docs ci other"
 
 title_of() {
   case "$1" in
     toggle) echo "Board toggle branches" ;;
     additive) echo "Additive entries (settings, palette, contracts)" ;;
+    privacy) echo "Privacy and reporting" ;;
     branding) echo "Branding and desktop identity" ;;
     art) echo "Icons and brand art" ;;
     i18n) echo "Translation catalogs" ;;
