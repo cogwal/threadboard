@@ -13206,5 +13206,27 @@
   "82ca5465bed143ff": "Neu",
   "c09d2b5d661ab7b6": "Zurückgestellt",
   "e05fefb830a8f86b": "Erledigt",
-  "835facd2256b4bc0": "Mehr"
+  "835facd2256b4bc0": "Mehr",
+  "3c61dec701e3fe61": "installiere dort das neueste Threadboard-Release",
+  "510b12c9c53698c3": "Threadboard veröffentlicht keine CLI. Installiere auf diesem Computer das neueste Release von github.com/cogwal/threadboard/releases.",
+  "8da4b0b09d5b04cc": "Threadboard wechselt keine Kanäle. Installiere ein Stable- oder Nightly-Release von github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "Threadboard veröffentlicht keine CLI. Aktualisiere {serverLabel}, indem du das neueste Release von github.com/cogwal/threadboard/releases installierst.",
+  "81fec6cea9880503": "Neuestes Release holen",
+  "1f61130e1ff14d6c": [
+    "Threadboard veröffentlicht keine CLI. Installiere die Desktop-App von",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "auf diesem Computer. Sie kann den Befehl ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    " hinzufügen."
+  ]
 }

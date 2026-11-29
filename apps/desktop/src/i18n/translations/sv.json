@@ -130,5 +130,6 @@
   "8af79268f2349f4c": "Kopiera e-postadress",
   "a9f9254d458e49fe": "Kopiera bild",
   "9c1b20fbc881de5d": "Skrivbordskonfiguration",
-  "1b14230874f19eb9": "Bilder"
+  "1b14230874f19eb9": "Bilder",
+  "a6b7ac72d28c0a77": "En annan server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern och öppna sedan Threadboard igen. Ta bort en äldre bakgrundstjänst genom att köra `t3 service uninstall` med `--base-dir` satt till dess T3-hemkatalog. Du kan också ange en separat T3CODE_HOME och parkoppla med den server som körs."
 }

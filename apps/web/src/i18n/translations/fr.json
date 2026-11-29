@@ -13206,5 +13206,27 @@
   "82ca5465bed143ff": "Nouveau",
   "c09d2b5d661ab7b6": "Reportés",
   "e05fefb830a8f86b": "Clos",
-  "835facd2256b4bc0": "Plus"
+  "835facd2256b4bc0": "Plus",
+  "3c61dec701e3fe61": "installez-y la dernière version de Threadboard",
+  "510b12c9c53698c3": "Threadboard ne publie pas de CLI. Installez sur cette machine la dernière version depuis github.com/cogwal/threadboard/releases.",
+  "8da4b0b09d5b04cc": "Threadboard ne change pas de canal. Installez une version stable ou nightly depuis github.com/cogwal/threadboard/releases.",
+  "08498a06b6ade3b0": "Threadboard ne publie pas de CLI. Mettez à jour {serverLabel} en installant la dernière version depuis github.com/cogwal/threadboard/releases.",
+  "81fec6cea9880503": "Obtenir la dernière version",
+  "1f61130e1ff14d6c": [
+    "Threadboard ne publie pas de CLI. Installez l'application de bureau depuis",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/cogwal/threadboard/releases"
+    },
+    " ",
+    "sur cet ordinateur. Elle peut ajouter la commande ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "t3"
+    },
+    "."
+  ]
 }

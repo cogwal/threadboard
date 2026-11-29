@@ -125,6 +125,7 @@ import { AdvancedSettings } from "./AdvancedSettings";
 import { PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
 import { ForkPrivacyPolicyRow } from "./ForkPrivacyPolicyRow";
 import { StorageCleanupSections } from "./StorageSettings";
+import { forkUpdateTrackRow } from "../forkCliNotices";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentSessionStatesAtom } from "~/state/session";
@@ -440,6 +441,8 @@ function AboutVersionSection() {
               </SelectPopup>
             </Select>
           }
+          // Fork (Threadboard): last, so it replaces the description and locks the control.
+          {...forkUpdateTrackRow(messages)}
         />
       ) : selectedHostedAppChannel ? (
         <SettingsRow

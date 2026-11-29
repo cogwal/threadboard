@@ -394,7 +394,9 @@ Add new entries at the bottom: date, decision, reason.
   release launch test opens threads through the board. Reason: the board is the product.
 - **2026-11-29** (PO) Threadboard never downloads or installs official T3 Code for the user
   (`t3 update`, server self-update, service install, SSH host setup). Reason: the fork
-  publishes no CLI, and those flows would silently swap a Threadboard server for T3's.
+  publishes no CLI, and those flows would silently swap a Threadboard server for T3's. A
+  release source the user configures still works, as does anything already on the machine
+  ([how](../UPSTREAM-SYNC.md#cli-releases-and-downloads)).
 
 ## Prior art (upstream, all closed)
 

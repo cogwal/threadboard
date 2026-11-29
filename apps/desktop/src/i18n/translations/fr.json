@@ -130,5 +130,6 @@
   "8af79268f2349f4c": "Copier l’adresse e-mail",
   "a9f9254d458e49fe": "Copier l’image",
   "9c1b20fbc881de5d": "Configuration du bureau",
-  "1b14230874f19eb9": "Images"
+  "1b14230874f19eb9": "Images",
+  "a6b7ac72d28c0a77": "Un autre serveur, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur, puis rouvrez Threadboard. Pour supprimer un ancien service en arrière-plan, exécutez `t3 service uninstall` avec `--base-dir` pointant vers son dossier T3. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d'exécution."
 }

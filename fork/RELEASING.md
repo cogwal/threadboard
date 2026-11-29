@@ -127,6 +127,7 @@ Actions tab.
 - **No embedded WSL runtime** in the Windows build (upstream embeds a Linux CLI archive that this
   pipeline doesn't build). The WSL backend falls back to the app's own server files and needs
   Node.js inside the distro; untested.
-- **No standalone CLI** (`t3`) archives, ARM Linux or ARM Windows builds. Features that download
-  a server matching the app's version, such as setting up a host over SSH, find nothing for
-  Threadboard versions.
+- **No standalone CLI** (`t3`) archives, ARM Linux or ARM Windows builds. Features that would
+  download one, such as remote server updates, `t3 update` and setting up a host over SSH, refuse
+  and point here instead of installing official T3 Code
+  ([how](UPSTREAM-SYNC.md#cli-releases-and-downloads)).

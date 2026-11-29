@@ -40,6 +40,8 @@ import { environmentPresentations } from "~/state/presentation";
 import { ManagedControl } from "./ManagedPolicy";
 import { manualServerUpdateCommand } from "~/versionSkew";
 import { crossesReleaseTrack } from "@t3tools/shared/cliRelease";
+import { FORK_PUBLISHES_CLI } from "@t3tools/shared/forkCli";
+import { ForkServerUpdateNote, forkServerUpdateRefusal } from "./forkCliNotices";
 import { Button } from "./ui/button";
 import { toastManager } from "./ui/toast";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
@@ -139,6 +141,9 @@ export function useServerUpdate() {
       }
       return { status: "failed", message: denial };
     }
+    // Fork (Threadboard): never ask a server to install a release.
+    const forkRefusal = forkServerUpdateRefusal();
+    if (forkRefusal !== undefined) return { status: "failed", message: forkRefusal };
     if (
       !canUpdateServer(appAtomRegistry.get(environmentSession.sessionStateAtom(environmentId))) ||
       pendingUpdateEnvironmentIds.has(environmentId)
@@ -234,6 +239,8 @@ export function ServerUpdatesAction({
     pending.current = false;
     setIsPending(false);
   };
+  // Fork (Threadboard): nothing to update all servers to.
+  if (!FORK_PUBLISHES_CLI) return null;
   return (
     <Button
       size={size}
@@ -384,6 +391,19 @@ export function ServerUpdateAction({
     );
   }
 
+  // Fork (Threadboard): no update button and no `npx t3` command.
+  if (!FORK_PUBLISHES_CLI) {
+    return (
+      <ForkServerUpdateNote
+        serverLabel={serverLabel}
+        appearance={appearance}
+        variant={variant}
+        size={size}
+        className={className}
+      />
+    );
+  }
+
   if (selfUpdate === "desktop-managed" && !desktopAppUpdate) {
     return (
       <span className="text-muted-foreground text-xs">
@@ -482,6 +502,8 @@ export function OutdatedServerUpdateAction({
       description: m(msg("Reconnected on t3@{version}.", { version: result.value.targetVersion })),
     });
   };
+  // Fork (Threadboard): there is no release to install on the host.
+  if (!FORK_PUBLISHES_CLI) return <ForkServerUpdateNote serverLabel={serverLabel} />;
   if (fromVersion !== undefined && crossesReleaseTrack(fromVersion, targetVersion)) {
     return <CrossTrackNote />;
   }

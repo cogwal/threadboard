@@ -28,12 +28,14 @@ import {
 } from "../serviceLauncher.ts";
 import {
   ensurePinnedRuntimeInstalled,
+  isRuntimeOnDisk,
   launcherOwnsVersionsDir,
   pinnedRuntimeCommand,
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
   PinnedRuntimeInstallError,
 } from "./pinnedRuntime.ts";
+import { forkRuntimeDownloadRefusal } from "./forkCliSource.ts";
 import {
   SERVICE_LAUNCHER_PROTOCOL,
   SERVICE_RESTART_PENDING_FILE,
@@ -715,6 +717,16 @@ export class BootServiceUpdatePendingError extends Schema.TaggedError<BootServic
   }
 }
 
+/** Fork (Threadboard): the runtime is not on disk and there is nowhere to download it from. */
+export class BootServiceDownloadRefusedError extends Schema.TaggedError<BootServiceDownloadRefusedError>()(
+  "BootServiceDownloadRefusedError",
+  { reason: Schema.String },
+) {
+  override get message(): string {
+    return this.reason;
+  }
+}
+
 export class BootServiceDowngradeRefusedError extends Schema.TaggedError<BootServiceDowngradeRefusedError>()(
   "BootServiceDowngradeRefusedError",
   {
@@ -762,6 +774,7 @@ export class BootServiceBaseDirUnsupportedError extends Schema.TaggedError<BootS
 
 export type BootServiceError =
   | BootServiceUnsupportedError
+  | BootServiceDownloadRefusedError
   | BootServiceBaseDirUnsupportedError
   | BootServiceOtherBaseDirError
   | BootServiceCommandError
@@ -1315,6 +1328,15 @@ export const make = Effect.fn("cloud.boot_service.make")(function* (input: {
         manager = yield* requireManager;
         yield* refuseOtherBaseDir;
       }
+    }
+
+    // Fork (Threadboard): without a release source, only a runtime already on disk is installed.
+    const downloadRefusal = forkRuntimeDownloadRefusal(releaseBaseUrl);
+    if (
+      downloadRefusal !== undefined &&
+      !(yield* isRuntimeOnDisk(fs, runtimePaths, input.cliVersion))
+    ) {
+      return yield* new BootServiceDownloadRefusedError({ reason: downloadRefusal });
     }
 
     yield* ensurePinnedRuntimeInstalled({

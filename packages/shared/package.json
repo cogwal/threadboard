@@ -507,6 +507,10 @@
       "types": "./src/cliRelease.ts",
       "import": "./src/cliRelease.ts"
     },
+    "./forkCli": {
+      "types": "./src/forkCli.ts",
+      "import": "./src/forkCli.ts"
+    },
     "./diffCutLines": {
       "types": "./src/diffCutLines.ts",
       "import": "./src/diffCutLines.ts"

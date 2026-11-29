@@ -130,5 +130,6 @@
   "8af79268f2349f4c": "Copiar dirección de correo",
   "a9f9254d458e49fe": "Copiar imagen",
   "9c1b20fbc881de5d": "Configuración de escritorio",
-  "1b14230874f19eb9": "Imágenes"
+  "1b14230874f19eb9": "Imágenes",
+  "a6b7ac72d28c0a77": "Otro servidor, como el servicio en segundo plano, está usando este directorio de datos, o hay un servicio en segundo plano antiguo configurado para él. Detén ese servidor y vuelve a abrir Threadboard. Para eliminar un servicio en segundo plano antiguo, ejecuta `t3 service uninstall` con `--base-dir` apuntando a su directorio T3. También puedes definir un T3CODE_HOME distinto y emparejarte con el servidor en ejecución."
 }

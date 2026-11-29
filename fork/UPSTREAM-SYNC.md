@@ -112,6 +112,24 @@ The `fork*.test.ts` files check most of this, and `check:changed` runs them. A *
 way to send data or file reports merges cleanly: read what upstream added under
 `apps/server/src/{telemetry,feedback,triage}`.
 
+### CLI releases and downloads
+
+Threadboard publishes no `t3` CLI, so nothing downloads or offers one: upstream's releases are
+official T3 Code. One switch, `FORK_PUBLISHES_CLI` in `packages/shared/src/forkCli.ts`. **Keep the
+fork's branch**, inside upstream's surrounding code. A release source someone configures
+(`T3CODE_RELEASE_BASE_URL`, a policy update mirror) still works.
+
+- The server refuses remote updates and `t3 update` (`apps/server/src/cloud/forkCliSource.ts`), and
+  installs a background service only from a runtime already on disk.
+- SSH launches use a `t3` the host already has, and otherwise say why
+  (`apps/desktop/src/ssh/forkSshCliRunner.ts`; `tunnel.ts` also groups under privacy).
+- Apps replace update buttons and install commands with a link to the fork's releases
+  (`apps/web/src/components/forkCliNotices.tsx`, `apps/mobile/.../ForkNoCliSection.tsx`).
+
+A **new** upstream way to download or suggest `t3` merges cleanly. Search what upstream added for
+callers of `ensurePinnedRuntimeInstalled`, `useServerUpdate`, `findEnvironmentUpdate`, and for
+`npx t3` and `t3.codes/install`.
+
 ### Branding and desktop identity
 
 Keep the **fork's value** of every name, app ID, data directory, color and wordmark path, inside
@@ -262,6 +280,22 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   `components/settings/settingsSearch.ts`: no usage-data notices
 - `connection/platform.ts`: no analytics device id
 - `packages/ssh/src/tunnel.ts`: remote servers run with telemetry off
+- `packages/ssh/src/tunnel.ts`, `apps/desktop/src/ssh/DesktopSshEnvironment.ts`: no SSH download
+- `apps/server/src/cloud/selfUpdate.ts`, `bootService.ts`, `pinnedRuntime.ts`, `cli/update.ts`:
+  no release download without a configured source
+- `apps/server/src/cloud/servicePreflight.ts` and its test, `cli/install.ts`, `cli/pair.ts` and its
+  test, `apps/desktop/src/backend/DesktopHomeOwner.ts`, `wsl/DesktopWslBackend.ts`,
+  `packages/client-runtime/src/preview/serverBrowserStream.ts`: no official install or `npx t3` hints
+- `components/ServerUpdateAction.tsx` and its browser test, `components/InstallT3Commands.tsx`,
+  `components/sidebar/useUpdateEverything.ts`, `components/settings/SettingsPanels.tsx`: no server
+  updates, install scripts or update tracks
+- `apps/mobile/src/features/settings/OutdatedServerUpdateSection.tsx`,
+  `SettingsEnvironmentDetailRouteScreen.tsx`: no release check
+- `packages/shared/package.json`: export for the fork's CLI switch
+- `docs/user/updating.md`, `background-service.md`, `install.md`, `cli.md`, `remote-access.md`,
+  `docs/internals/07_server-updates.md`: fork note
+- `apps/desktop/src/i18n/translations/*.json`, `apps/mobile/src/i18n/translations/*.json`: fork
+  strings
 - `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, `.github/SECURITY.md`,
   `SECURITY.md`, `CONTRIBUTING.md`: point at the fork
 - `docs/user/telemetry.md`, `docs/user/faq.md`, `docs/internals/08_product-analytics.md`: fork note

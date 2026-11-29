@@ -1,5 +1,10 @@
 # Updating T3 Code
 
+> **Threadboard:** this unofficial fork publishes no `t3` CLI and has no automatic updates. Update
+> every machine by installing the latest release from
+> [github.com/cogwal/threadboard/releases](https://github.com/cogwal/threadboard/releases). Update
+> buttons, `t3 update` and installing over SSH are off, because they would install official T3 Code.
+
 T3 Code clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 
 ## Update everything at once

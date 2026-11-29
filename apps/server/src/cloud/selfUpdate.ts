@@ -40,6 +40,7 @@ import {
   pinnedRuntimePaths,
   prunePinnedRuntimes,
 } from "./pinnedRuntime.ts";
+import { forkSelfUpdate } from "./forkCliSource.ts";
 import { bootServiceProgramOf, bootServiceUnitPath } from "./bootService.ts";
 import { runStagedServicePreflight } from "./servicePreflight.ts";
 import * as ServiceLauncherClient from "./serviceLauncherClient.ts";
@@ -302,9 +303,11 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
   });
 });
 
-export const layer = Layer.effect(ServerSelfUpdate, make()).pipe(
-  Layer.provide(ProcessRunner.layer),
-);
+// Fork (Threadboard): with no release source configured, nothing is downloaded.
+export const layer = Layer.effect(
+  ServerSelfUpdate,
+  make().pipe(Effect.flatMap(forkSelfUpdate)),
+).pipe(Layer.provide(ProcessRunner.layer));
 
 // The update outlives client sockets; progress offers to a closed queue are ignored.
 export const updateProgressStream = (
