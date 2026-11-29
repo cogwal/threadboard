@@ -97,10 +97,7 @@ export function ThreadBoardStrip(props: { stageCardKey: string | null; inert: bo
           );
           const label = gt("{title} · {status}", {
             title: card.thread.title,
-            status:
-              card.lane === "unread"
-                ? m(LANE_PRESENTATION.unread.label)
-                : m(resolveBoardStatusLabel(card)),
+            status: m(resolveBoardStatusLabel(card, card.lane)),
             $context: "a thread's title and its status",
           });
           return (

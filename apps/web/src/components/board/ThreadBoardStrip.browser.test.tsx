@@ -53,7 +53,7 @@ describe("ThreadBoardStrip", () => {
     ]);
     expect(marks[1]!.getAttribute("aria-current")).toBe("page");
     expect(marks[0]!.hasAttribute("aria-current")).toBe(false);
-    expect(marks[2]!.getAttribute("aria-label")).toBe("Thread unread · Unread");
+    expect(marks[2]!.getAttribute("aria-label")).toBe("Thread unread · Finished");
   });
 
   it("puts a thread on the stage from its mark", async () => {

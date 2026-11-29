@@ -68,4 +68,20 @@ describe("ThreadBoardCard", () => {
       expect.arrayContaining(["Open Thread a", "Decline", "Approve"]),
     );
   });
+
+  it("says Finished for a finished turn outside the Done lane, Done only in it", async () => {
+    const finished = { ...approvalCard, lane: "done", status: "ready" } satisfies BoardCard;
+    const props = { card: finished, cardKey: "env:a", onStage: true, tabStop: true } as const;
+    // Opened from Unread: read now, but held in Unread while on stage.
+    await using screen = await render(
+      <ThreadBoardCard {...props} lane="unread" onOpen={() => {}} onFocus={() => {}} />,
+    );
+    await expect.element(screen.getByText("Finished")).toBeVisible();
+
+    await screen.rerender(
+      <ThreadBoardCard {...props} lane="done" onOpen={() => {}} onFocus={() => {}} />,
+    );
+    await expect.element(screen.getByText("Done")).toBeVisible();
+    expect(screen.getByText("Finished").query()).toBeNull();
+  });
 });

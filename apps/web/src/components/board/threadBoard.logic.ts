@@ -200,12 +200,13 @@ export function countBoardLanesThatFit(width: number): number {
 
 /**
  * The lanes shown at full width, exactly as many as fit. Needs you comes first while it has
- * cards, then the lane holding the card on stage, then Unread, Working and Done. A lane the user
- * swapped in takes the last open place, so a swap always shows, even when one lane fits.
+ * cards, then the lane holding the card on stage, then Unread, Working and Done, those with
+ * cards before the empty ones. A lane the user swapped in takes the last open place, so a swap
+ * always shows, even when one lane fits.
  */
 export function resolveFullBoardLanes(input: {
   readonly fit: number;
-  readonly needsHasCards: boolean;
+  readonly lanesWithCards: ReadonlySet<BoardLane>;
   readonly stageLane: BoardLane | null;
   readonly pickedLane: BoardLane | null;
 }): ReadonlySet<BoardLane> {
@@ -213,8 +214,9 @@ export function resolveFullBoardLanes(input: {
   const add = (lane: BoardLane | null) => {
     if (lane !== null && !order.includes(lane)) order.push(lane);
   };
-  if (input.needsHasCards) add("needs");
+  if (input.lanesWithCards.has("needs")) add("needs");
   add(input.stageLane);
+  for (const lane of LANE_FOLD_ORDER) if (input.lanesWithCards.has(lane)) add(lane);
   for (const lane of LANE_FOLD_ORDER) add(lane);
   const open = order.slice(0, Math.max(1, input.fit));
   if (input.pickedLane !== null && !open.includes(input.pickedLane)) {

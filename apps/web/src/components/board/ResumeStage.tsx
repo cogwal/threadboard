@@ -22,15 +22,17 @@ export function ResumeStage() {
     stage?.kind === "draft" ? store.getDraftSession(stage.draftId)?.promotedTo == null : false,
   );
   if (stage === null) return null;
-  const title =
+  // A draft has no title yet, and "New thread" would read like the button beside it.
+  const label =
     stage.kind === "draft"
       ? draftOpen
-        ? gt("New thread")
+        ? gt("Resume draft")
         : null
       : thread !== null && thread.archivedAt === null
-        ? thread.title
+        ? gt("Resume {title}", { title: thread.title })
         : null;
-  if (title === null) return null;
+  if (label === null) return null;
+  const text = stage.kind === "draft" ? label : (thread?.title ?? label);
   const open = () => {
     if (stage.kind === "server") {
       void navigate({
@@ -48,14 +50,14 @@ export function ResumeStage() {
           size="sm"
           variant="outline"
           className="max-w-64 min-w-0 shrink"
-          aria-label={gt("Resume {title}", { title })}
+          aria-label={label}
           onClick={open}
         />
       }
-      label={gt("Resume {title}", { title })}
+      label={label}
       side="bottom"
     >
-      <span className="truncate">{title}</span>
+      <span className="truncate">{text}</span>
       <ArrowUpRightIcon aria-hidden className="text-muted-foreground" />
     </SharedTooltipTrigger>
   );

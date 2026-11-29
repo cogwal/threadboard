@@ -114,7 +114,7 @@ export function ThreadBoardPage(props: {
   const swimlanes = buildBoardSwimlanes(groups, cards);
   const fullLanes = resolveFullBoardLanes({
     fit: lanesThatFit,
-    needsHasCards: placedCards.some((entry) => entry.lane === "needs"),
+    lanesWithCards: new Set(placedCards.map((entry) => entry.lane)),
     stageLane: stagePin?.lane ?? null,
     pickedLane,
   });

@@ -95,7 +95,11 @@ describe("ThreadBoardPage", () => {
 
   it("beside the stage, folds lanes to icons and leaves rows without open cards as headers", async () => {
     await page.viewport(1440, 900);
-    board.cards = [card("a", "alpha", "unread"), card("b", "beta", "done")];
+    board.cards = [
+      card("a", "alpha", "unread"),
+      card("c", "alpha", "working"),
+      card("b", "beta", "done"),
+    ];
     await using screen = await render(
       <ThreadBoardPage placement="beside" stageCardKey={null} inert={false} />,
     );

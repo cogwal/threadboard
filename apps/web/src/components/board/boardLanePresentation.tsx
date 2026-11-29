@@ -1,5 +1,11 @@
 import { msg } from "gt-react";
-import { CircleAlertIcon, CircleCheckIcon, CircleDashedIcon, type LucideIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  CircleDotIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "../../lib/utils";
 import type { BoardLane } from "./threadBoard.logic";
@@ -26,7 +32,8 @@ export const LANE_PRESENTATION: Record<
     label: msg("Unread", { $context: "board lane" }),
     empty: msg("Nothing to read", { $context: "empty board lane" }),
     dotClassName: "bg-success",
-    icon: CircleCheckIcon,
+    // Unread and Done must differ by more than colour.
+    icon: CircleDotIcon,
     iconClassName: "text-success-foreground",
   },
   done: {
