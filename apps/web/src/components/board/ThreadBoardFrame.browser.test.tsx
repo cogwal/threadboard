@@ -189,6 +189,15 @@ describe("ThreadBoardFrame layout", () => {
     expect(board().hasAttribute("inert")).toBe(true);
   });
 
+  it("keeps a page's place on the stage behind Settings opened from it", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame("/issues");
+    expect(board().dataset.placement).toBe("beside");
+    await screen.router.navigate({ to: "/settings/general" });
+    await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));
+    expect(board().dataset.placement).toBe("beside");
+  });
+
   it("shows the board or the stage on a narrow window, with a back arrow", async () => {
     await page.viewport(800, 800);
     await using screen = await renderFrame(THREAD_PATH);

@@ -26,6 +26,8 @@ const REVEAL_ON_HOVER =
  */
 export function ThreadBoardCardActions(props: {
   card: BoardCard;
+  /** Whether Tab reaches the controls: only on the card holding the board's tab stop. */
+  tabbable: boolean;
   /** The card's surface, so the controls cover the time they sit on. */
   surfaceClassName?: string;
   children?: ReactNode;
@@ -83,6 +85,7 @@ export function ThreadBoardCardActions(props: {
               <button
                 type="button"
                 aria-label={readToggle.label}
+                tabIndex={props.tabbable ? 0 : -1}
                 onClick={readToggle.onClick}
                 className={buttonClassName}
               />
@@ -101,6 +104,7 @@ export function ThreadBoardCardActions(props: {
                     <button
                       type="button"
                       aria-label={gt("Snooze thread")}
+                      tabIndex={props.tabbable ? 0 : -1}
                       className={buttonClassName}
                     />
                   }
@@ -145,6 +149,7 @@ export function ThreadBoardCardActions(props: {
             <button
               type="button"
               aria-label={gt("Settle thread")}
+              tabIndex={props.tabbable ? 0 : -1}
               onClick={() => void settleThread(threadRef)}
               className={buttonClassName}
             />

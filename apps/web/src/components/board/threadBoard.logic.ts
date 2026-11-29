@@ -152,13 +152,13 @@ function compareActivity(
 
 // Keep BOARD_STAGE_WIDTH in step with the board's width class in ThreadBoardPage.
 export const BOARD_STAGE_WIDTH = { min: 420, share: 0.4, max: 680 } as const;
-const LANE_MIN_WIDTH = 220;
+const LANE_MIN_WIDTH = 200;
 const SLIM_LANE_WIDTH = 40;
 const LANE_GAP = 10;
-// The scroller's side padding, plus room for a classic scrollbar.
-const BOARD_INSET = 48;
-/** Lanes keep their full width in this order when not all fit: what needs you first. */
-const LANE_FOLD_ORDER: ReadonlyArray<BoardLane> = ["needs", "unread", "working", "done"];
+// The scroller's side padding.
+const BOARD_INSET = 32;
+/** After Needs you (while it has cards) and the card on stage, lanes stay open in this order. */
+const LANE_FOLD_ORDER: ReadonlyArray<BoardLane> = ["unread", "working", "done", "needs"];
 
 /** The board's width: the whole window, or its share beside the stage. */
 export function resolveBoardWidth(viewportWidth: number, besideStage: boolean): number {
@@ -185,19 +185,28 @@ export function countBoardLanesThatFit(width: number): number {
 }
 
 /**
- * The lanes shown at full width. The lane holding the card on stage never folds, and neither does
- * the lane the user last swapped in, even when that is more than fit.
+ * The lanes shown at full width, exactly as many as fit. Needs you comes first while it has
+ * cards, then the lane holding the card on stage, then Unread, Working and Done. A lane the user
+ * swapped in takes the last open place, so a swap always shows, even when one lane fits.
  */
 export function resolveFullBoardLanes(input: {
   readonly fit: number;
+  readonly needsHasCards: boolean;
   readonly stageLane: BoardLane | null;
   readonly pickedLane: BoardLane | null;
 }): ReadonlySet<BoardLane> {
-  const pinned = new Set<BoardLane>();
-  if (input.stageLane !== null) pinned.add(input.stageLane);
-  if (input.pickedLane !== null) pinned.add(input.pickedLane);
-  const order = [...pinned, ...LANE_FOLD_ORDER.filter((lane) => !pinned.has(lane))];
-  return new Set(order.slice(0, Math.max(input.fit, pinned.size)));
+  const order: BoardLane[] = [];
+  const add = (lane: BoardLane | null) => {
+    if (lane !== null && !order.includes(lane)) order.push(lane);
+  };
+  if (input.needsHasCards) add("needs");
+  add(input.stageLane);
+  for (const lane of LANE_FOLD_ORDER) add(lane);
+  const open = order.slice(0, Math.max(1, input.fit));
+  if (input.pickedLane !== null && !open.includes(input.pickedLane)) {
+    open[open.length - 1] = input.pickedLane;
+  }
+  return new Set(open);
 }
 
 export type BoardArrowKey = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight";

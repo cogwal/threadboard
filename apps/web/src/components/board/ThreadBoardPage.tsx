@@ -1,7 +1,15 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, SearchIcon, SquarePenIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
+  SearchIcon,
+  SquarePenIcon,
+  type LucideIcon,
+} from "lucide-react";
 import {
   useLayoutEffect,
   useRef,
@@ -42,41 +50,51 @@ import {
   type BoardLane,
 } from "./threadBoard.logic";
 
-const LANE_PRESENTATION: Record<BoardLane, { label: string; empty: string; dotClassName: string }> =
-  {
-    needs: {
-      label: msg("Needs you", { $context: "board lane" }),
-      empty: msg("Nothing waiting", { $context: "empty board lane" }),
-      dotClassName: "bg-warning",
-    },
-    working: {
-      label: msg("Working", { $context: "board lane" }),
-      empty: msg("Nothing running", { $context: "empty board lane" }),
-      dotClassName: "bg-info",
-    },
-    unread: {
-      label: msg("Unread", { $context: "board lane" }),
-      empty: msg("Nothing to read", { $context: "empty board lane" }),
-      dotClassName: "bg-success",
-    },
-    done: {
-      label: msg("Done", { $context: "board lane" }),
-      empty: msg("Nothing done", { $context: "empty board lane" }),
-      dotClassName: "bg-muted-foreground/50",
-    },
-  };
+const LANE_PRESENTATION: Record<
+  BoardLane,
+  { label: string; empty: string; dotClassName: string; icon: LucideIcon; iconClassName: string }
+> = {
+  needs: {
+    label: msg("Needs you", { $context: "board lane" }),
+    empty: msg("Nothing waiting", { $context: "empty board lane" }),
+    dotClassName: "bg-warning",
+    icon: CircleAlertIcon,
+    iconClassName: "text-warning-foreground",
+  },
+  working: {
+    label: msg("Working", { $context: "board lane" }),
+    empty: msg("Nothing running", { $context: "empty board lane" }),
+    dotClassName: "bg-info",
+    icon: CircleDashedIcon,
+    iconClassName: "text-info-foreground",
+  },
+  unread: {
+    label: msg("Unread", { $context: "board lane" }),
+    empty: msg("Nothing to read", { $context: "empty board lane" }),
+    dotClassName: "bg-success",
+    icon: CircleCheckIcon,
+    iconClassName: "text-success-foreground",
+  },
+  done: {
+    label: msg("Done", { $context: "board lane" }),
+    empty: msg("Nothing done", { $context: "empty board lane" }),
+    dotClassName: "bg-muted-foreground/50",
+    icon: CircleCheckIcon,
+    iconClassName: "text-muted-foreground",
+  },
+};
 
 /** The whole window, the narrow column beside the stage, or out of sight on a narrow window. */
 export type BoardPlacement = "full" | "beside" | "hidden";
 
 /**
  * Every thread, in project swimlanes crossed with state lanes. It is home and the navigation:
- * it fills the window, or narrows beside the stage (ThreadBoardStage), folding the lanes that do
+ * it fills the window, or narrows beside the stage (ThreadBoardFrame), folding the lanes that do
  * not fit into slim count columns.
  */
 export function ThreadBoardPage(props: {
   placement: BoardPlacement;
-  /** The card whose thread is on the stage: its lane never folds and it shows a ring. */
+  /** The card whose thread is on the stage: it keeps its lane until you leave it, and is marked. */
   stageCardKey: string | null;
   inert: boolean;
 }) {
@@ -89,6 +107,21 @@ export function ThreadBoardPage(props: {
   const projectLabels = useBoardProjectLabels();
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [focusedCardKey, setFocusedCardKey] = useState<string | null>(null);
+  // The card on stage stays in the lane it was in when opened (an Unread card stays in Unread,
+  // a run finishing does not move it) and takes its real lane once you leave it.
+  const [stagePin, setStagePin] = useState<{ key: string; lane: BoardLane } | null>(null);
+  if ((stagePin?.key ?? null) !== props.stageCardKey) {
+    const openedLane =
+      props.stageCardKey === null
+        ? undefined
+        : boardCards.find((card) => cardKey(card) === props.stageCardKey)?.lane;
+    if (props.stageCardKey !== null && openedLane !== undefined) {
+      setStagePin({ key: props.stageCardKey, lane: openedLane });
+    } else if (stagePin !== null) {
+      setStagePin(null);
+    }
+  }
   const scrollRef = useRef<HTMLDivElement>(null);
   // A lane swapped in holds until the board changes level.
   const [picked, setPicked] = useState<{ placement: BoardPlacement; lane: BoardLane } | null>(null);
@@ -110,34 +143,75 @@ export function ThreadBoardPage(props: {
     countBoardLanesThatFit(resolveBoardWidth(window.innerWidth, compact)),
   );
 
+  const placedCards = boardCards.map((card) => ({
+    card,
+    thread: card.thread,
+    activityAt: card.activityAt,
+    lane: stagePin !== null && cardKey(card) === stagePin.key ? stagePin.lane : card.lane,
+  }));
   const needle = query.trim().toLowerCase();
   const cards = needle
-    ? boardCards.filter((card) => card.thread.title.toLowerCase().includes(needle))
-    : boardCards;
+    ? placedCards.filter((entry) => entry.thread.title.toLowerCase().includes(needle))
+    : placedCards;
   const swimlanes = buildBoardSwimlanes(groups, cards);
-  const stageLane =
-    props.stageCardKey === null
-      ? null
-      : (boardCards.find((card) => cardKey(card) === props.stageCardKey)?.lane ?? null);
-  const fullLanes = resolveFullBoardLanes({ fit: lanesThatFit, stageLane, pickedLane });
+  const fullLanes = resolveFullBoardLanes({
+    fit: lanesThatFit,
+    needsHasCards: placedCards.some((entry) => entry.lane === "needs"),
+    stageLane: stagePin?.lane ?? null,
+    pickedLane,
+  });
   const gridTemplateColumns = BOARD_LANES.map((lane) =>
     fullLanes.has(lane) ? "minmax(0, 1fr)" : "2.5rem",
   ).join(" ");
   const fullLanesKey = BOARD_LANES.filter((lane) => fullLanes.has(lane)).join();
   const visible = props.placement !== "hidden";
+  // Beside the stage, a swimlane with nothing in its open lanes keeps only its header.
+  const rowHasOpenCards = (lanes: Readonly<Record<BoardLane, ReadonlyArray<unknown>>>) =>
+    BOARD_LANES.some((lane) => fullLanes.has(lane) && lanes[lane].length > 0);
+  const shownRows = swimlanes.filter(
+    ({ group, lanes }) => !collapsed.has(group.projectKey) && (!compact || rowHasOpenCards(lanes)),
+  );
+  const shownCardKeys = shownRows.flatMap(({ lanes }) =>
+    BOARD_LANES.filter((lane) => fullLanes.has(lane)).flatMap((lane) => lanes[lane].map(cardKey)),
+  );
+  const tabStopKey =
+    [focusedCardKey, props.stageCardKey].find(
+      (key): key is string => key !== null && shownCardKeys.includes(key),
+    ) ??
+    shownCardKeys[0] ??
+    null;
 
   // Once per layout: the placement, the lanes shown, the end of the width transition, the card.
   const scrolledLayoutRef = useRef<string | null>(null);
+  const lastStageCardKeyRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the board's DOM so the card on stage stays in view when the board's layout changes
   useLayoutEffect(() => {
-    const layout = [visible, props.stageCardKey, fullLanesKey, settledPlacement].join("|");
-    if (!visible || props.stageCardKey === null || scrolledLayoutRef.current === layout) return;
+    const layout = [props.placement, props.stageCardKey, fullLanesKey, settledPlacement].join("|");
+    if (!visible || scrolledLayoutRef.current === layout) return;
     scrolledLayoutRef.current = layout;
-    findCardElement(scrollRef.current, props.stageCardKey)?.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-    });
-  }, [visible, props.stageCardKey, fullLanesKey, settledPlacement, scrollRef]);
+    const scroller = scrollRef.current;
+    if (props.stageCardKey !== null) {
+      lastStageCardKeyRef.current = props.stageCardKey;
+      findCardElement(scroller, props.stageCardKey)?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+    } else if (props.placement === "full" && scroller !== null) {
+      // Back on the full board, the narrow board's offset lands mid-board: start at the top and
+      // only scroll as far as the card just left.
+      scroller.scrollTop = 0;
+      const left = lastStageCardKeyRef.current;
+      if (left !== null) findCardElement(scroller, left)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [
+    visible,
+    props.placement,
+    props.stageCardKey,
+    fullLanesKey,
+    settledPlacement,
+    scrollRef,
+    lastStageCardKeyRef,
+  ]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rings the card a just-sent thread became, once the board can show it; DOM animation only
   useLayoutEffect(() => {
@@ -160,11 +234,9 @@ export function ThreadBoardPage(props: {
     const current =
       event.target instanceof HTMLElement ? event.target.dataset.boardCard : undefined;
     if (current === undefined || !ARROW_KEYS.has(event.key)) return;
-    const grid = swimlanes
-      .filter(({ group }) => !collapsed.has(group.projectKey))
-      .map(({ lanes }) =>
-        BOARD_LANES.filter((lane) => fullLanes.has(lane)).map((lane) => lanes[lane].map(cardKey)),
-      );
+    const grid = shownRows.map(({ lanes }) =>
+      BOARD_LANES.filter((lane) => fullLanes.has(lane)).map((lane) => lanes[lane].map(cardKey)),
+    );
     const target = resolveBoardArrowTarget(grid, current, event.key as BoardArrowKey);
     if (target === null) return;
     event.preventDefault();
@@ -323,10 +395,7 @@ export function ThreadBoardPage(props: {
                     label={showLaneLabel(lane, count)}
                     side="bottom"
                   >
-                    <span
-                      aria-hidden
-                      className={cn("size-2 rounded-full", LANE_PRESENTATION[lane].dotClassName)}
-                    />
+                    <LaneIcon lane={lane} />
                   </SharedTooltipTrigger>
                 );
               })}
@@ -371,7 +440,7 @@ export function ThreadBoardPage(props: {
                       )}
                     </span>
                   </button>
-                  {isCollapsed ? null : (
+                  {isCollapsed || (compact && !rowHasOpenCards(lanes)) ? null : (
                     <div className="mt-1 grid grow gap-2.5" style={{ gridTemplateColumns }}>
                       {BOARD_LANES.map((lane) => {
                         const laneCards = lanes[lane];
@@ -380,6 +449,8 @@ export function ThreadBoardPage(props: {
                             <button
                               key={lane}
                               type="button"
+                              // The lane heads above carry the swap for the keyboard.
+                              tabIndex={-1}
                               aria-label={showLaneLabel(lane, laneCards.length)}
                               onClick={() => pickLane(lane)}
                               className="flex min-h-13 flex-col items-center gap-1.5 self-start rounded-xl border border-dashed py-2 text-xs font-semibold text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -391,9 +462,9 @@ export function ThreadBoardPage(props: {
                               ) : (
                                 <>
                                   <span>{laneCards.length}</span>
-                                  {laneCards.slice(0, SLIM_LANE_DOTS).map((card) => (
+                                  {laneCards.slice(0, SLIM_LANE_DOTS).map((entry) => (
                                     <span
-                                      key={cardKey(card)}
+                                      key={cardKey(entry)}
                                       aria-hidden
                                       className={cn(
                                         "size-1.5 rounded-full",
@@ -406,7 +477,17 @@ export function ThreadBoardPage(props: {
                             </button>
                           );
                         }
-                        // Empty lanes stay short, so a calm board does not read as broken.
+                        // Empty lanes stay short, so a calm board does not read as broken; beside
+                        // the stage they shrink to a thin cell, the room goes to cards.
+                        if (laneCards.length === 0 && compact) {
+                          return (
+                            <div
+                              key={lane}
+                              aria-hidden
+                              className="h-3 self-start rounded-lg border border-dashed"
+                            />
+                          );
+                        }
                         return laneCards.length === 0 ? (
                           <div
                             key={lane}
@@ -417,15 +498,19 @@ export function ThreadBoardPage(props: {
                         ) : (
                           <div
                             key={lane}
+                            data-board-lane={lane}
                             className="flex min-h-13 min-w-0 flex-col gap-1.5 rounded-xl border bg-muted/60 p-1.5"
                           >
-                            {laneCards.map((card) => (
+                            {laneCards.map((entry) => (
                               <ThreadBoardCard
-                                key={card.thread.id}
-                                card={card}
-                                cardKey={cardKey(card)}
-                                onStage={cardKey(card) === props.stageCardKey}
-                                onOpen={() => openThread(card.thread)}
+                                key={entry.thread.id}
+                                card={entry.card}
+                                cardKey={cardKey(entry)}
+                                lane={entry.lane}
+                                onStage={cardKey(entry) === props.stageCardKey}
+                                tabStop={cardKey(entry) === tabStopKey}
+                                onOpen={() => openThread(entry.thread)}
+                                onFocus={() => setFocusedCardKey(cardKey(entry))}
                               />
                             ))}
                           </div>
@@ -452,7 +537,13 @@ const ARROW_KEYS: ReadonlySet<string> = new Set([
   "ArrowRight",
 ]);
 
-const cardKey = (card: BoardCard) => `${card.thread.environmentId}:${card.thread.id}`;
+const cardKey = (card: { readonly thread: Pick<BoardCard["thread"], "environmentId" | "id"> }) =>
+  `${card.thread.environmentId}:${card.thread.id}`;
+
+function LaneIcon(props: { lane: BoardLane }) {
+  const { icon: Icon, iconClassName } = LANE_PRESENTATION[props.lane];
+  return <Icon aria-hidden className={cn("size-3.5", iconClassName)} />;
+}
 
 function findCardElement(scroller: HTMLElement | null, key: string) {
   return scroller?.querySelector<HTMLElement>(`[data-board-card="${CSS.escape(key)}"]`) ?? null;

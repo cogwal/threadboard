@@ -128,14 +128,18 @@ describe("lane folding", () => {
   const fullLanesAt = (
     viewportWidth: number,
     besideStage: boolean,
-    stageLane: BoardLane | null = null,
-    pickedLane: BoardLane | null = null,
+    options: {
+      needsHasCards?: boolean;
+      stageLane?: BoardLane | null;
+      pickedLane?: BoardLane | null;
+    } = {},
   ) =>
     [
       ...resolveFullBoardLanes({
         fit: countBoardLanesThatFit(resolveBoardWidth(viewportWidth, besideStage)),
-        stageLane,
-        pickedLane,
+        needsHasCards: options.needsHasCards ?? false,
+        stageLane: options.stageLane ?? null,
+        pickedLane: options.pickedLane ?? null,
       }),
     ].toSorted();
 
@@ -148,36 +152,45 @@ describe("lane folding", () => {
 
   it("shows every lane when the board fills a desktop window", () => {
     expect(countBoardLanesThatFit(1280)).toBe(4);
-    expect(countBoardLanesThatFit(960)).toBe(4);
-    expect(fullLanesAt(1440, false, "done")).toEqual(["done", "needs", "unread", "working"]);
+    expect(countBoardLanesThatFit(900)).toBe(4);
+    expect(fullLanesAt(1440, false, { stageLane: "done" })).toEqual([
+      "done",
+      "needs",
+      "unread",
+      "working",
+    ]);
   });
 
   it("folds lanes as the board narrows, keeping at least one", () => {
     expect(countBoardLanesThatFit(800)).toBe(3);
     expect(countBoardLanesThatFit(BOARD_STAGE_WIDTH.max)).toBe(2);
+    expect(countBoardLanesThatFit(resolveBoardWidth(1440, true))).toBe(2);
     expect(countBoardLanesThatFit(BOARD_STAGE_WIDTH.min)).toBe(1);
     expect(countBoardLanesThatFit(200)).toBe(1);
   });
 
-  it("keeps Needs you and Unread open first when nothing is on stage", () => {
-    expect(fullLanesAt(1700, true)).toEqual(["needs", "unread"]);
-    expect(fullLanesAt(900, true)).toEqual(["needs"]);
+  it("keeps Needs you open while it has cards, then the card on stage's lane", () => {
+    expect(fullLanesAt(1440, true, { needsHasCards: true, stageLane: "done" })).toEqual([
+      "done",
+      "needs",
+    ]);
+    expect(fullLanesAt(900, true, { needsHasCards: true, stageLane: "done" })).toEqual(["needs"]);
+    expect(fullLanesAt(900, true, { stageLane: "done" })).toEqual(["done"]);
   });
 
-  it("never folds the lane holding the card on stage", () => {
-    for (const lane of ["needs", "working", "unread", "done"] as const) {
-      for (const viewportWidth of [700, 1100, 1700, 2560]) {
-        expect(fullLanesAt(viewportWidth, true, lane)).toContain(lane);
-      }
-    }
-    expect(fullLanesAt(1700, true, "done")).toEqual(["done", "needs"]);
-    expect(fullLanesAt(900, true, "working")).toEqual(["working"]);
+  it("opens Unread, then Working, then Done, and an empty Needs you last", () => {
+    expect(fullLanesAt(1440, true)).toEqual(["unread", "working"]);
+    expect(fullLanesAt(800, false)).toEqual(["done", "unread", "working"]);
+    expect(fullLanesAt(1440, true, { stageLane: "unread" })).toEqual(["unread", "working"]);
   });
 
-  it("swaps a picked lane in beside the stage lane, even when only one fits", () => {
-    expect(fullLanesAt(1700, true, "working", "done")).toEqual(["done", "working"]);
-    expect(fullLanesAt(900, true, "working", "unread")).toEqual(["unread", "working"]);
-    expect(fullLanesAt(900, true, null, "done")).toEqual(["done"]);
-    expect(fullLanesAt(1700, true, "working", "working")).toEqual(["needs", "working"]);
+  it("swaps a picked lane in for the last open one, so exactly the lanes that fit show", () => {
+    expect(fullLanesAt(900, true, { stageLane: "working", pickedLane: "unread" })).toEqual([
+      "unread",
+    ]);
+    expect(
+      fullLanesAt(1440, true, { needsHasCards: true, stageLane: "working", pickedLane: "done" }),
+    ).toEqual(["done", "needs"]);
+    expect(fullLanesAt(1440, true, { pickedLane: "unread" })).toEqual(["unread", "working"]);
   });
 });

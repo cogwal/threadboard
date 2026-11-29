@@ -4,7 +4,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useLocation, useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ArrowLeftIcon, XIcon } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useComposerDraftStore } from "../../composerDraftStore";
@@ -44,7 +44,10 @@ export function ThreadBoardFrame(props: { children: ReactNode }) {
 function BoardAndStage(props: { children: ReactNode }) {
   const router = useRouter();
   const { shownTarget: target, modalOpen } = useShownThreadRouteTarget();
-  const onHome = useLocation({ select: (location) => location.pathname === "/" });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  // Settings and Usage open as a modal over the page or thread behind them, which keeps its place.
+  const [stagePathname, setStagePathname] = useState(() => (modalOpen ? "/" : pathname));
+  if (!modalOpen && stagePathname !== pathname) setStagePathname(pathname);
   const hasProjects = useProjects().length > 0;
   const narrow = useMediaQuery({ max: NARROW_WINDOW });
   const panelThreadKey = useStagePanelThreadKey(target);
@@ -57,8 +60,7 @@ function BoardAndStage(props: { children: ReactNode }) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers the Esc shortcut for as long as the board is on
   useEffect(() => registerEscapeToBoard(router), [router]);
 
-  // Settings and Usage open as a modal over what is behind them: a thread, or the board alone.
-  const staged = target !== null || (!modalOpen && !onHome);
+  const staged = target !== null || stagePathname !== "/";
   const placement: BoardPlacement | null = !hasProjects
     ? null
     : !staged

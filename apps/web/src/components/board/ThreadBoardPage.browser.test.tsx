@@ -1,0 +1,108 @@
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { ReactNode } from "react";
+import { page } from "vite-plus/test/browser";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { render } from "../../../test/render";
+import type { BoardCard, BoardLane } from "./threadBoard.logic";
+
+const board = vi.hoisted(() => ({ cards: [] as BoardCard[] }));
+
+// Cards and projects come from the shells; these tests hand the board its cards directly.
+vi.mock(import("./useBoardCards"), () => ({
+  useBoardThreads: () => ({ cards: board.cards, snoozed: [], settled: [] }),
+}));
+vi.mock(import("../../hooks/useSidebarProjectGroups"), () => ({
+  useSidebarProjectGroups: (() => [
+    { projectKey: "alpha", displayName: "Alpha", memberProjectRefs: [projectRef("alpha")] },
+    { projectKey: "beta", displayName: "Beta", memberProjectRefs: [projectRef("beta")] },
+  ]) as never,
+}));
+vi.mock(import("./useBoardProjectLabels"), () => ({ useBoardProjectLabels: () => new Map() }));
+vi.mock(import("../ProjectFavicon"), () => ({ ProjectFavicon: (() => null) as never }));
+vi.mock(import("./ThreadBoardCardActions"), () => ({
+  ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
+}));
+vi.mock(import("./ThreadBoardShelves"), () => ({
+  ThreadBoardShelves: (() => null) as never,
+  ThreadBoardMenu: (() => null) as never,
+}));
+vi.mock(import("./ThreadBoardUtilities"), () => ({
+  ThreadBoardUtilities: (() => null) as never,
+  ThreadBoardUpdatePill: (() => null) as never,
+}));
+
+import { ThreadBoardPage } from "./ThreadBoardPage";
+
+function projectRef(project: string) {
+  return { environmentId: EnvironmentId.make("env"), projectId: ProjectId.make(project) };
+}
+
+function card(id: string, project: string, lane: BoardLane): BoardCard {
+  return {
+    lane,
+    status: "ready",
+    activityAt: "2026-11-29T10:00:00.000Z",
+    thread: {
+      id: ThreadId.make(id),
+      environmentId: EnvironmentId.make("env"),
+      projectId: ProjectId.make(project),
+      title: `Thread ${id}`,
+      pullRequests: [],
+      latestRun: null,
+    } as never,
+  };
+}
+
+const laneOf = (id: string) =>
+  page
+    .getByRole("button", { name: `Open Thread ${id}` })
+    .element()
+    .closest<HTMLElement>("[data-board-lane]")?.dataset.boardLane;
+
+describe("ThreadBoardPage", () => {
+  it("keeps the card on stage in the lane it was opened from until you leave it", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "unread"), card("b", "alpha", "working")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    expect(laneOf("a")).toBe("unread");
+
+    // Opening it marks it read: its real lane is Done now, but it stays put while on stage.
+    board.cards = [card("a", "alpha", "done"), card("b", "alpha", "working")];
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    expect(laneOf("a")).toBe("unread");
+
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(laneOf("a")).toBe("done");
+  });
+
+  it("gives the board one tab stop, on the card on stage", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "unread"), card("b", "alpha", "unread")];
+    await using _screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey="env:b" inert={false} />,
+    );
+    const stops = [...document.querySelectorAll<HTMLElement>("[data-board-card]")].filter(
+      (element) => element.tabIndex === 0,
+    );
+    expect(stops.map((element) => element.dataset.boardCard)).toEqual(["env:b"]);
+  });
+
+  it("beside the stage, folds lanes to icons and leaves rows without open cards as headers", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "unread"), card("b", "beta", "done")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey={null} inert={false} />,
+    );
+    // Two lanes fit at 1440px: Unread and Working open, Needs you and Done fold.
+    const doneHead = screen.getByRole("button", { name: "Show Done (1)" });
+    expect(doneHead.element().querySelector("svg")).not.toBeNull();
+    expect(laneOf("a")).toBe("unread");
+    expect(page.getByRole("button", { name: "Open Thread b" }).query()).toBeNull();
+    expect(screen.getByRole("button", { name: /Beta/ }).query()).not.toBeNull();
+  });
+});
