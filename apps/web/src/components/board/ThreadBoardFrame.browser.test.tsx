@@ -11,6 +11,8 @@ import {
   type AnyRouter,
 } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -81,10 +83,31 @@ function Composer() {
   );
 }
 
+// The real composer is a ProseMirror editor, which prevents the default of every Esc; when its
+// own menu is open it also stops the Esc from propagating, as the real composer does.
+const editorMenu = { open: false };
+function RichComposer() {
+  const editor = useEditor({
+    extensions: [StarterKit],
+    editorProps: {
+      attributes: { "aria-label": "Rich composer", role: "textbox" },
+      handleKeyDown: (_view, event) => {
+        if (event.key !== "Escape" || !editorMenu.open) return false;
+        editorMenu.open = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+      },
+    },
+  });
+  return <EditorContent editor={editor} />;
+}
+
 function StageView() {
   return (
     <main>
       <Composer />
+      <RichComposer />
       <button
         type="button"
         onKeyDown={(event) => {
@@ -358,6 +381,47 @@ describe("Esc on the stage", () => {
 
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+
+  it("goes straight back from the real (ProseMirror) composer when it is empty", async () => {
+    await using screen = await renderFrame(THREAD_PATH);
+    await userEvent.click(screen.getByRole("textbox", { name: "Rich composer" }));
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+
+  it("lets the real composer with text take the first Esc, and goes back on the second", async () => {
+    await using screen = await renderFrame(THREAD_PATH);
+    const editor = screen.getByRole("textbox", { name: "Rich composer" });
+    await userEvent.click(editor);
+    await userEvent.keyboard("half a thought");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.pathname()).toBe(THREAD_PATH);
+    expect(document.activeElement).not.toBe(editor.element());
+
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+
+  it("leaves an Esc the real composer used to close its own menu", async () => {
+    await using screen = await renderFrame(THREAD_PATH);
+    await userEvent.click(screen.getByRole("textbox", { name: "Rich composer" }));
+    editorMenu.open = true;
+    using _menu = { [Symbol.dispose]: () => void (editorMenu.open = false) };
+    await userEvent.keyboard("{Escape}");
+    expect(screen.pathname()).toBe(THREAD_PATH);
+    expect(editorMenu.open).toBe(false);
+  });
+
+  it("steps the right panel back from the real composer too", async () => {
+    await page.viewport(1280, 800);
+    using _levels = resetLevels();
+    using _panel = openRightPanel("environment-1:thread-1");
+    await using screen = await renderFrame(THREAD_PATH);
+    await userEvent.click(screen.getByRole("textbox", { name: "Rich composer" }));
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(panelOf("environment-1:thread-1").isOpen).toBe(false));
+    expect(screen.pathname()).toBe(THREAD_PATH);
   });
 
   it("goes back from a draft", async () => {

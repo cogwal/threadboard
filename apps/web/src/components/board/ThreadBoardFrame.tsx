@@ -288,7 +288,8 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
     {},
     {
       observe: (event, consumed) => {
-        if (consumed || event.repeat || event.isComposing || event.key !== "Escape") return;
+        if (event.repeat || event.isComposing || event.key !== "Escape") return;
+        if (consumed && !preventedOnlyByProseMirror(event)) return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const target = readStageTarget(router);
         if (target === null || keyBelongsElsewhere(event)) return;
@@ -371,6 +372,19 @@ function boardFolded(target: ThreadRouteTarget): boolean {
 function surfaceLauncherClaims(key: string): boolean {
   const keys = document.querySelector("[data-surface-launcher-keys]");
   return (keys?.getAttribute("data-surface-launcher-keys") ?? "").toLowerCase().includes(key);
+}
+
+/**
+ * ProseMirror (the composer) prevents the default of every Esc it sees, and the dispatcher then
+ * runs no scope at all. An Esc the composer really uses (its menu, a suggestion, dictation) also
+ * stops propagating, so a prevented Esc from an editor that still arrives here is unclaimed.
+ */
+function preventedOnlyByProseMirror(event: KeyboardEvent): boolean {
+  return (
+    event.defaultPrevented &&
+    event.target instanceof Element &&
+    event.target.closest(".ProseMirror") !== null
+  );
 }
 
 function fieldHasText(target: EventTarget | null) {
