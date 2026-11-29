@@ -265,20 +265,31 @@ export function resolveBoardArrowTarget(
   return null;
 }
 
-/** Most project marks the strip shows; the board icon opens the rest. */
-const STRIP_MARK_LIMIT = 7;
+/** Most project marks the strip shows; a "+N" button opens the board for the rest. */
+export const STRIP_MARK_LIMIT = 7;
 
 /**
- * The threads the folded board keeps in reach: Needs you (oldest wait first), then Unread
- * (newest first), at most `limit`.
+ * The threads the folded board keeps in reach, at most `limit` marks: Needs you (oldest wait
+ * first), then Unread (newest first), and always the thread on stage, whatever its lane. When
+ * they do not all fit, the last place goes to a "+N" button, so `hidden` counts the rest.
  */
 export function resolveStripMarks<C extends Pick<BoardSwimlaneCard, "lane" | "activityAt">>(
   cards: ReadonlyArray<C>,
-  limit = STRIP_MARK_LIMIT,
-): ReadonlyArray<C> {
+  options: { readonly limit: number; readonly stage: C | null },
+): { readonly marks: ReadonlyArray<C>; readonly hidden: number } {
   const needs = cards.filter((card) => card.lane === "needs").toSorted(compareActivity);
   const unread = cards
     .filter((card) => card.lane === "unread")
     .toSorted((a, b) => compareActivity(b, a));
-  return [...needs, ...unread].slice(0, limit);
+  const { stage } = options;
+  const attention = [...needs, ...unread];
+  const pool = stage !== null && !attention.includes(stage) ? [...attention, stage] : attention;
+  const limit = Math.max(0, options.limit);
+  if (pool.length <= limit) return { marks: pool, hidden: 0 };
+  const room = Math.max(0, limit - 1);
+  let marks = pool.slice(0, room);
+  if (stage !== null && room > 0 && !marks.includes(stage)) {
+    marks = [...pool.slice(0, room - 1), stage];
+  }
+  return { marks, hidden: pool.length - marks.length };
 }

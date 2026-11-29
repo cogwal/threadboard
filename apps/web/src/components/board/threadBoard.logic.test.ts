@@ -233,31 +233,43 @@ describe("resolveStripMarks", () => {
     lane,
     activityAt: `2026-11-29T10:${String(minute).padStart(2, "0")}:00.000Z`,
   });
+  const ids = (marks: ReadonlyArray<{ id: string }>) => marks.map((mark) => mark.id);
 
   it("keeps Needs you oldest first, then Unread newest first, and skips the other lanes", () => {
-    const marks = resolveStripMarks([
-      card("unread-old", "unread", 1),
-      card("needs-new", "needs", 9),
-      card("working", "working", 5),
-      card("unread-new", "unread", 8),
-      card("needs-old", "needs", 2),
-      card("done", "done", 7),
-    ]);
-    expect(marks.map((mark) => mark.id)).toEqual([
-      "needs-old",
-      "needs-new",
-      "unread-new",
-      "unread-old",
-    ]);
+    const { marks, hidden } = resolveStripMarks(
+      [
+        card("unread-old", "unread", 1),
+        card("needs-new", "needs", 9),
+        card("working", "working", 5),
+        card("unread-new", "unread", 8),
+        card("needs-old", "needs", 2),
+        card("done", "done", 7),
+      ],
+      { limit: 7, stage: null },
+    );
+    expect(ids(marks)).toEqual(["needs-old", "needs-new", "unread-new", "unread-old"]);
+    expect(hidden).toBe(0);
   });
 
-  it("stops at the limit, Needs you first", () => {
-    const cards = [
-      ...Array.from({ length: 5 }, (_, index) => card(`unread-${index}`, "unread", index)),
-      ...Array.from({ length: 5 }, (_, index) => card(`needs-${index}`, "needs", index)),
-    ];
-    const marks = resolveStripMarks(cards);
-    expect(marks).toHaveLength(7);
-    expect(marks.filter((mark) => mark.lane === "needs")).toHaveLength(5);
+  it("gives the thread on stage a mark in any lane", () => {
+    const done = card("done", "done", 7);
+    const { marks } = resolveStripMarks([card("needs", "needs", 1), done], {
+      limit: 7,
+      stage: done,
+    });
+    expect(ids(marks)).toEqual(["needs", "done"]);
+  });
+
+  it("keeps the last place for +N when they do not fit, and the thread on stage in", () => {
+    const cards = Array.from({ length: 9 }, (_, index) => card(`needs-${index}`, "needs", index));
+    const stage = cards[8]!;
+    const { marks, hidden } = resolveStripMarks(cards, { limit: 7, stage });
+    expect(ids(marks)).toEqual(["needs-0", "needs-1", "needs-2", "needs-3", "needs-4", "needs-8"]);
+    expect(hidden).toBe(3);
+  });
+
+  it("shows only +N when a short window has room for one", () => {
+    const cards = [card("a", "needs", 1), card("b", "needs", 2)];
+    expect(resolveStripMarks(cards, { limit: 1, stage: null })).toEqual({ marks: [], hidden: 2 });
   });
 });

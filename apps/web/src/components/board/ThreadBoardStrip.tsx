@@ -1,19 +1,31 @@
 import { useGT, useMessages } from "gt-react";
 import { SquareKanbanIcon, PlusIcon } from "lucide-react";
-import type { MouseEvent, ReactNode } from "react";
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 
 import { isElectron } from "~/env";
 import { cn } from "../../lib/utils";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { boardKeyFree } from "./boardKeys";
 import { LANE_PRESENTATION, LaneIcon } from "./boardLanePresentation";
 import { setBoardFlyoutOpen, useBoardLevels } from "./boardLevels";
 import { resolveBoardStatusLabel } from "./ThreadBoardCard";
-import { resolveStripMarks, type BoardCard, type BoardLane } from "./threadBoard.logic";
+import {
+  resolveStripMarks,
+  STRIP_MARK_LIMIT,
+  type BoardCard,
+  type BoardLane,
+} from "./threadBoard.logic";
 import type { BoardProjectLabel } from "./useBoardProjectLabels";
 import { boardCardKey } from "./useStagePin";
 
-const STRIP_LANES: ReadonlyArray<BoardLane> = ["needs", "working", "unread"];
+// Needs you is the board icon's badge.
+const STRIP_LANES: ReadonlyArray<BoardLane> = ["working", "unread"];
+// A mark's slot: its height (min-h-8.5) plus the column's gap (gap-1).
+const MARK_SLOT = 38;
+// The strip's fixed parts, with room to spare: the title bar band (up to 52px), the board icon
+// and two lane counts (3 slots), the dividers, New thread and the bottom padding.
+const STRIP_CHROME = 52 + 3 * MARK_SLOT + 24 + MARK_SLOT + 10;
 
 /** A card in the lane the board shows it in (the card on stage keeps the lane it opened in). */
 export interface StripCard {
@@ -39,10 +51,21 @@ export function ThreadBoardStrip(props: {
   const gt = useGT();
   const m = useMessages();
   const flyoutOpen = useBoardLevels((levels) => levels.flyoutOpen);
+  const marksThatFit = useMarksThatFit();
   const counts = { needs: 0, working: 0, unread: 0, done: 0 };
   for (const entry of props.cards) counts[entry.lane] += 1;
-  const marks = resolveStripMarks(props.cards);
-  const boardLabel = gt("Board (B)", { $context: "slides the thread board over the work" });
+  const stage =
+    props.cards.find((entry) => boardCardKey(entry.card) === props.stageCardKey) ?? null;
+  const { marks, hidden } = resolveStripMarks(props.cards, {
+    limit: Math.min(STRIP_MARK_LIMIT, marksThatFit),
+    stage,
+  });
+  // The "(B)" hint only while B reaches the board; read when the tooltip is about to show.
+  const [boardKeyHint, setBoardKeyHint] = useState(boardKeyFree);
+  const readBoardKey = () => setBoardKeyHint(boardKeyFree());
+  const boardLabel = boardKeyHint
+    ? gt("Board (B)", { $context: "slides the thread board over the work" })
+    : gt("Board", { $context: "slides the thread board over the work" });
   const toggleFlyout = () => setBoardFlyoutOpen(!flyoutOpen);
 
   return (
@@ -50,17 +73,23 @@ export function ThreadBoardStrip(props: {
       aria-label={gt("Folded board")}
       data-board-strip=""
       inert={props.inert}
-      className="flex h-dvh w-13 shrink-0 flex-col items-center gap-1 overflow-hidden border-r bg-sidebar pb-2.5"
+      // The border starts below the title bar: the macOS window controls reach past the strip.
+      className="relative flex h-dvh w-13 shrink-0 flex-col items-center gap-1 overflow-hidden bg-sidebar pb-2.5 after:absolute after:top-(--workspace-topbar-height) after:right-0 after:bottom-0 after:w-px after:bg-border"
     >
-      {/* The window's own controls sit over the top of the strip on macOS. */}
+      {/* The title bar's band, kept clear and in the stage's colour for the window controls. */}
       <div
         aria-hidden
-        className={cn("h-(--workspace-topbar-height) w-full shrink-0", isElectron && "drag-region")}
+        className={cn(
+          "h-(--workspace-topbar-height) w-full shrink-0 bg-background",
+          isElectron && "drag-region",
+        )}
       />
       <StripButton
         label={boardLabel}
         pressed={flyoutOpen}
         onClick={toggleFlyout}
+        onPointerEnter={readBoardKey}
+        onFocus={readBoardKey}
         className="text-foreground"
       >
         <SquareKanbanIcon aria-hidden className="size-4.5" />
@@ -83,12 +112,12 @@ export function ThreadBoardStrip(props: {
           </StripButton>
         );
       })}
-      {marks.length > 0 ? (
+      {marks.length > 0 || hidden > 0 ? (
         <span aria-hidden className="my-1.5 h-px w-6 shrink-0 bg-border" />
       ) : null}
-      {/* Marks that do not fit a short window clip; New thread stays at the bottom. */}
+      {/* Only the marks that fit; "+N" opens the board for the rest. New thread stays below. */}
       <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-hidden">
-        {marks.map(({ card, lane }) => {
+        {marks.map(({ card, lane }, index) => {
           const key = boardCardKey(card);
           const open = key === props.stageCardKey;
           const project = props.projectLabels.get(
@@ -100,35 +129,49 @@ export function ThreadBoardStrip(props: {
             status: m(resolveBoardStatusLabel(card, lane)),
             $context: "a thread's title and its status",
           });
+          const groupStarts = index > 0 && marks[index - 1]!.lane === "needs" && lane !== "needs";
           return (
-            <StripButton
-              key={key}
-              label={label}
-              current={open}
-              data-strip-mark={key}
-              onClick={() => props.onOpen(card.thread)}
-            >
-              {project ? (
-                <ProjectFavicon project={project.favicon} className="size-6 rounded-md" />
-              ) : (
-                <span className="size-6 rounded-md bg-muted" />
-              )}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute right-1 bottom-1 size-2.25 rounded-full border-2 border-sidebar",
-                  LANE_PRESENTATION[lane].dotClassName,
+            <div key={key} className="contents">
+              {groupStarts ? (
+                <span aria-hidden data-strip-divider="" className="h-px w-4 shrink-0 bg-border" />
+              ) : null}
+              <StripButton
+                label={label}
+                current={open}
+                data-strip-mark={key}
+                onClick={() => props.onOpen(card.thread)}
+              >
+                {project ? (
+                  <ProjectFavicon project={project.favicon} className="size-6 rounded-md" />
+                ) : (
+                  <span className="size-6 rounded-md bg-muted" />
                 )}
-              />
-              {open ? (
                 <span
                   aria-hidden
-                  className="absolute top-2 bottom-2 -left-1.5 w-0.75 rounded-full bg-primary"
+                  data-strip-dot={stripDotClassName(card, lane)}
+                  className={cn(
+                    "absolute right-1 bottom-1 size-2.25 rounded-full border-2 border-sidebar",
+                    stripDotClassName(card, lane),
+                  )}
                 />
-              ) : null}
-            </StripButton>
+                {open ? (
+                  <span
+                    aria-hidden
+                    className="absolute top-2 bottom-2 -left-1.5 w-0.75 rounded-full bg-primary"
+                  />
+                ) : null}
+              </StripButton>
+            </div>
           );
         })}
+        {hidden > 0 ? (
+          <StripButton
+            label={gt("{count} more on the board", { count: hidden })}
+            onClick={() => setBoardFlyoutOpen(true)}
+          >
+            <span className="text-2xs font-semibold tabular-nums">+{hidden}</span>
+          </StripButton>
+        ) : null}
       </div>
       <StripButton
         label={gt("New thread (Shift-click to pick a project)")}
@@ -140,6 +183,42 @@ export function ThreadBoardStrip(props: {
   );
 }
 
+/** A mark's dot, by the thread's status: red failed, amber approval, violet question, … */
+function stripDotClassName(card: BoardCard, lane: BoardLane): string {
+  // A finished thread in Needs you is there for its failing checks.
+  if (card.lane === "needs" && card.status === "ready") return "bg-destructive";
+  switch (card.status) {
+    case "failed":
+      return "bg-destructive";
+    case "approval":
+    case "limited":
+      return "bg-warning";
+    case "input":
+      return "bg-indigo-500";
+    case "request":
+      return "bg-guest";
+    case "ready":
+      return lane === "done" ? LANE_PRESENTATION.done.dotClassName : "bg-success";
+    default:
+      return LANE_PRESENTATION.working.dotClassName;
+  }
+}
+
+/**
+ * How many marks fit the window's height: the strip is as tall as the window, and everything
+ * but the marks has a fixed height (STRIP_CHROME). Re-renders only when the count changes.
+ */
+function useMarksThatFit(): number {
+  return useSyncExternalStore(subscribeToViewportHeight, () =>
+    Math.max(1, Math.floor((window.innerHeight - STRIP_CHROME) / MARK_SLOT)),
+  );
+}
+
+function subscribeToViewportHeight(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
+}
+
 function StripButton(props: {
   label: string;
   onClick: (event: MouseEvent) => void;
@@ -147,6 +226,8 @@ function StripButton(props: {
   pressed?: boolean;
   current?: boolean;
   className?: string;
+  onPointerEnter?: () => void;
+  onFocus?: () => void;
   "data-strip-mark"?: string;
 }) {
   return (
@@ -159,9 +240,11 @@ function StripButton(props: {
           aria-current={props.current ? "page" : undefined}
           data-strip-mark={props["data-strip-mark"]}
           onClick={props.onClick}
+          onPointerEnter={props.onPointerEnter}
+          onFocus={props.onFocus}
           className={cn(
             "relative flex min-h-8.5 w-9.5 shrink-0 flex-col items-center justify-center gap-px rounded-lg outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            props.pressed && "bg-accent",
+            (props.pressed || props.current) && "bg-accent",
             props.className,
           )}
         />

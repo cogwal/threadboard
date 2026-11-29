@@ -49,7 +49,9 @@ describe("ThreadBoardStrip", () => {
       ],
       "environment-1:needs-new",
     );
-    await expect.element(screen.getByRole("button", { name: "Needs you: 2" })).toBeVisible();
+    // Needs you is the board icon's badge, not a count of its own.
+    expect(screen.getByRole("button", { name: /^Needs you/ }).query()).toBeNull();
+    await expect.element(screen.getByRole("button", { name: "Board (B)" })).toHaveTextContent("2");
     await expect.element(screen.getByRole("button", { name: "Working: 1" })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Unread: 1" })).toBeVisible();
     const marks = [...screen.container.querySelectorAll<HTMLElement>("[data-strip-mark]")];
@@ -100,5 +102,48 @@ describe("ThreadBoardStrip", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /New thread/ }));
     expect(screen.onNewThread).toHaveBeenCalledOnce();
+  });
+
+  it("always gives the thread on stage a mark, and opens the board from +N", async () => {
+    useBoardLevels.setState({ flyoutOpen: false });
+    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
+    const needs = Array.from({ length: 9 }, (_, index) => shown(card(`n${index}`, "needs", index)));
+    const open = shown(card("open", "done", 30));
+    await using screen = await renderStrip([...needs, open], "environment-1:open");
+    const marks = [...screen.container.querySelectorAll<HTMLElement>("[data-strip-mark]")];
+    expect(marks.at(-1)!.dataset.stripMark).toBe("environment-1:open");
+    expect(marks.at(-1)!.className).toContain("bg-accent");
+    const more = screen.getByRole("button", { name: /more on the board$/ });
+    await expect.element(more).toHaveTextContent(`+${10 - marks.length}`);
+    await userEvent.click(more);
+    expect(useBoardLevels.getState().flyoutOpen).toBe(true);
+  });
+
+  it("colours each dot by status and divides Needs you from Unread", async () => {
+    const failed = { ...card("failed", "needs", 1), status: "failed" } as BoardCard;
+    const question = { ...card("question", "needs", 2), status: "input" } as BoardCard;
+    await using screen = await renderStrip([
+      shown(failed),
+      shown(question),
+      shown(card("approval", "needs", 3)),
+      shown(card("unread", "unread", 4)),
+    ]);
+    const dots = [...screen.container.querySelectorAll<HTMLElement>("[data-strip-dot]")];
+    expect(dots.map((dot) => dot.dataset.stripDot)).toEqual([
+      "bg-destructive",
+      "bg-indigo-500",
+      "bg-warning",
+      "bg-success",
+    ]);
+    expect(screen.container.querySelectorAll("[data-strip-divider]")).toHaveLength(1);
+  });
+
+  it("drops the (B) hint while the right panel's launcher owns the letter", async () => {
+    const launcher = document.createElement("div");
+    launcher.setAttribute("data-surface-launcher-keys", "bdt");
+    document.body.append(launcher);
+    using _launcher = { [Symbol.dispose]: () => launcher.remove() };
+    await using screen = await renderStrip([]);
+    await expect.element(screen.getByRole("button", { name: "Board", exact: true })).toBeVisible();
   });
 });
