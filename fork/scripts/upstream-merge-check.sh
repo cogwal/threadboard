@@ -96,6 +96,10 @@ apps/web/src/components/Sidebar.snooze.ts
 apps/web/src/components/threadActionMenu.logic.ts
 apps/web/src/hooks/useHandleNewThread.ts
 apps/web/src/hooks/useThreadActions.ts
+apps/web/src/hooks/useThreadActionMenu.ts
+apps/web/src/contextMenuSource.ts
+apps/web/src/state/olderSettledShelf.ts
+apps/web/src/components/chat/ThreadVisitWatermark.tsx
 apps/web/src/hooks/useShownThreadRouteTarget.ts
 apps/web/src/rightPanelStore.ts
 apps/web/src/shortcuts/dispatcher.ts
@@ -108,6 +112,8 @@ apps/web/src/rightPanelLayout.ts
 apps/web/src/index.css
 apps/web/src/workspaceTitlebar.ts
 packages/client-runtime/src/state/threadSettled.ts
+packages/client-runtime/src/state/threadVisits.ts
+packages/client-runtime/src/state/olderSettledThreads.ts
 packages/client-runtime/src/state/models.ts
 "
 
