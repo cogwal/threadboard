@@ -77,8 +77,9 @@ export function clientPresentationMetadata(input: {
 }): AuthClientPresentationMetadata {
   if (input.desktopBridge !== undefined) {
     return {
+      // Fork (Threadboard): the product name; upstream writes T3 Code.
       // oxlint-disable-next-line t3code/no-untranslated-copy -- client label stored on the server
-      label: "T3 Code Desktop",
+      label: "Threadboard Desktop",
       deviceType: "desktop",
       os: clientOsFromElectronPlatform(input.desktopBridge.getClientPlatform()),
       surface: "desktop",
@@ -87,8 +88,9 @@ export function clientPresentationMetadata(input: {
   }
 
   return {
+    // Fork (Threadboard): the product name; upstream writes T3 Code.
     // oxlint-disable-next-line t3code/no-untranslated-copy -- client label stored on the server
-    label: "T3 Code Web",
+    label: "Threadboard Web",
     deviceType: browserDeviceType(input.identity),
     os: browserClientOs(input.identity),
     surface: "web",

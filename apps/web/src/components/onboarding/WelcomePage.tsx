@@ -49,6 +49,7 @@ import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
 import { useCloudLinkState } from "../../cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { FORK_COLLECTS_USAGE_DATA } from "../../forkUsageData";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { retryClerkLoad, useClerkLoadFailed } from "../clerk/clerkLoadFailure";
@@ -355,7 +356,8 @@ export function WelcomePage({
                 </Button>
               </div>
             </div>
-            <TelemetryNotice environmentId={environmentId} />
+            {/* Fork: there is no data collection to disclose. */}
+            {FORK_COLLECTS_USAGE_DATA && <TelemetryNotice environmentId={environmentId} />}
           </div>
         </div>
       </div>

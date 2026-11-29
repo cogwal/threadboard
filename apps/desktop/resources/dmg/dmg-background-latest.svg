@@ -20,7 +20,7 @@
   <svg x="32" y="22" width="22" height="19" viewBox="23.76 28.71 80.48 70.59" fill="#303034">
     <path d="M30.35 28.71H38.35A6.59 6.59 0 0 1 44.94 35.3V76.24A6.59 6.59 0 0 1 38.35 82.83H30.35A6.59 6.59 0 0 1 23.76 76.24V35.3A6.59 6.59 0 0 1 30.35 28.71ZM60 28.71H68A6.59 6.59 0 0 1 74.59 35.3V92.71A6.59 6.59 0 0 1 68 99.3H60A6.59 6.59 0 0 1 53.41 92.71V35.3A6.59 6.59 0 0 1 60 28.71ZM89.65 28.71H97.65A6.59 6.59 0 0 1 104.24 35.3V59.77A6.59 6.59 0 0 1 97.65 66.36H89.65A6.59 6.59 0 0 1 83.06 59.77V35.3A6.59 6.59 0 0 1 89.65 28.71Z"/>
   </svg>
-  <text x="320" y="104" fill="#303034" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag T3 Code into Applications.</text>
+  <text x="320" y="104" fill="#303034" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag Threadboard into Applications.</text>
   <path d="M270 204Q320 179 370 204M358 190L370 204L351 209" stroke="#505057" stroke-width="2.2" fill="none" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="320" y="367" fill="#626269" font-family="Helvetica" font-size="12" font-weight="400" text-anchor="middle">Once copied, open it from Applications.</text>
 </svg>

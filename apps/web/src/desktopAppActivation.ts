@@ -85,7 +85,8 @@ export async function handleDesktopAppActivationRequest(
       return failure(
         request.requestId,
         "project-create-failed",
-        errorMessage(error, "T3 Code could not add the project."),
+        // Fork (Threadboard): the product name; upstream writes T3 Code.
+        errorMessage(error, "Threadboard could not add the project."),
       );
     }
   }
@@ -99,7 +100,7 @@ export async function handleDesktopAppActivationRequest(
       return failure(
         request.requestId,
         "thread-open-failed",
-        "T3 Code could not open a new thread for the project.",
+        "Threadboard could not open a new thread for the project.",
       );
     }
     return {
@@ -113,7 +114,7 @@ export async function handleDesktopAppActivationRequest(
     return failure(
       request.requestId,
       "thread-open-failed",
-      errorMessage(error, "T3 Code could not open a new thread for the project."),
+      errorMessage(error, "Threadboard could not open a new thread for the project."),
     );
   }
 }

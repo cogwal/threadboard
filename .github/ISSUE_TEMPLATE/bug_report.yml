@@ -8,8 +8,9 @@ body:
   - type: markdown
     attributes:
       value: |
+        Threadboard is an unofficial fork of T3 Code. Report Threadboard problems here, not to the T3 Code project.
         Use this form for broken behavior, regressions, crashes, or reliability problems.
-        Feature requests belong in [Discussions](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
+        For a feature request, open a blank issue.
         Search existing issues first and keep the report focused on one problem.
 
   - type: checkboxes

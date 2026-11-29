@@ -95,14 +95,38 @@ beside it. Upstream's changes to that layout need no porting; if upstream rename
 `no-untranslated-copy.ts`. Keep both sides. A client setting needs its line in both
 `ClientSettingsSchema` and `ClientSettingsPatch`.
 
+### Privacy and reporting
+
+Nothing goes to T3: **keep the fork's value**, inside upstream's surrounding code.
+
+- `AnalyticsService.ts` defaults the ingest key and host to empty. Never take upstream's values.
+- The server advertises `agentFeedback: false` and switches a saved opt-in off at startup.
+- Triage prompts go through `forkTriagePlaybook`; the repository and the suggested command are the
+  fork's. `.github/triage/PLAYBOOK.md` stays upstream's.
+- SSH launches set `T3CODE_TELEMETRY_ENABLED=false`.
+- Notices about usage data stay hidden behind `FORK_COLLECTS_USAGE_DATA`.
+- Issue templates, the PR template, both `SECURITY.md` files and the top note of
+  `CONTRIBUTING.md` keep the fork's text.
+
+The `fork*.test.ts` files check most of this, and `check:changed` runs them. A **new** upstream
+way to send data or file reports merges cleanly: read what upstream added under
+`apps/server/src/{telemetry,feedback,triage}`.
+
 ### Branding and desktop identity
 
 Keep the **fork's value** of every name, app ID, data directory, color and wordmark path, inside
 **upstream's** surrounding code. In tests, take upstream's new cases and put the fork's values in.
 The fork's identity is in the [decision log](thread-board/VISION.md#decision-log). After
 resolving, `git diff upstream/main -- apps/desktop/src scripts/build-desktop-artifact.ts` should
-show only identity changes. Strings upstream adds that say "T3 Code" merge silently; leave them
-unless they sit in something the fork already renamed.
+show only identity changes.
+
+UI copy that says "T3 Code" stays as upstream wrote it, in source and in the catalogs: the web
+app's `gt-react` imports resolve to `apps/web/src/i18n/forkBrand.ts` (wired in
+`apps/web/vite/forkBrand.ts`) and the desktop `m()` brands its output, so new upstream strings
+render "Threadboard" in every language with no edit. Both brand only the message template, never
+a variable's value (`packages/shared/src/forkBrand.ts`). Hard-coded English outside i18n (server
+pages, labels, error strings) does not pass through it; rename those by hand, with a `// Fork:`
+comment, when they show up in a surface users see.
 
 ### Icons and brand art
 
@@ -133,7 +157,8 @@ keep the fork's account of the fork, take upstream changes that are still true h
 
 ### CI
 
-The fork only adds `fork-*.yml`, so take upstream's version of everything else. A new upstream
+The fork only adds `fork-*.yml`, so take upstream's version of everything else (templates and
+`SECURITY.md` are under [Privacy and reporting](#privacy-and-reporting)). A new upstream
 workflow can start running here: unless it is guarded to `pingdotgg/t3code`, check what it does
 and `gh workflow disable <name> --repo cogwal/threadboard` if it should not.
 
@@ -208,18 +233,58 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `routes/_chat.index.tsx`: `/` leaves the window to the board instead of starting a draft
 - `routeTree.gen.ts`: generated `/board` route
 - `components/sidebar/SidebarChrome.tsx`, `components/ui/standalone-page.tsx`: wordmark
-- `components/T3Wordmark.tsx`, `branding.ts`: mark and name
+- `components/T3Wordmark.tsx`, `branding.ts`: mark, name and download link
+- `apps/web/vite.config.ts`: brand plugin and page title (the plugin and the shim it points at,
+  `apps/web/vite/forkBrand.ts` and `i18n/forkBrand.ts`, are fork-only)
+- `lib/bootError.ts`, `components/desktopUpdate.logic.ts`, `components/GitHubStarPrompt.tsx`,
+  `components/settings/MultipleAccountsNote.tsx`, `components/workflows/WorkflowRunsView.tsx`:
+  links to the fork's repository, and the name on the boot error page
+- `components/chat/TimelineAssistantRows.tsx`, `components/chat/turnDetailAnnouncement.ts`,
+  `components/sidebar/UpdateEverythingDialog.tsx`, `components/settings/IntegrationsSettings.tsx`,
+  `components/settings/ThemePreviewCircles.tsx`, `components/mcp/mcpApps.ts`,
+  `components/mcp/UseInAnotherAppDialog.tsx`, `connection/clientMetadata.ts`,
+  `desktopAppActivation.ts`, and the tests that assert them: product name outside i18n
+- `packages/client-runtime/src/state/peerPairingCode.ts`: link pairing-code label
+- `packages/shared/src/codexAuthCallback.ts`: callback page name (`forkBrand.ts` there is fork-only;
+  its export entry is in `packages/shared/package.json`)
 - `components/CommandPalette.tsx`: "Open board" action
 - `components/settings/LabsSettingsPanel.tsx`: Thread Board toggle
 - `components/settings/settingsSearch.ts`: search entry for the toggle
 - `i18n/translations/*.json`: fork strings
 - `packages/contracts/src/settings.ts`: `threadBoardEnabled`
-- `oxlint-plugin-t3code/rules/no-untranslated-copy.ts`: "Thread Board" is a proper noun
+- `oxlint-plugin-t3code/rules/no-untranslated-copy.ts`: "Threadboard" is a proper noun
+- `apps/server/src/telemetry/AnalyticsService.ts`: no default ingest key or host
+- `apps/server/src/environment/ServerEnvironment.ts`, `serverRuntimeStartup.ts`: agent feedback off
+- `apps/server/src/triage/triagePrompt.ts`, `TriageService.ts`: triage goes to the fork
+- `hooks/useStartTriage.ts`, `lib/bootError.ts` and its test,
+  `apps/mobile/src/features/triage/useStartTriage.ts`: no `npx t3`
+- `components/onboarding/WelcomePage.tsx`, `components/settings/SettingsPanels.tsx`,
+  `components/settings/settingsSearch.ts`: no usage-data notices
+- `connection/platform.ts`: no analytics device id
+- `packages/ssh/src/tunnel.ts`: remote servers run with telemetry off
+- `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, `.github/SECURITY.md`,
+  `SECURITY.md`, `CONTRIBUTING.md`: point at the fork
+- `docs/user/telemetry.md`, `docs/user/faq.md`, `docs/internals/08_product-analytics.md`: fork note
 - `apps/web/index.html`, `apps/web/public/*`: title, manifest, icons
 - `apps/desktop/package.json`: product name
 - `apps/desktop/src/app/DesktopAppIdentity.ts`, `DesktopEnvironment.ts`, `DesktopStatePaths.ts`,
   `DesktopUserData.ts` and their tests: name, app ID, data directories
-- `scripts/build-desktop-artifact.ts` and its test: app ID, product and artifact names
+- `apps/desktop/src/app/DesktopEarlyElectronStartup.ts`, `gnome-extension/captureService.js`,
+  `gnome-extension/metadata.json`, and the Linux URL handler and pre-ready tests: Linux desktop
+  entry `dev.threadboard.Threadboard`, and the SnapShots extension accepting its D-Bus name
+- `apps/desktop/src/i18n/messages.ts` (and its fork-only test): brands `m()` output
+- `apps/desktop/src/app/DesktopStartupRecovery.ts`, `backend/DesktopLocalEnvironmentAuth.ts`,
+  `permissions/MacPermissionHelper.ts`, `snapShot/KdeSnapShot.ts`, `preview/BrowserSession.test.ts`:
+  releases link and product name
+- `scripts/build-desktop-artifact.ts` and its test: app ID, product and artifact names, install
+  identity (package `threadboard`, executable, desktop entry, metainfo path, Windows folder),
+  macOS permission prompts, package metadata
+- `apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml`, `resources/dmg/*.svg`: name,
+  AppStream id and links, DMG text
+- `apps/server/src/peer/PeerLinks.ts`, `PeerClientPairing.ts`, `PeerLinks.test.ts`,
+  `PeerLinks.testkit.ts`: link session prefix "Threadboard · " (upstream's is still accepted)
+- `apps/server/src/httpResponseErrorGuard.ts`, `provider/CodexAuthCallbackPage.ts`,
+  `auth/McpOAuth.ts`, `project/ManagedProjectFolders.ts`: product name in server pages
 - `apps/mobile/app.config.ts`, `apps/mobile/src/components/BrandMark.tsx`,
   `CompactBrandTitle.tsx`, `T3Wordmark.tsx`: brand colors, name, mark
 - `assets/**`, `apps/mobile/assets/**`, DMG backgrounds, `scripts/export-android-icons.ts`: brand art

@@ -74,8 +74,10 @@ board, a thread and its tools share the window, 2026-11-28);
   redirect there. The server's startup jump to its bootstrap thread is skipped.
 - **One surface, four levels.** The window is one row: _board | stage | tools_. Only two of
   them get real width at a time; the leftmost one folds. **Esc always steps one level back**
-  (a field you are typing in takes the first Esc). There is no thread list sidebar anymore:
-  the board is the navigation.
+  (a field with text in it takes the first Esc; an empty one doesn't, so Esc from a freshly
+  opened thread goes straight back). Esc returns to the board only from threads and drafts;
+  pages (Settings, Pull requests…) keep their own Esc. There is no thread list sidebar
+  anymore: the board is the navigation.
   1. **Board.** Nothing open; the board fills the window. Header: New thread and a **Resume**
      chip (the last thread or draft, "title ↗", kept across reloads) on the left; on the right
      the _Snoozed_ and _Settled_ menus (Settled lists the latest ten plus "Search all
@@ -86,8 +88,11 @@ board, a thread and its tools share the window, 2026-11-28);
   2. **Board + stage.** A thread, draft or page opens on the stage; the board narrows to about
      40% of the window (420–680px) with a compact header (New, search, and a menu holding
      Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
-     fit fold into slim count columns; clicking one swaps it in. The lane holding the card on
-     stage never folds, and that card shows a selected ring. ⤢ in the thread header gives the
+     fit (200px minimum) fold into slim count columns with the lane's icon; clicking one swaps
+     it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage,
+     then a lane you swapped in. Empty cells shrink, and a swimlane with nothing in the open
+     lanes collapses to its header. The card on stage shows a selected ring, distinct from
+     keyboard focus; the cards are one tab stop with arrow-key focus. ⤢ in the thread header gives the
      thread the window (the board folds to the strip, as in level 3).
   3. **Stage + tools.** Opening the thread's right panel (Diff, Files, Browser, Terminal, a
      pull request, a subagent…) folds the board to the **strip**; chat and tools share the
@@ -108,7 +113,8 @@ board, a thread and its tools share the window, 2026-11-28);
   `t3.json` defaults work as usual. Sending keeps you in the new thread; its card appears in
   the board beside it, scrolls into view and rings once.
 - **Read state while open:** an Unread card you open stays in _Unread_ (without its dot) while
-  it is on the stage, and moves to _Done_ when you leave it, so cards never jump under you.
+  it is on the stage, and moves to _Done_ when you leave it. More generally, the card on stage
+  keeps the lane it had when you opened it until you leave it, so lanes never jump under you.
 - **Pages:** Settings, Pull requests, Issues and Usage open on the stage too.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
   sidebar order; collapsible; hidden when empty), crossed with four **lanes** (columns): _Needs you_ → _Working_ →
@@ -303,10 +309,9 @@ Add new entries at the bottom: date, decision, reason.
   an "unofficial fork of T3 Code" notice in the About panel and README. An installed build
   runs beside the official app with its own data (`~/.threadboard`, its own Electron
   profile). Package names, the `t3` CLI, wire contracts and dev data folders stay as
-  upstream has them. Reason: keeps upstream merges cheap (principle 6). Still on T3 branding:
-  icons (no logo yet), the `t3code://` scheme (also the desktop page origin that servers
-  allow, so renaming it touches server CORS and remote connections), Linux desktop-entry IDs,
-  and t3.codes links.
+  upstream has them. Reason: keeps upstream merges cheap (principle 6). Still on T3 naming:
+  the `t3code://` scheme (also the desktop page origin that servers allow, so renaming it
+  touches server CORS and remote connections).
 - **2026-11-27** Threadboard ships without T3 Connect; remote access is local network or
   Tailscale only. Done by leaving the Clerk and relay config out of builds (`fork-nightly.yml`
   no longer copies it from `.env.example`). Upstream hides every Connect entry point when
@@ -326,10 +331,8 @@ Add new entries at the bottom: date, decision, reason.
   so threads started by an agent, a delegate or a schedule still land in _Unread_.
 - **2026-11-28** The fork uses its own mark (three lane bars) instead of T3 branding on every
   surface: app icons (dev, nightly, prod), web favicons, Android and iOS assets, the widget,
-  DMG art and the in-app glyph. The logo lockup reads "Thread Board". Everything else still
-  says "T3 Code" for now, including the app name and window title. Reason: upstream's
-  TRADEMARK.md asks forks to use their own branding. Sources: `assets/*/app-icon.icon`, also
-  in the threadboard.dev repo under `brand/`.
+  DMG art and the in-app glyph. Reason: upstream's TRADEMARK.md asks forks to use their own
+  branding. Sources: `assets/*/app-icon.icon`, also in the threadboard.dev repo under `brand/`.
 
 - **2026-11-28** The developer handed the overnight build to an agent acting as product
   owner, with the instruction to decide as it goes. Its decisions below are marked (PO); the
@@ -350,8 +353,48 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-28** (PO) The repo is renamed **cogwal/threadboard** and issues are enabled; work is
   tracked in an epic issue there. One word, "Threadboard", is the product name everywhere,
   including the logo lockup; "the board" is the feature.
+- **2026-11-28** (PO) Nothing goes to T3. No analytics key or host ships, so no usage data or
+  agent feedback is delivered, and the notices about it are hidden. Agent feedback is off. Triage
+  reads and files on cogwal/threadboard, still only after the user's yes, and suggests the
+  installed `t3`, never `npx t3`. Servers started over SSH run with telemetry off. Security
+  reports and issue templates point at the fork. Reason: this is an unofficial fork, and T3
+  should get neither its users' data nor reports about it. Done with empty defaults and small
+  branches, not deleted code ([UPSTREAM-SYNC.md](../UPSTREAM-SYNC.md#privacy-and-reporting)).
 - **2026-11-28** (PO) Releases ship installers for macOS (arm64 and x64), Windows (x64) and
   Linux (x64 AppImage and deb), still unsigned and without auto-update (open question 1).
+- **2026-11-28** (PO) Every web and desktop surface says Threadboard. Upstream copy keeps
+  "T3 Code" in source and catalogs; the name is swapped where strings render
+  (`apps/web/src/i18n/forkBrand.ts`, which Vite substitutes for `gt-react`, and the desktop
+  `m()`), branding only the message template, never a variable's value. Reason: about 150
+  strings in 11 catalogs would conflict on every upstream merge, and new upstream copy follows
+  on its own. Links for help, downloads and release notes point at cogwal/threadboard. Kept as
+  upstream has them: T3 Connect and T3 Chat copy (hidden without Connect config), "the T3 team"
+  in the agent-feedback copy (feedback is off in fork builds), "T3 home" and `T3CODE_HOME`, the
+  `t3` CLI, `t3_thread_*` tool labels, and hard-coded English errors in rare desktop paths.
+- **2026-11-29** (PO) Threadboard gets its own OS install identity so it installs and uninstalls
+  beside T3 Code: package and executable `threadboard` (Windows folder, deb/rpm), Linux desktop
+  entry and WM class `dev.threadboard.Threadboard`, AppStream id `dev.threadboard.app`. Overturns
+  the 2026-11-27 note that kept Linux desktop-entry IDs on T3: they collided with upstream's
+  packages. The `t3code://` scheme stays shared; with both apps installed, links open in
+  whichever registered last.
+
+- **2026-11-29** (PO) Esc from a freshly opened thread goes straight back: an empty field doesn't
+  take the first Esc, a field with text does. Esc-to-board works only from threads and drafts.
+  Reason: the UX review found Esc never worked, because opening a thread focuses the composer.
+- **2026-11-29** (PO) Beside the stage, _Needs you_ stays open whenever it has cards; lanes are at
+  least 200px, so two fit at 1440px. Reason: the UX review found the narrowed board hid exactly
+  the lane it exists for.
+- **2026-11-29** (PO) "Read state while open" moved into S1, generalised: the card on stage keeps
+  its lane until you leave it. Reason: pinning the open card's lane made whole columns swap.
+- **2026-11-29** (PO) Until S2 adds the strip, the board hides while the thread's right panel is
+  open, so the chat is never squeezed below upstream's minimum width.
+- **2026-11-29** (PO) The app keeps the name **Threadboard (Beta)**. Reason: renaming the product
+  moves the Electron profile of existing installs, and it is a beta.
+- **2026-11-29** (PO) Threadboard turns the board on by default; the Labs toggle turns it off. The
+  release launch test opens threads through the board. Reason: the board is the product.
+- **2026-11-29** (PO) Threadboard never downloads or installs official T3 Code for the user
+  (`t3 update`, server self-update, service install, SSH host setup). Reason: the fork
+  publishes no CLI, and those flows would silently swap a Threadboard server for T3's.
 
 ## Prior art (upstream, all closed)
 

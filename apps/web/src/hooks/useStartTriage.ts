@@ -19,7 +19,8 @@ import { writeTextToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useScratchProject } from "./useScratchProject";
 
-export const TRIAGE_CLI_COMMAND = "npx t3 triage";
+// Fork (Threadboard): `npx t3` runs official T3 Code, whose triage files issues upstream.
+export const TRIAGE_CLI_COMMAND = "t3 triage";
 
 const copyTriageCliCommand = () =>
   writeTextToClipboard(TRIAGE_CLI_COMMAND, {
