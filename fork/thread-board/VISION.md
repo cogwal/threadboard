@@ -471,6 +471,9 @@ Add new entries at the bottom: date, decision, reason.
   requests page already did, after a field with text lets go. Overturns "pages keep their own
   Esc" for those two; Settings and Usage keep theirs. Reason: Esc and the back arrow must work
   from pages on a narrow window, and one rule at every width is less surprising.
+- **2026-11-29** (PO) Board cards don't follow upstream's customizable sidebar thread rows (new
+  in the 2026-11-29 sync). Reason: the card has its own anatomy (see "Card"), and mirroring
+  sidebar row settings would couple the board to fast-moving upstream code.
 
 ## Prior art (upstream, all closed)
 
