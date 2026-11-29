@@ -159,7 +159,12 @@ export function ThreadBoardPage(props: {
       // only scroll as far as the card just left.
       scroller.scrollTop = 0;
       const left = lastStageCardKeyRef.current;
-      if (left !== null) findCardElement(scroller, left)?.scrollIntoView({ block: "nearest" });
+      const leftCard = left === null ? null : findCardElement(scroller, left);
+      leftCard?.scrollIntoView({ block: "nearest" });
+      // Esc or the close button took focus with the stage; the card you left gets it back.
+      if (document.activeElement === null || document.activeElement === document.body) {
+        leftCard?.focus({ preventScroll: true });
+      }
     }
   }, [
     visible,
@@ -349,7 +354,8 @@ export function ThreadBoardPage(props: {
           // The last swimlane grows, so its lanes reach the bottom instead of stopping mid-page.
           <div className="flex grow flex-col">
             <div
-              className="sticky top-0 z-10 grid gap-2.5 bg-background surface-grain pt-3 pb-1.5"
+              // Above the cards' request boxes (z-10), which would otherwise scroll over it.
+              className="sticky top-0 z-20 grid gap-2.5 bg-background surface-grain pt-3 pb-1.5"
               style={{ gridTemplateColumns }}
             >
               {BOARD_LANES.map((lane) => {
@@ -433,6 +439,11 @@ export function ThreadBoardPage(props: {
                       {BOARD_LANES.map((lane) => {
                         const laneCards = lanes[lane];
                         if (!fullLanes.has(lane)) {
+                          // The card on stage can sit in a folded lane (Needs you holds the only
+                          // open place): its cell carries the card's selected bar.
+                          const holdsStageCard = laneCards.some(
+                            (entry) => cardKey(entry) === props.stageCardKey,
+                          );
                           return (
                             <button
                               key={lane}
@@ -440,8 +451,13 @@ export function ThreadBoardPage(props: {
                               // The lane heads above carry the swap for the keyboard.
                               tabIndex={-1}
                               aria-label={showLaneLabel(lane, laneCards.length)}
+                              data-holds-stage-card={holdsStageCard ? "" : undefined}
                               onClick={() => pickLane(lane)}
-                              className="flex min-h-13 flex-col items-center gap-1.5 self-start rounded-xl border border-dashed py-2 text-xs font-semibold text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                              className={cn(
+                                "relative flex min-h-13 flex-col items-center gap-1.5 self-start rounded-xl border border-dashed py-2 text-xs font-semibold text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                                holdsStageCard &&
+                                  "border-solid border-primary/50 before:absolute before:inset-y-2 before:-left-px before:w-[3px] before:rounded-full before:bg-primary",
+                              )}
                             >
                               {laneCards.length === 0 ? (
                                 <span aria-hidden className="opacity-50">

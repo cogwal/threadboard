@@ -27,7 +27,7 @@ import {
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useNowSecond } from "../../hooks/useNowSecond";
@@ -206,6 +206,9 @@ export function ThreadBoardCard(props: {
         aria-current={props.onStage ? "page" : undefined}
         tabIndex={props.tabStop ? 0 : -1}
         data-board-card={props.cardKey}
+        // Where focus lands when the focused control goes away (a lane swapped, a question
+        // answered), instead of the board's first button.
+        data-workspace-focus-default={props.tabStop ? "" : undefined}
         className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
@@ -343,6 +346,13 @@ function BoardCardPendingRequest(props: {
   };
 
   const approval = card.status === "approval" ? (requests?.approvals[0] ?? null) : null;
+  const approvalActionsRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- upstream's approval buttons take no tabIndex; they leave the tab order with their card (one tab stop per board)
+  useLayoutEffect(() => {
+    for (const button of approvalActionsRef.current?.querySelectorAll("button") ?? []) {
+      button.tabIndex = props.tabbable ? 0 : -1;
+    }
+  });
   if (approval !== null) {
     const onRespond = async (requestId: RuntimeRequestId, decision: ProviderApprovalDecision) => {
       if (!canRespond || responding) return;
@@ -360,7 +370,7 @@ function BoardCardPendingRequest(props: {
         <p className="line-clamp-2 font-mono text-2xs leading-relaxed">
           {approval.detail || approval.requestKind}
         </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div ref={approvalActionsRef} className="mt-2 flex flex-wrap gap-1.5">
           <ComposerPendingApprovalActions
             requestId={approval.requestId}
             isResponding={responding}

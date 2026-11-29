@@ -135,4 +135,29 @@ describe("ThreadBoardPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open Thread a" }));
     expect(useBoardLevels.getState().flyoutOpen).toBe(false);
   });
+
+  it("marks the folded lane cell that holds the card on stage, keeping Needs you open", async () => {
+    await page.viewport(1100, 900);
+    board.cards = [card("waiting", "alpha", "needs"), card("open", "alpha", "done")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:open" inert={false} />,
+    );
+    expect(page.getByRole("button", { name: "Open Thread waiting" }).query()).not.toBeNull();
+    const held = screen.container.querySelectorAll<HTMLElement>("[data-holds-stage-card]");
+    expect([...held].map((cell) => cell.getAttribute("aria-label"))).toEqual(["Show Done (1)"]);
+  });
+
+  it("makes the tab stop card where focus lands, and refocuses the card you left", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "unread"), card("b", "alpha", "unread")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:b" inert={false} />,
+    );
+    const defaults = document.querySelectorAll<HTMLElement>("[data-workspace-focus-default]");
+    expect([...defaults].map((element) => element.dataset.boardCard)).toEqual(["env:b"]);
+
+    (document.activeElement as HTMLElement | null)?.blur();
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect((document.activeElement as HTMLElement | null)?.dataset.boardCard).toBe("env:b");
+  });
 });

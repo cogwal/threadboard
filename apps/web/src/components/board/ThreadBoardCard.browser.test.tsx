@@ -1,0 +1,71 @@
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { render } from "../../../test/render";
+import type { BoardCard } from "./threadBoard.logic";
+
+// The card reads the thread's pending approval from its detail; this one hands it over.
+vi.mock(import("@effect/atom-react"), async (original) => ({
+  ...(await original()),
+  useAtomValue: (() => ({
+    approvals: [
+      {
+        requestId: "request-1",
+        requestKind: "command",
+        detail: "rm -rf build",
+        responseCapability: "live",
+      },
+    ],
+    userInputs: [],
+  })) as never,
+}));
+vi.mock(import("../../state/session"), async (original) => ({
+  ...(await original()),
+  useEnvironmentScope: (() => true) as never,
+}));
+vi.mock(import("../../state/use-atom-command"), () => ({
+  useAtomCommand: (() => async () => ({ _tag: "Success" })) as never,
+}));
+vi.mock(import("./ThreadBoardCardActions"), () => ({
+  ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
+}));
+
+import { ThreadBoardCard } from "./ThreadBoardCard";
+
+const approvalCard = {
+  lane: "needs",
+  status: "approval",
+  activityAt: "2026-11-29T10:00:00.000Z",
+  thread: {
+    id: ThreadId.make("a"),
+    environmentId: EnvironmentId.make("env"),
+    projectId: ProjectId.make("alpha"),
+    title: "Thread a",
+    pullRequests: [],
+    latestRun: null,
+  } as never,
+} satisfies BoardCard;
+
+const tabbableButtons = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLButtonElement>("button")]
+    .filter((button) => button.tabIndex >= 0)
+    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+
+describe("ThreadBoardCard", () => {
+  it("keeps its approval buttons out of the tab order unless it is the board's tab stop", async () => {
+    const props = { card: approvalCard, cardKey: "env:a", lane: "needs", onStage: false } as const;
+    await using screen = await render(
+      <ThreadBoardCard {...props} tabStop={false} onOpen={() => {}} onFocus={() => {}} />,
+    );
+    await expect.element(screen.getByRole("button", { name: "Approve" })).toBeVisible();
+    expect(tabbableButtons(screen.container)).toEqual([]);
+
+    await screen.rerender(
+      <ThreadBoardCard {...props} tabStop onOpen={() => {}} onFocus={() => {}} />,
+    );
+    expect(tabbableButtons(screen.container)).toEqual(
+      expect.arrayContaining(["Open Thread a", "Decline", "Approve"]),
+    );
+  });
+});
