@@ -94,6 +94,7 @@ apps/web/src/hooks/useHandleNewThread.ts
 apps/web/src/hooks/useThreadActions.ts
 apps/web/src/hooks/useShownThreadRouteTarget.ts
 apps/web/src/rightPanelStore.ts
+apps/web/src/workspaceTitlebar.ts
 packages/client-runtime/src/state/threadSettled.ts
 packages/client-runtime/src/state/models.ts
 "
