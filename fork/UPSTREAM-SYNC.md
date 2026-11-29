@@ -258,8 +258,12 @@ gh pr merge <number> --repo cogwal/threadboard --merge     # never --squash or -
 ```
 
 Say in the body that it must be merged with a merge commit. Always pass `--repo`, and don't use
-T3's `pull_request_create` tool: it targets upstream. If `origin/main` moved meanwhile, merge it
-into the sync branch. Remove the worktrees you added afterwards.
+T3's `pull_request_create` tool: it targets upstream. Remove the worktrees you added afterwards.
+
+If `origin/main` moved meanwhile, merge it into the sync branch and run the checks again. In that
+merge "theirs" is the fork's `main`, so the catalog script puts its key order first: if the script
+had conflicts to resolve, follow it with
+`node fork/scripts/merge-i18n-catalogs.ts --keep-order <upstream commit you merged>`.
 
 ## Rules for fork changes
 
