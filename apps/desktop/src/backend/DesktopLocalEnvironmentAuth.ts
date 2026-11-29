@@ -111,6 +111,7 @@ export const make = Effect.gen(function* () {
             httpBaseUrl: config.httpBaseUrl.href,
             credential,
             clientMetadata: {
+              // Fork (Threadboard): the product name; upstream writes T3 Code.
               label: "Threadboard Desktop",
               deviceType: "desktop",
             },

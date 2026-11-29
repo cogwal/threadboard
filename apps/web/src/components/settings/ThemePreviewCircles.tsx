@@ -59,6 +59,7 @@ const STANDARD_THEME_PREVIEW_COLORS: Record<
 export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
   {
     id: "default",
+    // Fork (Threadboard): the product name; upstream writes T3 Code.
     label: "Threadboard",
     previews: (["light", "dark"] as const).map((mode) => ({
       mode,

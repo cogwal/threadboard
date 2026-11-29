@@ -203,6 +203,7 @@ function namedProjectReadme(name: string): string {
     "",
     `# ${name}`,
     "",
+    // Fork (Threadboard): the product name; upstream writes T3 Code.
     "Created in [Threadboard](https://github.com/cogwal/threadboard).",
     "",
   ].join("\n");

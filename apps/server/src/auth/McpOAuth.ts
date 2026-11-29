@@ -87,7 +87,8 @@ export const protectedResourceMetadata = (
   authorization_servers: [urls.issuer],
   scopes_supported: MCP_OAUTH_SCOPES,
   bearer_methods_supported: ["header"],
-  resource_name: "T3 Code",
+  // Fork (Threadboard): the name MCP clients show for this server.
+  resource_name: "Threadboard",
 });
 
 export const authorizationServerMetadata = (

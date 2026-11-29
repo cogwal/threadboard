@@ -20,6 +20,7 @@ import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopObservability from "./DesktopObservability.ts";
 import * as DesktopState from "./DesktopState.ts";
 
+// Fork (Threadboard): points at the fork's repository instead of upstream's.
 const RELEASES_URL = "https://github.com/cogwal/threadboard/releases";
 const LAST_STARTED_VERSION_FILE = "desktop-last-started-version";
 // Buttons are plain links to this host; will-navigate cancels them and runs the action.

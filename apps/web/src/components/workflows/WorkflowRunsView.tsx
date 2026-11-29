@@ -40,6 +40,7 @@ import {
   workflowRunInvolves,
 } from "@t3tools/client-runtime/workflows";
 
+// Fork (Threadboard): points at the fork's repository instead of upstream's.
 const WORKFLOWS_GUIDE_URL =
   "https://github.com/cogwal/threadboard/blob/main/docs/user/workflows.md";
 const EVERY_WORKFLOW = "";

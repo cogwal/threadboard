@@ -54,6 +54,7 @@ export const MCP_APPS: readonly McpApp[] = [
     logo: pokeLogo,
     handoff: {
       kind: "open",
+      // Fork (Threadboard): the product name; upstream writes T3 Code.
       link: (url) => `https://poke.com/integrations/new?name=Threadboard&url=${encoded(url)}`,
     },
     steps: [msg("Open poke.com/integrations/new."), msg("Paste the URL and add the integration.")],
@@ -66,6 +67,7 @@ export const MCP_APPS: readonly McpApp[] = [
     handoff: {
       kind: "open",
       link: (url) =>
+        // Fork (Threadboard): the product name; upstream writes T3 Code.
         `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Threadboard&connectorUrl=${encoded(url)}`,
     },
     steps: [

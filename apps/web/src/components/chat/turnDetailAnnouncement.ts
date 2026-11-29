@@ -186,6 +186,7 @@ export interface TurnDetailMemory {
 }
 
 /** The heading every agent message has in the timeline. */
+// Fork (Threadboard): the product name; upstream writes T3 Code.
 const MESSAGE_AUTHOR = "Threadboard";
 
 /**

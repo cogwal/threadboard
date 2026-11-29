@@ -85,7 +85,17 @@ export interface ResolvedPeerLink {
 }
 
 /** What a link's session is called in the peer's Connections, before this environment's label. */
-export const LINK_CLIENT_NAME_PREFIX = "T3 Code · ";
+// Fork (Threadboard): own name; sessions made by T3 Code or older Threadboard builds keep theirs.
+const LINK_CLIENT_NAME_PREFIX = "Threadboard · ";
+const UPSTREAM_LINK_CLIENT_NAME_PREFIX = "T3 Code · ";
+
+/** The linking environment's label inside a link session's label. */
+export const linkCallerLabel = (sessionLabel: string): string => {
+  const prefix = [LINK_CLIENT_NAME_PREFIX, UPSTREAM_LINK_CLIENT_NAME_PREFIX].find((candidate) =>
+    sessionLabel.startsWith(candidate),
+  );
+  return prefix === undefined ? sessionLabel : sessionLabel.slice(prefix.length);
+};
 
 export const LINKED_ENVIRONMENTS_OFF =
   "Linked environments is off on this machine. Turn it on in Settings → Labs.";

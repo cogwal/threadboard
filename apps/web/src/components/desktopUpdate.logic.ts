@@ -12,6 +12,7 @@ import { channelSwitchLabel } from "./sidebar/updateEverything.logic";
 
 export type DesktopUpdateButtonAction = "download" | "install" | "none";
 
+// Fork (Threadboard): points at the fork's repository instead of upstream's.
 const DEFAULT_DESKTOP_RELEASE_REPOSITORY = "cogwal/threadboard";
 const GITHUB_REPOSITORY_SEGMENT = /^[A-Za-z0-9._-]+$/u;
 

@@ -699,7 +699,8 @@ function BrowserRecordingFrameRateSetting({ disabled }: { readonly disabled: boo
 
 const LINK_TARGET_LABELS: Readonly<Record<BrowserLinkTarget, string>> = {
   system: msg("Your default browser"),
-  app: "T3 Code",
+  // Fork (Threadboard): the product name; upstream writes T3 Code.
+  app: "Threadboard",
 };
 
 function BrowserLinkTargetSetting({ disabled }: { readonly disabled: boolean }) {

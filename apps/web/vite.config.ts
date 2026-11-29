@@ -18,6 +18,7 @@ import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-vers
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
+// Fork (Threadboard): renders upstream's T3 Code copy as Threadboard.
 import { forkBrandPlugin } from "./vite/forkBrand";
 import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
 
@@ -268,6 +269,7 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
+      // Fork (Threadboard): the product name; upstream writes T3 Code.
       const title = formatAppDisplayName({ baseName: "Threadboard", stageLabel });
       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },
@@ -301,6 +303,7 @@ export default defineConfig(({ command }) => {
     },
     assetsInclude: ["**/*.wasm"],
     plugins: [
+      // Fork (Threadboard): must run before gt-react resolves.
       forkBrandPlugin(),
       bootstrapTitlePlugin(),
       devCompressionPlugin(),
