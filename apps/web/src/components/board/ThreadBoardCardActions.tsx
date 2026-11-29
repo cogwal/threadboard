@@ -16,17 +16,9 @@ import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger }
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { BoardCard } from "./threadBoard.logic";
 
-// Static class strings per host, so Tailwind sees every group-hover variant. On a card the
-// controls cover the time on an opaque surface; the rail's hover color is translucent, so there
-// they take room instead and the project name truncates.
-const REVEAL_ON_HOVER = {
-  card: "pointer-events-none absolute inset-y-0 right-0 opacity-0 group-hover/board-card:pointer-events-auto group-hover/board-card:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100",
-  rail: "pointer-events-auto max-w-0 overflow-hidden opacity-0 group-hover/rail-row:max-w-40 group-hover/rail-row:opacity-100 has-[:focus-visible]:max-w-40 has-[:focus-visible]:opacity-100",
-} as const;
-const REVEAL_PINNED = {
-  card: "pointer-events-auto opacity-100",
-  rail: "max-w-40 opacity-100",
-} as const;
+// The controls cover the card's time on its opaque surface while the card is hovered or focused.
+const REVEAL_ON_HOVER =
+  "pointer-events-none absolute inset-y-0 right-0 opacity-0 group-hover/board-card:pointer-events-auto group-hover/board-card:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100";
 
 /**
  * Mark read (Unread) or Mark unread (Done), Snooze and Settle, shown over `children` (the
@@ -34,7 +26,8 @@ const REVEAL_PINNED = {
  */
 export function ThreadBoardCardActions(props: {
   card: BoardCard;
-  host: keyof typeof REVEAL_ON_HOVER;
+  /** Whether Tab reaches the controls: only on the card holding the board's tab stop. */
+  tabbable: boolean;
   /** The card's surface, so the controls cover the time they sit on. */
   surfaceClassName?: string;
   children?: ReactNode;
@@ -81,9 +74,9 @@ export function ThreadBoardCardActions(props: {
       <span
         className={cn(
           "flex items-center rounded-md",
-          REVEAL_ON_HOVER[props.host],
+          REVEAL_ON_HOVER,
           props.surfaceClassName,
-          snoozeOpen && REVEAL_PINNED[props.host],
+          snoozeOpen && "pointer-events-auto opacity-100",
         )}
       >
         {readToggle === null ? null : (
@@ -92,6 +85,7 @@ export function ThreadBoardCardActions(props: {
               <button
                 type="button"
                 aria-label={readToggle.label}
+                tabIndex={props.tabbable ? 0 : -1}
                 onClick={readToggle.onClick}
                 className={buttonClassName}
               />
@@ -110,6 +104,7 @@ export function ThreadBoardCardActions(props: {
                     <button
                       type="button"
                       aria-label={gt("Snooze thread")}
+                      tabIndex={props.tabbable ? 0 : -1}
                       className={buttonClassName}
                     />
                   }
@@ -154,6 +149,7 @@ export function ThreadBoardCardActions(props: {
             <button
               type="button"
               aria-label={gt("Settle thread")}
+              tabIndex={props.tabbable ? 0 : -1}
               onClick={() => void settleThread(threadRef)}
               className={buttonClassName}
             />

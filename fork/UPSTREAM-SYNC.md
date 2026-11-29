@@ -79,10 +79,15 @@ the fork's keys with `git diff upstream/main -- <app>/src/i18n/translations/de.j
 
 ### Board toggle branches
 
-`__root.tsx`, `_chat*.tsx`, `AppSidebarLayout.tsx`, `mainAppLocation.ts`. Take **upstream's**
-structure, then re-apply the fork's small branches (`// Fork:` comments, `threadBoardEnabled`).
-With the toggle off, the result must behave exactly like upstream. If upstream moved the code, move
-the branch with it; if upstream now does the job itself, drop ours.
+`__root.tsx`, `_chat*.tsx`. Take **upstream's** structure, then re-apply the fork's small branches
+(`// Fork:` comments, `threadBoardEnabled`). With the toggle off, the result must behave exactly
+like upstream. If upstream moved the code, move the branch with it; if upstream now does the job
+itself, drop ours.
+
+With the toggle on, `_chat.tsx` hands its untouched `ChatRouteLayout` to
+[`ThreadBoardFrame`](../apps/web/src/components/board/ThreadBoardFrame.tsx), which puts the board
+beside it. Upstream's changes to that layout need no porting; if upstream renames the route's
+`component` or the layout, move the frame with it.
 
 ### Additive entries
 
@@ -223,12 +228,10 @@ Always pass `--repo`, and don't use T3's `pull_request_create` tool: it targets 
 Source files only, under `apps/web/src/` unless rooted; `--footprint` prints the live list with
 assets and churn. Add a line when you add a touch, remove it when the touch goes.
 
-- `routes/__root.tsx`: board is home, no startup jump to a thread
-- `routes/_chat.tsx`: board behind Settings and Usage
-- `routes/_chat.index.tsx`: `/` renders the board
+- `routes/__root.tsx`: no thread-list sidebar while the board is on, no startup jump to a thread
+- `routes/_chat.tsx`: the route's `component` wraps `ChatRouteLayout` in `ThreadBoardFrame`
+- `routes/_chat.index.tsx`: `/` leaves the window to the board instead of starting a draft
 - `routeTree.gen.ts`: generated `/board` route
-- `components/AppSidebarLayout.tsx`: rail replaces the thread list, board button
-- `components/sidebar/mainAppLocation.ts`: whether a modal page opened over home
 - `components/sidebar/SidebarChrome.tsx`, `components/ui/standalone-page.tsx`: wordmark
 - `components/T3Wordmark.tsx`, `branding.ts`: mark, name and download link
 - `apps/web/vite.config.ts`: brand plugin and page title (the plugin and the shim it points at,

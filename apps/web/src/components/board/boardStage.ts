@@ -1,5 +1,5 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 
@@ -19,9 +19,9 @@ const StoredStage = Schema.Union([
 ]);
 
 /**
- * What the board remembers about the stage beside the rail: the last thread or draft that had
- * it (for the board's Resume button), and the card a just-sent new thread became (highlighted
- * once when the board shows it). Module state, so it survives the board and the rail swapping.
+ * What the board remembers about the stage beside it: the last thread or draft that had it (for
+ * the board's Resume button), and the card a just-sent new thread became (highlighted once when
+ * the board shows it). Module state, so it outlives the components that set and read it.
  */
 let lastStage: ThreadRouteTarget | null = readStoredStage();
 let arrivingKey: string | null = null;
@@ -76,15 +76,17 @@ export function useLastStage(): ThreadRouteTarget | null {
   );
 }
 
-export function markArriving(threadRef: ScopedThreadRef) {
-  arrivingKey = scopedThreadKey(threadRef);
+export function markArriving(threadKey: string) {
+  arrivingKey = threadKey;
 }
 
-/** True once for the card a new thread became; later calls return false. */
-export function takeArriving(key: string): boolean {
-  if (arrivingKey !== key) return false;
+/** The card a new thread became, until the board has shown it (clearArriving). */
+export function peekArriving(): string | null {
+  return arrivingKey;
+}
+
+export function clearArriving() {
   arrivingKey = null;
-  return true;
 }
 
 function sameTarget(a: ThreadRouteTarget | null, b: ThreadRouteTarget) {

@@ -45,7 +45,7 @@ import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation"
 import { Button } from "../ui/button";
 import type { BoardCard } from "./threadBoard.logic";
 import { ThreadBoardCardActions } from "./ThreadBoardCardActions";
-import { useArrivalHighlight, useLaneChangeAnimation } from "./useLaneChangeAnimation";
+import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 
 // Labels and colors match the sidebar's thread status (SidebarThreadRow).
 const STATUS_PRESENTATION: Record<
@@ -121,7 +121,7 @@ const CHECKS_FAILING_PRESENTATION = {
 };
 
 /** Status icon and label, with the working time while the thread runs. */
-export function BoardStatusLabel(props: { card: BoardCard }) {
+function BoardStatusLabel(props: { card: BoardCard }) {
   const m = useMessages();
   const { card } = props;
   const checksFailing = card.lane === "needs" && card.status === "ready";
@@ -151,14 +151,24 @@ export function BoardStatusLabel(props: { card: BoardCard }) {
   );
 }
 
-export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpen: () => void }) {
+export function ThreadBoardCard(props: {
+  card: BoardCard;
+  cardKey: string;
+  /** The lane it is shown in; the card on stage keeps its lane until you leave it. */
+  lane: BoardCard["lane"];
+  /** Its thread is on the stage beside the board. */
+  onStage: boolean;
+  /** The board's one tab stop; arrow keys move it between cards. */
+  tabStop: boolean;
+  onOpen: () => void;
+  onFocus: () => void;
+}) {
   const gt = useGT();
   const m = useMessages();
   const { card } = props;
   const { thread } = card;
   const articleRef = useRef<HTMLElement>(null);
-  useLaneChangeAnimation(articleRef, props.cardKey, card.lane);
-  useArrivalHighlight(articleRef, props.cardKey);
+  useLaneChangeAnimation(articleRef, props.cardKey, props.lane);
   const pullRequest = resolveThreadCurrentPullRequestLink(thread.pullRequests);
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const pullRequestState =
@@ -173,8 +183,13 @@ export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpe
   return (
     <article
       ref={articleRef}
+      onFocus={props.onFocus}
       className={cn(
-        "group/board-card relative flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5 shadow-xs/5 transition-colors has-[>button:hover]:border-foreground/20",
+        "group/board-card relative flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5 shadow-xs/5 transition-colors",
+        // A bar, not a ring: keyboard focus draws the ring, and the two must read apart.
+        props.onStage
+          ? "border-primary/50 before:absolute before:inset-y-2 before:-left-px before:w-[3px] before:rounded-full before:bg-primary"
+          : "has-[>button:hover]:border-foreground/20",
       )}
     >
       {/* The whole card opens the thread; controls inside it sit above this button. */}
@@ -182,13 +197,15 @@ export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpe
         type="button"
         onClick={props.onOpen}
         aria-label={gt("Open {title}", { title: thread.title })}
+        aria-current={props.onStage ? "page" : undefined}
+        tabIndex={props.tabStop ? 0 : -1}
         data-board-card={props.cardKey}
         className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
         <BoardStatusLabel card={card} />
         <span className="ml-auto">
-          <ThreadBoardCardActions card={card} host="card" surfaceClassName="bg-card">
+          <ThreadBoardCardActions card={card} tabbable={props.tabStop} surfaceClassName="bg-card">
             <span className="text-xs text-muted-foreground tabular-nums">
               <BoardRelativeTime timestamp={card.activityAt} />
             </span>
@@ -203,6 +220,7 @@ export function ThreadBoardCard(props: { card: BoardCard; cardKey: string; onOpe
           card={card}
           threadRef={threadRef}
           pullRequestUrl={pullRequest?.url ?? null}
+          tabbable={props.tabStop}
         />
       ) : null}
       {pullRequest === null ? null : (
@@ -251,12 +269,15 @@ function BoardCardRequest(props: {
   card: BoardCard;
   threadRef: ScopedThreadRef;
   pullRequestUrl: string | null;
+  tabbable: boolean;
 }) {
   const { card, threadRef } = props;
   switch (card.status) {
     case "approval":
     case "input":
-      return <BoardCardPendingRequest card={card} threadRef={threadRef} />;
+      return (
+        <BoardCardPendingRequest card={card} threadRef={threadRef} tabbable={props.tabbable} />
+      );
     case "failed":
       return card.thread.runtime?.lastError ? (
         <RequestBox tone="error">
@@ -275,7 +296,12 @@ function BoardCardRequest(props: {
       );
     case "ready":
       return props.pullRequestUrl === null ? null : (
-        <ChecksFailingRequest card={card} threadRef={threadRef} url={props.pullRequestUrl} />
+        <ChecksFailingRequest
+          card={card}
+          threadRef={threadRef}
+          url={props.pullRequestUrl}
+          tabbable={props.tabbable}
+        />
       );
     default:
       return null;
@@ -283,7 +309,11 @@ function BoardCardRequest(props: {
 }
 
 // Reading pending requests subscribes to this thread's detail; only Needs-you cards mount this.
-function BoardCardPendingRequest(props: { card: BoardCard; threadRef: ScopedThreadRef }) {
+function BoardCardPendingRequest(props: {
+  card: BoardCard;
+  threadRef: ScopedThreadRef;
+  tabbable: boolean;
+}) {
   const { card, threadRef } = props;
   const gt = useGT();
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(threadRef));
@@ -371,8 +401,11 @@ function BoardCardPendingRequest(props: { card: BoardCard; threadRef: ScopedThre
           {question.options.map((option) => (
             <Button
               key={option.value ?? option.label}
-              size="xs"
+              // Wraps instead of overflowing a narrow lane.
+              size="sm-multiline"
               variant="outline"
+              className="max-w-full"
+              tabIndex={props.tabbable ? 0 : -1}
               disabled={!canRespond || responding}
               title={option.description}
               onClick={() => void answer(option.value ?? option.label)}
@@ -416,7 +449,12 @@ function UsageLimitRequest(props: { card: BoardCard }) {
   );
 }
 
-function ChecksFailingRequest(props: { card: BoardCard; threadRef: ScopedThreadRef; url: string }) {
+function ChecksFailingRequest(props: {
+  card: BoardCard;
+  threadRef: ScopedThreadRef;
+  url: string;
+  tabbable: boolean;
+}) {
   const openPullRequest = useOpenPrLink(props.threadRef);
   const link = resolveThreadCurrentPullRequestLink(props.card.thread.pullRequests);
   const failed = link?.watch?.failedChecks ?? [];
@@ -429,6 +467,7 @@ function ChecksFailingRequest(props: { card: BoardCard; threadRef: ScopedThreadR
         <Button
           size="xs"
           variant="outline"
+          tabIndex={props.tabbable ? 0 : -1}
           onClick={(event: MouseEvent<HTMLButtonElement>) =>
             openPullRequest(event, props.url, props.threadRef)
           }

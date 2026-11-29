@@ -2,9 +2,8 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
-import { ThreadBoardPage } from "../components/board/ThreadBoardPage";
-import { isAppModalOverHome, isAppModalPage } from "../components/sidebar/mainAppLocation";
-import { useClientSettings } from "../hooks/useSettings";
+import { ThreadBoardFrame } from "../components/board/ThreadBoardFrame";
+import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
@@ -14,7 +13,6 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
-  const threadBoardEnabled = useClientSettings((settings) => settings.threadBoardEnabled);
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (
@@ -23,12 +21,7 @@ function ChatRouteLayout() {
       {shownTarget ? (
         <ThreadRouteView target={shownTarget} background={modalOpen} />
       ) : modalOpen ? (
-        threadBoardEnabled && isAppModalOverHome() ? (
-          // Fork: Settings or Usage opened from the board keeps the board behind it.
-          <ThreadBoardPage background />
-        ) : (
-          <SidebarInset className="h-dvh" />
-        )
+        <SidebarInset className="h-dvh" />
       ) : (
         <Outlet />
       )}
@@ -48,7 +41,12 @@ export const Route = createFileRoute("/_chat")({
     }
     return { appModalPage: isAppModalPage(location.pathname) };
   },
-  component: ChatRouteLayout,
+  // Fork: with the thread board on, the board stays mounted beside this layout.
+  component: () => (
+    <ThreadBoardFrame>
+      <ChatRouteLayout />
+    </ThreadBoardFrame>
+  ),
   // Every match carries the whole location's params, so this layout sees the thread route's too.
   onEnter: ({ context, params }) => retainThreadFindForRouteMatch(context.appModalPage, params),
   onStay: ({ context, params }) => retainThreadFindForRouteMatch(context.appModalPage, params),
