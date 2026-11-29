@@ -1,4 +1,4 @@
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import { effectiveSnoozed, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import type { ScopedProjectRef } from "@t3tools/contracts";
@@ -51,6 +51,8 @@ export interface BoardCard {
   readonly status: SidebarThreadStatus;
   readonly lane: BoardLane;
   readonly activityAt: string;
+  /** When it came back from a snooze, until the thread is opened. */
+  readonly wokeAt?: string | null;
 }
 
 /**
@@ -66,9 +68,16 @@ export function resolveBoardCard(
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   const status = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
   const pullRequest = resolveThreadCurrentPullRequestLink(thread.pullRequests)?.snapshot ?? null;
+  const wokeAt = threadWokeAt(thread, { now });
   return {
     thread,
     status,
+    // Like the sidebar's "Woke": any visit since the wake clears it.
+    wokeAt:
+      wokeAt !== null &&
+      (lastVisitedAt === undefined || Date.parse(lastVisitedAt) < Date.parse(wokeAt))
+        ? wokeAt
+        : null,
     lane: resolveBoardLane({
       status,
       pullRequestChecksFailing:
@@ -89,6 +98,8 @@ export interface BoardProjectGroup {
 export interface BoardSwimlaneCard {
   readonly lane: BoardLane;
   readonly activityAt: string;
+  /** A woken card sits on top of its lane. */
+  readonly wokeAt?: string | null;
   readonly thread: Pick<SidebarThreadSummary, "environmentId" | "projectId">;
 }
 
@@ -99,8 +110,8 @@ export interface BoardSwimlane<G, C> {
 
 /**
  * One swimlane per project group that has cards. Projects with a card in Needs you come first,
- * the rest keep the given (sidebar) order. Needs you is a queue, oldest first; the other lanes
- * show the newest first.
+ * the rest keep the given (sidebar) order. Woken cards top their lane, the latest wake first.
+ * Below them Needs you is a queue, oldest first; the other lanes show the newest first.
  */
 export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends BoardSwimlaneCard>(
   groups: ReadonlyArray<G>,
@@ -136,11 +147,21 @@ export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends Board
   ];
 }
 
-function sortLanes(lanes: Record<BoardLane, Array<Pick<BoardSwimlaneCard, "activityAt">>>) {
-  lanes.needs.sort((a, b) => compareActivity(a, b));
-  lanes.working.sort((a, b) => compareActivity(b, a));
-  lanes.unread.sort((a, b) => compareActivity(b, a));
-  lanes.done.sort((a, b) => compareActivity(b, a));
+type SortedCard = Pick<BoardSwimlaneCard, "activityAt" | "wokeAt">;
+
+function sortLanes(lanes: Record<BoardLane, SortedCard[]>) {
+  lanes.needs.sort((a, b) => compareWake(a, b) || compareActivity(a, b));
+  lanes.working.sort((a, b) => compareWake(a, b) || compareActivity(b, a));
+  lanes.unread.sort((a, b) => compareWake(a, b) || compareActivity(b, a));
+  lanes.done.sort((a, b) => compareWake(a, b) || compareActivity(b, a));
+}
+
+function compareWake(a: SortedCard, b: SortedCard): number {
+  return wakeTime(b) - wakeTime(a);
+}
+
+function wakeTime(card: SortedCard): number {
+  return card.wokeAt ? Date.parse(card.wokeAt) : 0;
 }
 
 function compareActivity(
@@ -282,6 +303,19 @@ export function resolveBoardArrowTarget(
     }
   }
   return null;
+}
+
+/**
+ * The visit that marks a card as seen, for "Mark read": the run's completion, or the wake when
+ * that came later, so one action also clears "Woke". Null when there is neither.
+ */
+export function resolveBoardSeenAt(card: Pick<BoardCard, "thread" | "wokeAt">): string | null {
+  const completedAt = card.thread.latestRun?.completedAt ?? null;
+  const wokeAt = card.wokeAt ?? null;
+  if (wokeAt === null) return completedAt;
+  return completedAt === null || Date.parse(wokeAt) > Date.parse(completedAt)
+    ? wokeAt
+    : completedAt;
 }
 
 /** Most project marks the strip shows; a "+N" button opens the board for the rest. */

@@ -38,6 +38,7 @@ import { useBoardProjectLabels } from "./useBoardProjectLabels";
 import { useBoardNewThread } from "./useBoardNewThread";
 import { ringArrivedCard } from "./useLaneChangeAnimation";
 import { boardCardKey as cardKey, useStagePin } from "./useStagePin";
+import { useStageWakeSeen } from "./useStageWakeSeen";
 import { LANE_PRESENTATION, LaneIcon } from "./boardLanePresentation";
 import {
   BOARD_LANES,
@@ -92,6 +93,7 @@ export function ThreadBoardPage(props: {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [focusedCardKey, setFocusedCardKey] = useState<string | null>(null);
   const stagePin = useStagePin(boardCards, props.stageCardKey);
+  useStageWakeSeen(boardCards, props.stageCardKey);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   // A lane swapped in holds until the board changes level.
@@ -124,12 +126,16 @@ export function ThreadBoardPage(props: {
     ),
   );
 
-  const placedCards = boardCards.map((card) => ({
-    card,
-    thread: card.thread,
-    activityAt: card.activityAt,
-    lane: stagePin !== null && cardKey(card) === stagePin.key ? stagePin.lane : card.lane,
-  }));
+  const placedCards = boardCards.map((card) => {
+    const pin = stagePin !== null && cardKey(card) === stagePin.key ? stagePin : null;
+    return {
+      card,
+      thread: card.thread,
+      activityAt: card.activityAt,
+      lane: pin?.lane ?? card.lane,
+      wokeAt: (pin === null ? card.wokeAt : pin.wokeAt) ?? null,
+    };
+  });
   // The thread on stage keeps its card whatever the filter says. The strip is not filtered: it
   // keeps what needs you in sight, with no room to say that something is left out.
   const scopedCards =

@@ -16,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
+  AlarmClockIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
@@ -197,6 +198,7 @@ export function ThreadBoardCard(props: {
           m,
         );
   const PullRequestIcon = pullRequestState?.Icon ?? PullRequestGlyph.pullRequest;
+  const woke = card.wokeAt != null;
 
   return (
     <article
@@ -245,31 +247,39 @@ export function ThreadBoardCard(props: {
           tabbable={props.tabStop}
         />
       ) : null}
-      {pullRequest === null ? null : (
+      {pullRequest === null && !woke ? null : (
         <div className="pointer-events-none flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5">
-            <PullRequestIcon
-              aria-label={pullRequestState?.label}
-              aria-hidden={pullRequestState === null}
-              className={cn("size-3", pullRequestState?.toneClassName)}
-            />
-            #{pullRequest.number}
-            {pullRequest.snapshot?.state === "open" &&
-            pullRequest.snapshot.checksState === "pending" ? (
-              <CircleDashedIcon
-                aria-label={gt("Checks running")}
-                className="size-3 text-info-foreground"
+          {woke ? (
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border border-warning/25 bg-warning/8 px-1.5 font-medium text-warning-foreground">
+              <AlarmClockIcon aria-hidden className="size-3" />
+              <T context="thread status: woke from snooze">Woke</T>
+            </span>
+          ) : null}
+          {pullRequest === null ? null : (
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5">
+              <PullRequestIcon
+                aria-label={pullRequestState?.label}
+                aria-hidden={pullRequestState === null}
+                className={cn("size-3", pullRequestState?.toneClassName)}
               />
-            ) : null}
-            {pullRequest.snapshot?.state === "open" &&
-            pullRequest.snapshot.checksState === "passing" ? (
-              <CircleCheckIcon
-                aria-label={gt("Checks passed")}
-                className="size-3 text-success-foreground"
-              />
-            ) : null}
-          </span>
-          {pullRequest.snapshot?.additions === undefined ||
+              #{pullRequest.number}
+              {pullRequest.snapshot?.state === "open" &&
+              pullRequest.snapshot.checksState === "pending" ? (
+                <CircleDashedIcon
+                  aria-label={gt("Checks running")}
+                  className="size-3 text-info-foreground"
+                />
+              ) : null}
+              {pullRequest.snapshot?.state === "open" &&
+              pullRequest.snapshot.checksState === "passing" ? (
+                <CircleCheckIcon
+                  aria-label={gt("Checks passed")}
+                  className="size-3 text-success-foreground"
+                />
+              ) : null}
+            </span>
+          )}
+          {pullRequest?.snapshot?.additions === undefined ||
           pullRequest.snapshot.deletions === undefined ? null : (
             <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5 font-mono">
               <span className="text-diff-addition-foreground">

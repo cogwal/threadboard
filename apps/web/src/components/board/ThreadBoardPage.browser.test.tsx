@@ -8,6 +8,7 @@ import type { BoardCard, BoardLane } from "./threadBoard.logic";
 
 const board = vi.hoisted(() => ({ cards: [] as BoardCard[] }));
 const newThread = vi.hoisted(() => vi.fn());
+const visitThread = vi.hoisted(() => vi.fn());
 
 // Cards and projects come from the shells; these tests hand the board its cards directly.
 vi.mock(import("./useBoardCards"), () => ({
@@ -22,6 +23,10 @@ vi.mock(import("../../hooks/useSidebarProjectGroups"), () => ({
 vi.mock(import("./useBoardProjectLabels"), () => ({ useBoardProjectLabels: () => new Map() }));
 vi.mock(import("./useBoardNewThread"), () => ({ useBoardNewThread: () => newThread }));
 vi.mock(import("../ProjectFavicon"), () => ({ ProjectFavicon: (() => null) as never }));
+vi.mock(import("../../hooks/useThreadActions"), async (original) => ({
+  ...(await original()),
+  useAcknowledgeThreadWoke: (() => visitThread) as never,
+}));
 vi.mock(import("./ThreadBoardCardActions"), () => ({
   ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
 }));
@@ -275,6 +280,51 @@ describe("ThreadBoardPage", () => {
       <ThreadBoardPage placement="hidden" strip stageCardKey={null} inert={false} />,
     );
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("keeps a woken card on top while on stage, after opening cleared its chip", async () => {
+    await page.viewport(1440, 900);
+    visitThread.mockClear();
+    using _view = freshBoardView();
+    const woken = { ...card("woken", "alpha", "done"), wokeAt: "2026-11-29T11:00:00.000Z" };
+    const newer = { ...card("newer", "alpha", "done"), activityAt: "2026-11-29T12:00:00.000Z" };
+    board.cards = [newer, woken];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const order = () =>
+      [...screen.container.querySelectorAll<HTMLElement>("[data-board-card]")].map(
+        (element) => element.dataset.boardCard,
+      );
+    expect(order()).toEqual(["env:woken", "env:newer"]);
+    await expect.element(screen.getByText("Woke")).toBeVisible();
+
+    expect(visitThread).not.toHaveBeenCalled();
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:woken" inert={false} />,
+    );
+    // Opening records the wake as seen, so the card is no longer woken.
+    expect(visitThread).toHaveBeenCalledExactlyOnceWith(
+      { environmentId: "env", threadId: "woken" },
+      "2026-11-29T11:00:00.000Z",
+    );
+    board.cards = [newer, { ...woken, wokeAt: null }];
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:woken" inert={false} />,
+    );
+    expect(order()).toEqual(["env:woken", "env:newer"]);
+    expect(screen.getByText("Woke").query()).toBeNull();
+
+    // Once per wake, so a later "Mark unread" on the open thread is not undone.
+    board.cards = [newer, woken];
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:woken" inert={false} />,
+    );
+    expect(visitThread).toHaveBeenCalledOnce();
+    board.cards = [newer, { ...woken, wokeAt: null }];
+
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(order()).toEqual(["env:newer", "env:woken"]);
   });
 
   it("narrows the board to the picked projects, says so, and clears with one click", async () => {

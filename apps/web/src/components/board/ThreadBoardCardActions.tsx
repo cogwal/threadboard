@@ -14,7 +14,7 @@ import { canMarkLatestRunUnread } from "../threadActionMenu.logic";
 import { pickSnoozePreset, resolveSnoozePresets } from "../Sidebar.snooze";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import type { BoardCard } from "./threadBoard.logic";
+import { resolveBoardSeenAt, type BoardCard } from "./threadBoard.logic";
 
 // The controls cover the card's time on its opaque surface while the card is hovered or focused.
 const REVEAL_ON_HOVER =
@@ -37,7 +37,7 @@ export function ThreadBoardCardActions(props: {
   const gt = useGT();
   const m = useMessages();
   const { settleThread, snoozeThread, markThreadUnread } = useThreadActions();
-  // A visit dated at the run's completion marks it read, like opening the thread would.
+  // A visit dated at the run's completion (or the later wake) marks it read, like opening would.
   const visitThread = useAcknowledgeThreadWoke();
   const canOperate = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
@@ -52,13 +52,13 @@ export function ThreadBoardCardActions(props: {
     : [];
   const buttonClassName =
     "inline-flex h-5 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
-  const completedAt = thread.latestRun?.completedAt ?? null;
+  const seenAt = resolveBoardSeenAt(props.card);
   const readToggle =
-    props.card.lane === "unread" && completedAt !== null
+    props.card.lane === "unread" && seenAt !== null
       ? {
           label: gt("Mark read"),
           Icon: MailCheckIcon,
-          onClick: () => visitThread(threadRef, completedAt),
+          onClick: () => visitThread(threadRef, seenAt),
         }
       : props.card.lane === "done" && canMarkLatestRunUnread(thread.latestRun)
         ? {

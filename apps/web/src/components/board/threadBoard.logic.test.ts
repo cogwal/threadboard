@@ -7,8 +7,10 @@ import {
   buildBoardSwimlanes,
   countBoardLanesThatFit,
   resolveBoardArrowTarget,
+  resolveBoardCard,
   resolveBoardLane,
   resolveBoardProjectScope,
+  resolveBoardSeenAt,
   resolveBoardWidth,
   resolveFullBoardLanes,
   resolveStripMarks,
@@ -95,8 +97,80 @@ describe("buildBoardSwimlanes", () => {
     expect(ids(swimlane!.lanes.done)).toEqual(["alpha-5", "alpha-1"]);
   });
 
+  it("puts woken cards on top of their lane, latest wake first", () => {
+    const woken = (minute: number, wokeMinute: number, lane: BoardLane) => ({
+      ...card("alpha", lane, minute),
+      wokeAt: `2026-11-25T11:${String(wokeMinute).padStart(2, "0")}:00.000Z`,
+    });
+    const [swimlane] = buildBoardSwimlanes(
+      [group("alpha")],
+      [
+        card("alpha", "needs", 1),
+        woken(9, 1, "needs"),
+        woken(8, 2, "needs"),
+        card("alpha", "done", 7),
+        woken(2, 3, "done"),
+      ],
+    );
+    expect(ids(swimlane!.lanes.needs)).toEqual(["alpha-8", "alpha-9", "alpha-1"]);
+    expect(ids(swimlane!.lanes.done)).toEqual(["alpha-2", "alpha-7"]);
+  });
+
   it("drops cards whose project is not in any group", () => {
     expect(buildBoardSwimlanes([group("alpha")], [card("stray", "done", 1)])).toEqual([]);
+  });
+});
+
+describe("woken cards", () => {
+  const now = "2026-11-25T12:00:00.000Z";
+  const wokeAt = "2026-11-25T11:00:00.000Z";
+  const thread = (overrides: object) =>
+    ({
+      hasPendingApprovals: false,
+      hasPendingUserInput: false,
+      pendingBackgroundTasks: [],
+      pullRequests: [],
+      runtime: null,
+      latestRun: null,
+      latestUserMessageAt: null,
+      settledOverride: null,
+      snoozedAt: "2026-11-25T09:00:00.000Z",
+      snoozedUntil: wokeAt,
+      updatedAt: "2026-11-25T09:00:00.000Z",
+      lastVisitedAt: "2026-11-25T09:00:00.000Z",
+      ...overrides,
+    }) as never;
+
+  it("stay off the board while snoozed and come back woken", () => {
+    expect(resolveBoardCard(thread({}), "2026-11-25T10:00:00.000Z")).toBeNull();
+    expect(resolveBoardCard(thread({}), now)?.wokeAt).toBe(wokeAt);
+  });
+
+  it("stop being woken once the thread is opened", () => {
+    const opened = thread({ lastVisitedAt: "2026-11-25T11:30:00.000Z" });
+    expect(resolveBoardCard(opened, now)?.wokeAt).toBeNull();
+  });
+
+  it("are woken early when the thread starts waiting on you", () => {
+    const failedAt = "2026-11-25T09:30:00.000Z";
+    const card = resolveBoardCard(
+      thread({
+        snoozedUntil: "2026-11-26T09:00:00.000Z",
+        runtime: { status: "failed", updatedAt: failedAt },
+        latestRun: { status: "failed", completedAt: failedAt },
+      }),
+      now,
+    );
+    expect(card).toMatchObject({ lane: "needs", wokeAt: failedAt });
+  });
+
+  it("are marked read at the wake when it came after the run finished", () => {
+    const card = (completedAt: string | null, woke: string | null) =>
+      resolveBoardSeenAt({ thread: { latestRun: { completedAt } } as never, wokeAt: woke });
+    expect(card("2026-11-25T10:00:00.000Z", wokeAt)).toBe(wokeAt);
+    expect(card(now, wokeAt)).toBe(now);
+    expect(card(now, null)).toBe(now);
+    expect(card(null, null)).toBeNull();
   });
 });
 
