@@ -9,7 +9,8 @@ Upstream lands many commits a day, so sync often: a small merge has small confli
 - **Merge, never rebase** the fork's `main`, and merge sync PRs with a **merge commit**. A squash
   or rebase drops upstream's commits from the ancestry, and every conflict returns next time.
 - Never write `pingdotgg/t3code#123` or an upstream issue or commit URL in a fork PR, issue or
-  commit message: GitHub shows a backlink upstream.
+  commit message: GitHub shows a backlink upstream. A bare `#123` links to the fork's own number,
+  so describe upstream changes in words.
 
 ## Check
 
@@ -33,11 +34,20 @@ git fetch origin && git fetch upstream
 git worktree add ../threadboard-sync -b sync/upstream-$(date +%F) origin/main
 cd ../threadboard-sync
 git merge upstream/main
+# take upstream's pnpm-lock.yaml if it conflicts, then:
+vp i                             # the recipes below need the installed tools
 # resolve each group below, then:
-vp i
-git diff --check HEAD            # no conflict markers left
+vp run typecheck                 # board adaptations belong in the merge commit
+git diff --check HEAD -- . ':!patches'   # no conflict markers left
 git commit                       # "Merge upstream/main into the fork (<date>)"
 ```
+
+- Already in a fresh worktree of your own (T3 Code made one)? Skip `worktree add` and run
+  `git checkout -B sync/upstream-$(date +%F) origin/main` there.
+- No global `vp`? In place of `vp i`, run `npx --yes pnpm@<version> install --frozen-lockfile`
+  with the version in `package.json`'s `packageManager`, then
+  `export PATH="$PWD/node_modules/.bin:$PATH"` in each shell.
+- `patches/` is excluded from the marker check: upstream's patch files have trailing whitespace.
 
 Say in the commit message what conflicted, how you resolved it, and what the board needed.
 Then [verify](#verify) and [open the PR](#open-the-pr).
@@ -144,7 +154,8 @@ Keep the **fork's value** of every name, app ID, data directory, color and wordm
 **upstream's** surrounding code. In tests, take upstream's new cases and put the fork's values in.
 The fork's identity is in the [decision log](thread-board/VISION.md#decision-log). After
 resolving, `git diff upstream/main -- apps/desktop/src scripts/build-desktop-artifact.ts` should
-show only identity changes.
+show only changes the fork meant to make: identity, `m()` branding and its catalog strings, and
+the [CLI download](#cli-releases-and-downloads) branches, with their tests.
 
 UI copy that says "T3 Code" stays as upstream wrote it, in source and in the catalogs: the web
 app's `gt-react` imports resolve to `apps/web/src/i18n/forkBrand.ts` (wired in
@@ -198,7 +209,19 @@ take upstream's version, re-apply the smallest change, and add the file to
 
 A merge without conflicts can still break the board. Read the two lists the check prints:
 files **changed on both sides**, and upstream changes to **code the board builds on** (for example,
-a new thread status upstream must get a lane here). The watch list is in the script.
+a new thread status upstream must get a lane here). The watch list is in the script; a list with
+nothing in it is not printed. After the merge commit, this names the text files where the fork's
+change is no longer what it was, such as one resolved by hand. Read each:
+
+```sh
+merge=HEAD                       # the merge commit
+base=$(git merge-base "$merge^1" "$merge^2")
+delta() { git diff "$1" "$2" -- "$3" | grep '^[+-]' | grep -vE '^(\+\+\+|---) '; }
+git diff --name-only --no-renames "$base" "$merge^1" -- . ':!*/i18n/translations/*' |
+  while read -r f; do
+    [ "$(delta "$base" "$merge^1" "$f")" = "$(delta "$merge^2" "$merge" "$f")" ] || echo "differs: $f"
+  done
+```
 
 CI does not run on the fork (upstream's workflows ask for runners only upstream has, so checks
 stay queued). **These local checks are the gate:**
@@ -212,8 +235,15 @@ node apps/desktop/scripts/verify-preload-bundle.mjs
 ```
 
 Pass `upstream/main` to `check:changed`: it then checks what the fork changes, including every
-package that depends on it. If its `format` step fails, `vp fmt` the files it names (unformatted
-`fork/` docs count too). Then open the app once with the Thread Board toggle on and once off.
+package that depends on it. If its `format` step names files the sync changed, `vp fmt` them.
+Then open the app once with the Thread Board toggle on and once off; if you can't, say so in the
+PR.
+
+**A failure that `origin/main` also has is not the sync's**, including `format` and `lint` in the
+fork's own files. Reproduce it on `origin/main` in a second worktree
+(`git worktree add --detach ../threadboard-baseline origin/main`, `vp i` there), name it in the PR
+and leave the fix to its own PR: an open PR may own the file. Expect some on macOS, where a few
+upstream and fork tests assume Linux file systems or tools.
 
 The launch test (`scripts/smoke-desktop-app.ts`) uses the real Electron profile on macOS: don't
 run it on a machine where Threadboard is in use.
@@ -222,12 +252,14 @@ run it on a machine where Threadboard is in use.
 
 ```sh
 git push -u origin HEAD
-gh pr create --repo cogwal/threadboard --base main --title "chore: merge upstream/main (<date>)"
+gh pr create --repo cogwal/threadboard --base main --title "chore: merge upstream/main (<date>)" \
+  --body-file <file>
 gh pr merge <number> --repo cogwal/threadboard --merge     # never --squash or --rebase
 ```
 
-Always pass `--repo`, and don't use T3's `pull_request_create` tool: it targets upstream. If
-`origin/main` moved meanwhile, merge it into the sync branch. Remove the worktree afterwards.
+Say in the body that it must be merged with a merge commit. Always pass `--repo`, and don't use
+T3's `pull_request_create` tool: it targets upstream. If `origin/main` moved meanwhile, merge it
+into the sync branch. Remove the worktrees you added afterwards.
 
 ## Rules for fork changes
 
