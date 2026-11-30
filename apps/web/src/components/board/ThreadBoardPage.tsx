@@ -14,6 +14,8 @@ import {
 } from "react";
 
 import { isElectron } from "~/env";
+import { openCommandPalette } from "../../commandPaletteBus";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
@@ -48,6 +50,7 @@ import { useBoardNewThread } from "./useBoardNewThread";
 import { ringArrivedCard } from "./useLaneChangeAnimation";
 import { boardCardKey as cardKey, useStagePin } from "./useStagePin";
 import { useStageWakeSeen } from "./useStageWakeSeen";
+import { useSteadySwimlanes } from "./useSteadySwimlanes";
 import { LANE_PRESENTATION, LaneIcon } from "./boardLanePresentation";
 import {
   BOARD_LANES,
@@ -123,6 +126,9 @@ export function ThreadBoardPage(props: {
     setSettledPlacement(props.placement);
   }
   const compact = props.placement !== "full";
+  // The full board's header needs the room; below this it takes the narrow one.
+  const narrowWindow = useMediaQuery({ max: "lg" });
+  const compactHeader = compact || narrowWindow;
   // A count, so resizing the window re-renders the board only when a lane folds or unfolds.
   const lanesThatFit = useSyncExternalStore(subscribeToViewportWidth, () =>
     countBoardLanesThatFit(
@@ -175,10 +181,14 @@ export function ThreadBoardPage(props: {
           projectScope.has(boardProjectRefKey(draft.thread)) ||
           draft.draftId === stageDraftId,
       );
-  const swimlanes = buildBoardSwimlanes<(typeof groups)[number], BoardEntry>(groups, [
-    ...cards,
-    ...drafts,
-  ]);
+  const swimlanes = useSteadySwimlanes(
+    buildBoardSwimlanes<(typeof groups)[number], BoardEntry>(groups, [...cards, ...drafts]),
+    {
+      view: [props.placement, needle, ...(projectScope ?? [])].join("|"),
+      visible: props.placement !== "hidden",
+      boardRef: sectionRef,
+    },
+  );
   // The card marked as on stage: the thread's, or the draft's.
   const stageKey =
     props.stageCardKey ?? (stageDraftId === null ? null : boardDraftKey(stageDraftId));
@@ -392,14 +402,14 @@ export function ThreadBoardPage(props: {
     gt("Show {lane} ({count})", { lane: m(LANE_PRESENTATION[lane].label), count });
 
   const search = (
-    <InputGroup className={compact ? "max-w-56 min-w-24 flex-1" : "w-60 min-w-28 shrink"}>
+    <InputGroup className={compactHeader ? "max-w-56 min-w-24 flex-1" : "w-60 min-w-28 shrink"}>
       <InputGroupAddon>
         <SearchIcon aria-hidden />
       </InputGroupAddon>
       <InputGroupInput
         type="search"
         aria-label={gt("Search threads on the board")}
-        placeholder={compact ? gt("Search") : gt("Search threads")}
+        placeholder={compactHeader ? gt("Search") : gt("Search threads")}
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
       />
@@ -452,7 +462,7 @@ export function ThreadBoardPage(props: {
         <header
           className={cn(
             "flex h-[var(--workspace-topbar-height)] shrink-0 items-center border-b pr-(--workspace-gutter-end) pl-(--workspace-controls-left)",
-            compact ? "gap-2" : "gap-3",
+            compactHeader ? "gap-2" : "gap-3",
             isElectron && "drag-region",
             // Beside the stage, the window's own controls sit over the stage's title bar instead.
             isElectron && !compact && "wco:pr-(--workspace-native-controls-inset)",
@@ -461,7 +471,7 @@ export function ThreadBoardPage(props: {
             isElectron && flyout && !props.strip && "wco:pr-(--workspace-native-controls-inset)",
           )}
         >
-          {compact ? (
+          {compactHeader ? (
             <>
               <SharedTooltipTrigger
                 render={
@@ -479,6 +489,7 @@ export function ThreadBoardPage(props: {
                 <SquarePenIcon aria-hidden />
                 <T context="start a new thread">New</T>
               </SharedTooltipTrigger>
+              {compact ? null : <ResumeStage />}
               {search}
               <ThreadBoardProjectFilter groups={projectChoices} compact />
               <span className="flex-1" />
@@ -534,7 +545,7 @@ export function ThreadBoardPage(props: {
         <ThreadBoardFilterBar
           groups={projectChoices}
           hiddenNeedsYou={hiddenNeedsYou}
-          compact={compact}
+          compact={compactHeader}
         />
 
         <div
@@ -547,7 +558,18 @@ export function ThreadBoardPage(props: {
           }}
           className="flex min-h-0 flex-1 flex-col overflow-auto px-4 pb-4 scrollbar-gutter-both"
         >
-          {swimlanes.length === 0 ? (
+          {swimlanes.length === 0 && projectChoices.length === 0 ? (
+            // No project to put a thread in (none yet, or all archived): upstream's way to add one.
+            <div className="mx-auto mt-16 flex max-w-sm flex-col items-center gap-3 text-center">
+              <p className="text-sm text-muted-foreground">
+                {gt("Add a project to start your first thread.")}
+              </p>
+              <Button size="sm" onClick={() => openCommandPalette({ open: "add-project" })}>
+                <PlusIcon aria-hidden />
+                <T>Add project</T>
+              </Button>
+            </div>
+          ) : swimlanes.length === 0 ? (
             <p className="mx-auto mt-16 max-w-sm text-center text-sm text-muted-foreground">
               {needle ? (
                 <T>No threads match.</T>

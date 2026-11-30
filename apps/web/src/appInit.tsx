@@ -151,7 +151,8 @@ function windowTitleThreadStatus(
  * Names the open thread and its project in the window title, or the app when none is open.
  * Screen readers read it on Alt+Tab, so it can lead with the thread and what it's doing.
  */
-function startDocumentTitle(router: AppRouter): void {
+// Fork: exported for the board's window title test.
+export function startDocumentTitle(router: AppRouter): void {
   const readOnGuestPage = () => router.state.matches.some((match) => match.routeId === "/guest");
   let openThreadRef = readOpenThreadRef(router);
   let onGuestPage = readOnGuestPage();

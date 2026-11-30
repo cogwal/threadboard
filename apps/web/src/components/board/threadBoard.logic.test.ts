@@ -1,3 +1,4 @@
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -7,6 +8,7 @@ import {
   buildBoardSwimlanes,
   countBoardLanesThatFit,
   hasQueuedFollowUp,
+  holdSwimlaneOrder,
   resolveAdjacentInOrder,
   resolveAttentionOrder,
   resolveBoardArrowTarget,
@@ -16,7 +18,10 @@ import {
   resolveBoardSeenAt,
   resolveBoardWidth,
   resolveFullBoardLanes,
+  resolveStagePin,
   resolveStripMarks,
+  resolveWakeStyle,
+  summarizeBoardError,
   type BoardLane,
   type BoardSwimlaneCard,
 } from "./threadBoard.logic";
@@ -124,6 +129,38 @@ describe("buildBoardSwimlanes", () => {
   });
 });
 
+describe("resolveWakeStyle", () => {
+  // This device's clock, like the labels.
+  const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
+  const now = new Date(2026, 10, 25, 23);
+
+  it.each([
+    { until: at(25, 23), style: "time" },
+    { until: at(26, 5), style: "time" },
+    { until: at(26, 13), style: "weekday" },
+    { until: at(30, 9), style: "weekday" },
+    { until: at(32, 9), style: "date" },
+    { until: INDEFINITE_SNOOZE_UNTIL, style: "never" },
+  ])("tells a wake at $until by $style", ({ until, style }) => {
+    expect(resolveWakeStyle(until, now)).toBe(style);
+  });
+});
+
+describe("holdSwimlaneOrder", () => {
+  it("takes the sorted order without a held one", () => {
+    expect(holdSwimlaneOrder(null, ["beta", "alpha"])).toEqual(["beta", "alpha"]);
+  });
+
+  it("keeps held rows in place, puts new ones last and remembers rows that left", () => {
+    expect(holdSwimlaneOrder(["alpha", "beta"], ["gamma", "beta", "alpha"])).toEqual([
+      "alpha",
+      "beta",
+      "gamma",
+    ]);
+    expect(holdSwimlaneOrder(["alpha", "beta"], ["beta"])).toEqual(["alpha", "beta"]);
+  });
+});
+
 describe("hasQueuedFollowUp", () => {
   const thread = (runtime: string | null, latestRun: string | null) =>
     ({
@@ -148,6 +185,162 @@ describe("hasQueuedFollowUp", () => {
     { runtime: null, latestRun: null },
   ])("does not for $runtime with a $latestRun latest run", ({ runtime, latestRun }) => {
     expect(hasQueuedFollowUp(thread(runtime, latestRun))).toBe(false);
+  });
+});
+
+describe("failures wait until they are handled", () => {
+  const now = "2026-11-25T12:00:00.000Z";
+  const failedAt = "2026-11-25T10:00:00.000Z";
+  const failed = (overrides: object = {}) =>
+    ({
+      hasPendingApprovals: false,
+      hasPendingUserInput: false,
+      pendingBackgroundTasks: [],
+      pullRequests: [],
+      runtime: { status: "failed", updatedAt: failedAt },
+      latestRun: { status: "failed", completedAt: failedAt },
+      latestUserMessageAt: null,
+      settledOverride: null,
+      snoozedAt: null,
+      snoozedUntil: null,
+      updatedAt: failedAt,
+      // Opened after it failed.
+      lastVisitedAt: "2026-11-25T11:00:00.000Z",
+      ...overrides,
+    }) as never;
+
+  it("keeps an opened failure in Needs you", () => {
+    expect(resolveBoardCard(failed(), now)).toMatchObject({ lane: "needs", status: "failed" });
+  });
+
+  it("keeps an opened failure with the visit tracked only on this device", () => {
+    const thread = failed({ lastVisitedAt: undefined });
+    expect(resolveBoardCard(thread, now, "2026-11-25T11:00:00.000Z")?.lane).toBe("needs");
+  });
+
+  it("keeps an opened usage limit in Needs you", () => {
+    const runtime = { status: "failed", lastErrorClass: "usage_limit", updatedAt: failedAt };
+    expect(resolveBoardCard(failed({ runtime }), now)).toMatchObject({
+      lane: "needs",
+      status: "limited",
+    });
+  });
+
+  it("keeps opened failing checks in Needs you", () => {
+    const thread = failed({
+      runtime: { status: "completed", updatedAt: failedAt },
+      latestRun: { status: "completed", completedAt: failedAt },
+      pullRequests: [
+        {
+          number: 7,
+          relation: "own",
+          snapshot: { state: "open", isDraft: false, checksState: "failing" },
+        },
+      ],
+    });
+    expect(resolveBoardCard(thread, now)?.lane).toBe("needs");
+  });
+
+  it.each([
+    { how: "retried", overrides: { runtime: { status: "running" } }, lane: "working" },
+    {
+      how: "followed by a finished turn",
+      overrides: {
+        runtime: { status: "completed" },
+        latestRun: { status: "completed", completedAt: "2026-11-25T11:30:00.000Z" },
+      },
+      lane: "unread",
+    },
+  ])("lets it go once it is $how", ({ overrides, lane }) => {
+    expect(resolveBoardCard(failed(overrides), now)?.lane).toBe(lane);
+  });
+
+  it("leaves the board once settled, and once snoozed after the failure", () => {
+    expect(resolveBoardCard(failed({ settledOverride: "settled" }), now)).toBeNull();
+    const snoozed = failed({
+      snoozedAt: "2026-11-25T11:00:00.000Z",
+      snoozedUntil: "2026-11-26T09:00:00.000Z",
+    });
+    expect(resolveBoardCard(snoozed, now)).toBeNull();
+  });
+});
+
+describe("summarizeBoardError", () => {
+  it.each([
+    {
+      error:
+        "Failed to open provider instance codex session provider-session:thread:0b1c2d3e-aaaa-bbbb-cccc-0123456789ab:codex.",
+      shown: "Failed to open provider instance codex session.",
+    },
+    {
+      error: "Failed to close provider session provider-session:provider-instance:claudeAgent.",
+      shown: "Failed to close provider session.",
+    },
+    {
+      error: "Run (run:thread:0b1c2d3e-aaaa-bbbb-cccc-0123456789ab:ordinal:3) stopped.",
+      shown: "Run stopped.",
+    },
+    {
+      error: "\nThe process exited with code 1.\n    at spawn (node:child_process:42)",
+      shown: "The process exited with code 1.",
+    },
+    // Words that only look like ids stay.
+    {
+      error: "npm run:build failed: see thread:main",
+      shown: "npm run:build failed: see thread:main",
+    },
+    // Nothing left to say without the id.
+    {
+      error: "provider-session:provider-instance:codex",
+      shown: "provider-session:provider-instance:codex",
+    },
+  ])("shows $error as one readable line", ({ error, shown }) => {
+    expect(summarizeBoardError(error)).toBe(shown);
+  });
+
+  it("has nothing to show without an error", () => {
+    expect(summarizeBoardError(null)).toBeNull();
+    expect(summarizeBoardError("  \n ")).toBeNull();
+  });
+});
+
+describe("resolveStagePin", () => {
+  const card = (lane: BoardLane, wokeAt: string | null = null) => ({ lane, wokeAt });
+  const opened = (lane: BoardLane) => resolveStagePin(null, "a", card(lane));
+
+  it.each<[BoardLane, BoardLane]>([
+    ["unread", "done"],
+    ["unread", "working"],
+    ["needs", "working"],
+    ["needs", "unread"],
+    ["needs", "done"],
+  ])("holds a card in %s that would move to %s", (from, to) => {
+    expect(resolveStagePin(opened(from), "a", card(to))?.lane).toBe(from);
+  });
+
+  it.each<[BoardLane, BoardLane]>([
+    ["working", "needs"],
+    ["unread", "needs"],
+    ["done", "needs"],
+    ["working", "unread"],
+    ["working", "done"],
+    ["done", "working"],
+  ])("moves a card in %s to %s at once", (from, to) => {
+    expect(resolveStagePin(opened(from), "a", card(to))?.lane).toBe(to);
+  });
+
+  it("holds a card that moved into Needs you while on stage", () => {
+    const waiting = resolveStagePin(opened("working"), "a", card("needs"));
+    expect(resolveStagePin(waiting, "a", card("working"))?.lane).toBe("needs");
+  });
+
+  it("starts afresh for another card, and ends with the stage", () => {
+    expect(resolveStagePin(opened("needs"), "b", card("done"))).toMatchObject({
+      key: "b",
+      lane: "done",
+    });
+    expect(resolveStagePin(opened("needs"), "b", undefined)).toBeNull();
+    expect(resolveStagePin(opened("needs"), null, undefined)).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 // Which Needs-you cards read their thread's detail depends on real layout.
 import "~/index.css";
 
+import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import type { ReactNode } from "react";
@@ -56,10 +57,10 @@ function watchDetails() {
           },
         ],
         userInputs: [],
-      } as never;
+      } as unknown as PendingThreadRequests;
       return [
         id,
-        Atom.make((get) => {
+        Atom.make((get): PendingThreadRequests | null => {
           reading.add(id);
           get.addFinalizer(() => void reading.delete(id));
           return requests;

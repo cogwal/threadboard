@@ -61,10 +61,7 @@ export function ThreadBoardProjectFilter(props: { groups: Groups; compact: boole
         aria-label={gt("Filter projects")}
       >
         <ListFilterIcon aria-hidden />
-        {/* A narrow full board keeps the icon and the count. */}
-        <span className="max-lg:hidden">
-          {gt("Projects", { $context: "board header menu that filters by project" })}
-        </span>
+        {gt("Projects", { $context: "board header menu that filters by project" })}
         {count > 0 ? <span className="text-muted-foreground tabular-nums">{count}</span> : null}
         <ChevronDownIcon aria-hidden className="text-muted-foreground" />
       </MenuTrigger>
@@ -97,12 +94,17 @@ export function ThreadBoardFilterBar(props: {
           {gt("Showing {projects}", { projects: names.join(", ") })}
         </span>
         {props.hiddenNeedsYou === 0 ? null : (
-          <span className="shrink-0 font-medium text-warning-foreground">
+          <button
+            type="button"
+            // The count is what you want to see, so it is the way to it too.
+            onClick={clearBoardProjectFilter}
+            className="shrink-0 cursor-pointer rounded-sm font-medium text-warning-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
             {gt(
               "{count, plural, one {{count} needs you elsewhere} other {{count} need you elsewhere}}",
               { count: props.hiddenNeedsYou },
             )}
-          </span>
+          </button>
         )}
       </div>
       <Button size="xs" variant="outline" onClick={clearBoardProjectFilter}>

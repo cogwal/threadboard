@@ -58,8 +58,9 @@ export function ThreadBoardFrame(props: { children: ReactNode }) {
 function BoardAndStage(props: { children: ReactNode }) {
   const router = useRouter();
   const { shownTarget: target, modalOpen } = useShownThreadRouteTarget();
-  // From the matches, like the target: the location moves first, and for that one render the stage
-  // would have no thread, so the board would swap lanes and back, remounting hundreds of cards.
+  // From the matches, like the target and the modal: the location moves first, and for that one
+  // render the stage would have no thread (the board would swap lanes and back, remounting
+  // hundreds of cards), or a modal's own path would count as a page on the stage.
   const pathname = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? "/" });
   // Settings and Usage open as a modal over the page or thread behind them, which keeps its place.
   const [stagePathname, setStagePathname] = useState(() => (modalOpen ? "/" : pathname));

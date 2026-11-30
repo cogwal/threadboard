@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import type { ContextMenuItem } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, type ContextMenuItem } from "@t3tools/contracts";
 import { msg } from "gt-react";
 import { useEffect, useRef } from "react";
 
@@ -10,6 +11,7 @@ import { useThreadActionMenu } from "../../hooks/useThreadActionMenu";
 import { m } from "../../i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { readThreadShell, useProject, useQuietThreadShell } from "../../state/entities";
+import { readEnvironmentScope } from "../../state/session";
 import { canShareWithGuestAtom } from "../chat/guestShareAvailability";
 import type { ThreadActionMenuId } from "../threadActionMenu.logic";
 import {
@@ -50,14 +52,22 @@ function OpenCardMenu(props: { request: BoardCardMenuRequest }) {
     const menu = readMenu();
     if (!api || menu === null) return;
     const { markReadAt } = request;
-    const items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId | "mark-read">> =
-      markReadAt === null
-        ? menu.items
-        : menu.items.map((item) =>
-            item.id === "mark-unread"
-              ? { id: "mark-read", label: m(msg("Mark read")), icon: "check" }
-              : item,
-          );
+    // Archive is also off without the right to change threads, which stopping would not help.
+    const stopFirst =
+      !threadRuntimeCanArchive(readThreadShell(threadRef)?.runtime) &&
+      readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
+    const items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId | "mark-read">> = menu.items.map(
+      (item) => {
+        if (item.id === "mark-unread" && markReadAt !== null) {
+          return { id: "mark-read", label: m(msg("Mark read")), icon: "check" };
+        }
+        if (item.id === "archive" && item.disabled && stopFirst) {
+          // Native menus have no tooltips; the detail shows beside the label on every surface.
+          return { ...item, detail: m(msg("Stop the thread to archive")) };
+        }
+        return item;
+      },
+    );
     const clicked = await settlePromise(() =>
       api.contextMenu.show(items, request.position, request.source),
     );

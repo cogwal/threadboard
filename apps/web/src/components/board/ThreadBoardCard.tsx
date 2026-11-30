@@ -62,7 +62,12 @@ import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
 import { openBoardCardMenu } from "./boardCardMenu";
-import { hasQueuedFollowUp, type BoardCard, type BoardLane } from "./threadBoard.logic";
+import {
+  hasQueuedFollowUp,
+  summarizeBoardError,
+  type BoardCard,
+  type BoardLane,
+} from "./threadBoard.logic";
 import { ThreadBoardCardActions } from "./ThreadBoardCardActions";
 import { ThreadBoardCardTitle } from "./ThreadBoardCardTitle";
 import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
@@ -158,17 +163,24 @@ export function resolveBoardStatusLabel(card: BoardCard, lane: BoardLane): strin
   return resolveStatusPresentation(card, lane).label;
 }
 
+/** Since when the card's working clock runs, or null without one. */
+function resolveClockStart(card: BoardCard, lane: BoardLane): string | null {
+  // No running clock while the connection is down: the agent may have stopped long ago.
+  return card.lane === "working" && resolveStatusPresentation(card, lane).icon !== UnplugIcon
+    ? resolveWorkingStartedAt(card.thread)
+    : null;
+}
+
 /** Status icon and label, with the working time while the thread runs. */
-function BoardStatusLabel(props: { card: BoardCard; lane: BoardLane }) {
+function BoardStatusLabel(props: {
+  card: BoardCard;
+  lane: BoardLane;
+  workingStartedAt: string | null;
+}) {
   const m = useMessages();
-  const { card } = props;
+  const { card, workingStartedAt } = props;
   const status = resolveStatusPresentation(card, props.lane);
   const StatusIcon = status.icon;
-  // No running clock while the connection is down: the agent may have stopped long ago.
-  const workingStartedAt =
-    card.lane === "working" && status.icon !== UnplugIcon
-      ? resolveWorkingStartedAt(card.thread)
-      : null;
   return (
     <span
       className={cn(
@@ -220,6 +232,7 @@ export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
   const PullRequestIcon = pullRequestState?.Icon ?? PullRequestGlyph.pullRequest;
   const woke = card.wokeAt != null;
   const queued = hasQueuedFollowUp(thread);
+  const workingStartedAt = resolveClockStart(card, props.lane);
 
   return (
     <article
@@ -257,15 +270,20 @@ export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
         className="absolute inset-0 scroll-mt-14 scroll-mb-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
-        <BoardStatusLabel card={card} lane={props.lane} />
+        <BoardStatusLabel card={card} lane={props.lane} workingStartedAt={workingStartedAt} />
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {thread.pinnedAt == null ? null : (
             <PinIcon aria-label={gt("Pinned")} className="size-3 shrink-0 text-muted-foreground" />
           )}
           <ThreadBoardCardActions card={card} tabbable={props.tabStop} surfaceClassName="bg-card">
-            <span className="text-xs text-muted-foreground tabular-nums">
-              <BoardRelativeTime timestamp={card.activityAt} />
-            </span>
+            {/* One time per card: a running clock replaces the last activity. */}
+            {workingStartedAt === null ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                <BoardRelativeTime timestamp={card.activityAt} />
+              </span>
+            ) : (
+              <span aria-hidden className="h-4" />
+            )}
           </ThreadBoardCardActions>
         </span>
       </div>
@@ -359,12 +377,15 @@ function BoardCardRequest(props: {
           cardRef={props.cardRef}
         />
       );
-    case "failed":
-      return card.thread.runtime?.lastError ? (
+    case "failed": {
+      // A short account; the thread shows the full text.
+      const error = summarizeBoardError(card.thread.runtime?.lastError ?? null);
+      return error === null ? null : (
         <RequestBox tone="error">
-          <p className="line-clamp-3">{card.thread.runtime.lastError}</p>
+          <p className="line-clamp-3 break-words">{error}</p>
         </RequestBox>
-      ) : null;
+      );
+    }
     case "limited":
       return <UsageLimitRequest card={card} />;
     case "request":
