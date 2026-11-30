@@ -1,7 +1,7 @@
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useLocation, useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
+import { useMatches, useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ArrowLeftIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -58,7 +58,9 @@ export function ThreadBoardFrame(props: { children: ReactNode }) {
 function BoardAndStage(props: { children: ReactNode }) {
   const router = useRouter();
   const { shownTarget: target, modalOpen } = useShownThreadRouteTarget();
-  const pathname = useLocation({ select: (location) => location.pathname });
+  // From the matches, like the target: the location moves first, and for that one render the stage
+  // would have no thread, so the board would swap lanes and back, remounting hundreds of cards.
+  const pathname = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? "/" });
   // Settings and Usage open as a modal over the page or thread behind them, which keeps its place.
   const [stagePathname, setStagePathname] = useState(() => (modalOpen ? "/" : pathname));
   if (!modalOpen && stagePathname !== pathname) setStagePathname(pathname);

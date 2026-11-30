@@ -310,6 +310,21 @@ describe("ThreadBoardFrame layout", () => {
     expect(page.getByRole("region", { name: "Board" }).query()).toBeNull();
   });
 
+  it("hands the board a card's thread and its place beside it in the same render", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame("/");
+    boardRender.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Card of thread 2" }));
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("beside"));
+    // A render beside the stage without the thread swaps lanes and back, remounting every card.
+    expect(
+      boardRender.mock.calls
+        .map(([props]) => `${props.placement} ${props.stageCardKey}`)
+        .filter((state) => state === "beside null"),
+    ).toEqual([]);
+    expect(board().dataset.stageCard).toBe("environment-1:thread-2");
+  });
+
   it("lets the board fill the window at home, with the stage still mounted for overlays", async () => {
     await page.viewport(1280, 800);
     await using screen = await renderFrame("/");
