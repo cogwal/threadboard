@@ -62,8 +62,9 @@ export function useBoardPageLinks(): ReadonlyArray<BoardPageLink> {
 
 /** The sidebar's update pill: on desktop, or on the web while servers update. */
 export function ThreadBoardUpdatePill() {
+  // As wide as the pill: the sidebar's full width would take the header's free space.
   return (
-    <SidebarMenu className="flex-row items-center">
+    <SidebarMenu className="w-auto shrink-0 flex-row items-center">
       <SidebarUpdatePill />
     </SidebarMenu>
   );

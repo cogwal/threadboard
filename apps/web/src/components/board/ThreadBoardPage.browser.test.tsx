@@ -7,6 +7,7 @@ import {
   ThreadId,
   type ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
 import type { Atom } from "effect/reactivity";
 import type { ReactNode } from "react";
@@ -19,6 +20,8 @@ import type { BoardCard, BoardLane } from "./threadBoard.logic";
 const board = vi.hoisted(() => ({
   cards: [] as BoardCard[],
   projects: ["alpha", "beta"] as string[],
+  /** The title of the thread that last had the stage, for the header's Resume chip. */
+  resumeTitle: null as string | null,
 }));
 const openPalette = vi.hoisted(() => vi.fn());
 const newThread = vi.hoisted(() => vi.fn());
@@ -68,9 +71,18 @@ vi.mock(import("./ThreadBoardShelves"), () => ({
   ThreadBoardShelves: (() => null) as never,
   ThreadBoardMenu: (() => null) as never,
 }));
-vi.mock(import("./ThreadBoardUtilities"), () => ({
+// The update pill's real list, empty as on the web with nothing to update.
+vi.mock(import("./ThreadBoardUtilities"), async (original) => ({
+  ...(await original()),
   ThreadBoardUtilities: (() => null) as never,
-  ThreadBoardUpdatePill: (() => null) as never,
+}));
+vi.mock(import("../sidebar/SidebarUpdatePill"), () => ({
+  SidebarUpdatePill: (() => null) as never,
+}));
+vi.mock(import("../../state/entities"), async (original) => ({
+  ...(await original()),
+  useQuietThreadShell: (() =>
+    board.resumeTitle === null ? null : { title: board.resumeTitle, archivedAt: null }) as never,
 }));
 
 import { ThreadBoardPage } from "./ThreadBoardPage";
@@ -81,7 +93,7 @@ import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useBoardCardMenu } from "./boardCardMenu";
 import { useBoardLevels } from "./boardLevels";
-import { markArriving } from "./boardStage";
+import { markArriving, rememberStage } from "./boardStage";
 import { BOARD_VIEW_KEY, readStoredBoardView, useBoardView } from "./boardViewStore";
 
 function projectRef(project: string) {
@@ -140,6 +152,25 @@ describe("ThreadBoardPage", () => {
 
     await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
     expect(laneOf("a")).toBe("done");
+  });
+
+  it("gives the Resume chip the header's free space before cutting its title off", async () => {
+    await page.viewport(1000, 800);
+    board.cards = [card("a", "alpha", "unread")];
+    board.resumeTitle = "Fix flaky reconciliation test";
+    using _resume = { [Symbol.dispose]: () => void (board.resumeTitle = null) };
+    rememberStage({
+      kind: "server",
+      threadRef: scopeThreadRef(EnvironmentId.make("env"), ThreadId.make("a")),
+    });
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const title = screen
+      .getByRole("button", { name: "Resume Fix flaky reconciliation test" })
+      .element()
+      .querySelector("span")!;
+    expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
   });
 
   it("gives the board one tab stop, on the card on stage", async () => {
