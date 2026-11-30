@@ -209,6 +209,10 @@ function IssuesView() {
 }
 const issuePanel = { open: false };
 
+// The app's routes load asynchronously, so the address changes before the matches do; a test
+// holds this gate to see the frame in between.
+const settingsLoad = { gate: Promise.resolve() };
+
 // The real routes' shape: the frame around a layout that renders the matched view.
 function createTestRouter(path: string): AnyRouter {
   const root = createRootRoute({
@@ -227,7 +231,12 @@ function createTestRouter(path: string): AnyRouter {
       view("/draft/$draftId", StageView),
       view("/issues", IssuesView),
       view("/pull-requests", StageView),
-      view("/settings/general", () => <p>Settings</p>),
+      createRoute({
+        getParentRoute: () => root,
+        path: "/settings/general",
+        beforeLoad: () => settingsLoad.gate,
+        component: () => <p>Settings</p>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
     disableGlobalCatchBoundary: true,
@@ -348,6 +357,26 @@ describe("ThreadBoardFrame layout", () => {
     await screen.router.navigate({ to: "/settings/general" });
     await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));
     expect(board().dataset.placement).toBe("beside");
+  });
+
+  it("leaves the full board's layout alone while Settings opens over it and closes", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame("/");
+    const loading = Promise.withResolvers<void>();
+    settingsLoad.gate = loading.promise;
+    using _gate = { [Symbol.dispose]: () => void (settingsLoad.gate = Promise.resolve()) };
+    boardRender.mockClear();
+    frameRender.mockClear();
+    const opening = screen.router.navigate({ to: "/settings/general" });
+    // The frame has seen the new address, and Settings is still loading.
+    await vi.waitFor(() => expect(frameRender).toHaveBeenCalled());
+    loading.resolve();
+    await opening;
+    await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));
+    await screen.router.navigate({ to: "/" });
+    await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(false));
+    const placements = boardRender.mock.calls.map(([props]) => props.placement);
+    expect(new Set(placements)).toEqual(new Set(["full"]));
   });
 
   it("shows the board or the stage on a narrow window, with a back arrow", async () => {

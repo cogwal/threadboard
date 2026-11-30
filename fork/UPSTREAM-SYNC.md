@@ -310,11 +310,14 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `packages/shared/src/codexAuthCallback.ts`: callback page name (`forkBrand.ts` there is fork-only;
   its export entry is in `packages/shared/package.json`)
 - `components/CommandPalette.tsx`: "Open board" action
-- `components/settings/LabsSettingsPanel.tsx`: Thread Board toggle
+- `components/settings/LabsSettingsPanel.tsx`: Thread Board toggle; the guest links row only in
+  builds with T3 Connect
 - `localApi.ts`: the board is on unless turned off (`forkThreadBoardDefault.ts` is fork-only)
 - `scripts/smoke-desktop-app.ts`: the launch check opens the thread from the board
 - `scripts/scenarios/t3.ts`: scenarios start with the board off
-- `components/settings/settingsSearch.ts`: search entry for the toggle
+- `components/settings/settingsSearch.ts`: search entry for the toggle; guest links only with T3
+  Connect
+- `appInit.tsx`: exports `startDocumentTitle` for the board's window title test
 - `i18n/translations/*.json`: fork strings
 - `packages/contracts/src/settings.ts`: `threadBoardEnabled`, `threadBoardChosen`
 - `oxlint-plugin-t3code/rules/no-untranslated-copy.ts`: "Threadboard" is a proper noun

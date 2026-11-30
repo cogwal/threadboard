@@ -61,7 +61,11 @@ function BoardAndStage(props: { children: ReactNode }) {
   const pathname = useLocation({ select: (location) => location.pathname });
   // Settings and Usage open as a modal over the page or thread behind them, which keeps its place.
   const [stagePathname, setStagePathname] = useState(() => (modalOpen ? "/" : pathname));
-  if (!modalOpen && stagePathname !== pathname) setStagePathname(pathname);
+  // The address changes before the matches that open the modal, so both are checked: the modal's
+  // own path must never count as a page on the stage.
+  if (!modalOpen && !isAppModalPage(pathname) && stagePathname !== pathname) {
+    setStagePathname(pathname);
+  }
   const hasProjects = useProjects().length > 0;
   const narrow = useMediaQuery({ max: NARROW_WINDOW });
   // Upstream shows the right panel as a sheet over the chat up to here, its backdrop over the strip.
