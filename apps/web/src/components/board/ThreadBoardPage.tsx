@@ -1,4 +1,4 @@
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
@@ -611,9 +611,7 @@ export function ThreadBoardPage(props: {
                               size="icon-xs"
                               variant="ghost"
                               aria-label={newThreadInLabel(group.displayName)}
-                              onClick={() =>
-                                startNewThread(scopeProjectRef(group.environmentId, group.id))
-                              }
+                              onClick={() => startNewThread(group)}
                             />
                           }
                           label={newThreadInLabel(group.displayName)}

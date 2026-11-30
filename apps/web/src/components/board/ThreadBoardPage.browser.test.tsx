@@ -248,7 +248,7 @@ describe("ThreadBoardPage", () => {
       expect(getComputedStyle(plus.element().parentElement!).opacity).toBe("1"),
     );
     await userEvent.click(plus);
-    expect(newThread).toHaveBeenLastCalledWith(projectRef("beta"));
+    expect(newThread).toHaveBeenLastCalledWith(expect.objectContaining({ projectKey: "beta" }));
 
     await screen.rerender(
       <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
