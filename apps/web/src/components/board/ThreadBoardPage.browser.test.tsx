@@ -342,9 +342,9 @@ describe("ThreadBoardPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "New thread", exact: true }));
     expect(newThread).toHaveBeenLastCalledWith();
 
-    // The + shows on hover or focus.
+    // The + is always visible, muted until its header is hovered.
     const plus = screen.getByRole("button", { name: "New thread in Beta" });
-    expect(getComputedStyle(plus.element().parentElement!).opacity).toBe("0");
+    expect(getComputedStyle(plus.element().parentElement!).opacity).toBe("0.5");
     await userEvent.hover(screen.getByRole("button", { name: /^Beta/ }));
     await vi.waitFor(() =>
       expect(getComputedStyle(plus.element().parentElement!).opacity).toBe("1"),

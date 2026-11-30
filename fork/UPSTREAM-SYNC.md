@@ -296,6 +296,10 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `routeTree.gen.ts`: generated `/board` route
 - `components/sidebar/SidebarChrome.tsx`, `components/ui/standalone-page.tsx`: wordmark
 - `components/T3Wordmark.tsx`, `branding.ts`: mark, name and download link
+- `components/ui/button.tsx`: the `picker` tone keeps a dotted underline, so the draft's project
+  name reads as a picker
+- `components/chat/DraftHeroProjectHeading.tsx`: "What should we build in …?" stays one line
+  whenever it fits, not only on `lg` windows
 - `apps/web/vite.config.ts`: brand plugin and page title (the plugin and the shim it points at,
   `apps/web/vite/forkBrand.ts` and `i18n/forkBrand.ts`, are fork-only)
 - `lib/bootError.ts`, `components/desktopUpdate.logic.ts`, `components/GitHubStarPrompt.tsx`,
