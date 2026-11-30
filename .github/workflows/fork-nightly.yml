@@ -143,7 +143,7 @@ jobs:
           esac
 
           # macOS builds use macos-15: on 2026-11-30 GitHub had no capacity for macos-26 (arm64)
-          # and cancelled both jobs twice. The build needs no Xcode 26 (icons are pre-exported).
+          # and cancelled both jobs twice. "Select Xcode 26" picks the Xcode the speech helper needs.
           all='[
             {"label":"macOS arm64","runner":"macos-15","verify_runner":"macos-15","platform":"mac","target":"dmg","arch":"arm64","rust_target":"aarch64-apple-darwin","installers":"dmg"},
             {"label":"macOS x64","runner":"macos-15","verify_runner":"macos-15-intel","platform":"mac","target":"dmg","arch":"x64","rust_target":"x86_64-apple-darwin","installers":"dmg"},
@@ -206,6 +206,20 @@ jobs:
           if [[ "$(uname -m)" == "arm64" ]] && ! /usr/bin/arch -x86_64 /usr/bin/true; then
             sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
           fi
+
+      # The Apple Speech helper needs Xcode 26. macos-15 images ship it beside an older default.
+      - name: Select Xcode 26
+        if: matrix.platform == 'mac'
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -z "$xcode" ]]; then
+            current="$(xcodebuild -version | head -n 1)"
+            [[ "$current" == "Xcode 26"* ]] && { echo "Using $current"; exit 0; }
+            echo "::error::No Xcode 26 on this runner (default: $current)"; ls -d /Applications/Xcode*.app; exit 1
+          fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
