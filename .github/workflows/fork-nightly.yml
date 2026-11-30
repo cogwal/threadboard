@@ -142,9 +142,11 @@ jobs:
             *) fail "Unknown channel: $channel" ;;
           esac
 
+          # macOS builds use macos-15: on 2026-11-30 GitHub had no capacity for macos-26 (arm64)
+          # and cancelled both jobs twice. The build needs no Xcode 26 (icons are pre-exported).
           all='[
-            {"label":"macOS arm64","runner":"macos-26","verify_runner":"macos-26","platform":"mac","target":"dmg","arch":"arm64","rust_target":"aarch64-apple-darwin","installers":"dmg"},
-            {"label":"macOS x64","runner":"macos-26","verify_runner":"macos-15-intel","platform":"mac","target":"dmg","arch":"x64","rust_target":"x86_64-apple-darwin","installers":"dmg"},
+            {"label":"macOS arm64","runner":"macos-15","verify_runner":"macos-15","platform":"mac","target":"dmg","arch":"arm64","rust_target":"aarch64-apple-darwin","installers":"dmg"},
+            {"label":"macOS x64","runner":"macos-15","verify_runner":"macos-15-intel","platform":"mac","target":"dmg","arch":"x64","rust_target":"x86_64-apple-darwin","installers":"dmg"},
             {"label":"Windows x64","runner":"ubuntu-24.04","verify_runner":"windows-2025","platform":"win","target":"nsis","arch":"x64","rust_target":"x86_64-pc-windows-msvc","installers":"exe"},
             {"label":"Linux x64","runner":"ubuntu-24.04","verify_runner":"ubuntu-24.04","platform":"linux","target":"AppImage","arch":"x64","rust_target":"x86_64-unknown-linux-gnu","installers":"AppImage deb"}
           ]'
