@@ -10,6 +10,8 @@ const StoredBoardView = Schema.Struct({
   projectFilter: Schema.Array(Schema.String),
   /** Project group keys whose swimlane is folded to its header. */
   collapsedProjects: Schema.Array(Schema.String),
+  /** The width dragged for the board beside the stage; unset follows the window. */
+  besideWidth: Schema.optional(Schema.Finite),
 });
 type BoardView = typeof StoredBoardView.Type;
 
@@ -46,4 +48,8 @@ export function clearBoardProjectFilter() {
 
 export function toggleBoardSwimlane(projectKey: string) {
   save({ collapsedProjects: toggled(useBoardView.getState().collapsedProjects, projectKey) });
+}
+
+export function setBoardBesideWidth(width: number | undefined) {
+  save({ besideWidth: width });
 }

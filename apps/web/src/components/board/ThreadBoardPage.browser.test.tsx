@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { render } from "../../../test/render";
+import { act, render } from "../../../test/render";
 import type { BoardCard, BoardLane } from "./threadBoard.logic";
 
 const board = vi.hoisted(() => ({
@@ -145,7 +145,7 @@ function card(id: string, project: string, lane: BoardLane, minute = 0): BoardCa
 function freshBoardView(): Disposable {
   const reset = () => {
     localStorage.removeItem(BOARD_VIEW_KEY);
-    useBoardView.setState(readStoredBoardView());
+    useBoardView.setState(readStoredBoardView(), true);
   };
   reset();
   return { [Symbol.dispose]: reset };
@@ -272,6 +272,44 @@ describe("ThreadBoardPage", () => {
     expect(laneOf("a")).toBe("unread");
     expect(page.getByRole("button", { name: "Open Thread b" }).query()).toBeNull();
     expect(screen.getByRole("button", { name: /^Beta/ }).query()).not.toBeNull();
+  });
+
+  it("beside the stage, resizes from its edge, folding lanes to fit, and double-click resets it", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    board.cards = [card("a", "alpha", "unread"), card("c", "alpha", "working")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey={null} inert={false} />,
+    );
+    const handle = screen.getByRole("separator", { name: "Resize the board" }).element();
+    const boardSection = handle.parentElement!;
+    const widthOf = () => boardSection.getBoundingClientRect().width;
+    expect(widthOf()).toBe(576);
+    const slimLanes = () => screen.container.querySelectorAll('button[aria-label^="Show "]').length;
+    const slimAtShare = slimLanes();
+    // Synthetic drag events have no active browser pointer to capture.
+    using _capture = vi.spyOn(handle, "setPointerCapture").mockImplementation(() => {});
+    const pointer = { bubbles: true, pointerId: 1, button: 0 };
+    await act(() => {
+      handle.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, clientX: 576 }));
+      handle.dispatchEvent(new PointerEvent("pointerup", { ...pointer, clientX: 776 }));
+    });
+    expect(widthOf()).toBe(776);
+    expect(useBoardView.getState().besideWidth).toBe(776);
+    // Two more lanes fit.
+    expect(slimLanes()).toBe(slimAtShare - 2);
+
+    // The stage keeps its room however far the edge goes.
+    await act(() => {
+      handle.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, clientX: 776 }));
+      handle.dispatchEvent(new PointerEvent("pointerup", { ...pointer, clientX: 1400 }));
+    });
+    expect(widthOf()).toBe(960);
+
+    await act(() => handle.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+    expect(useBoardView.getState().besideWidth).toBeUndefined();
+    expect(widthOf()).toBe(576);
+    expect(slimLanes()).toBe(slimAtShare);
   });
 
   it("over the work, takes keyboard focus on the card on stage, and closes from its header", async () => {

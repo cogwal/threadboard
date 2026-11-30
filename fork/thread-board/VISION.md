@@ -91,7 +91,8 @@ board, a thread and its tools share the window, 2026-11-28);
      "Nothing running", "Nothing to read", "Nothing done"). Below 1024px the full board takes the
      compact header (see level 2), keeping the Resume chip.
   2. **Board + stage.** A thread, draft or page opens on the stage; the board narrows to about
-     40% of the window (420–680px) with a compact header (New, search, the project filter, and
+     40% of the window (420–680px), or the width you drag its edge to (at least 420px, leaving
+     the stage 480px; kept per device, double-click the edge to go back to 40%), with a compact header (New, search, the project filter, and
      a menu holding Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings).
      Lanes that don't fit (200px minimum) fold into slim count columns with the lane's icon;
      clicking one swaps it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage;
@@ -623,6 +624,10 @@ Add new entries at the bottom: date, decision, reason.
   Reason: a new or quiet project needs a place to start from, and with every open project on the
   board, archiving is how one leaves it. Full empty swimlanes were rejected: four empty lanes per
   quiet project would bury the work.
+- **2026-11-30** (PO) The edge between the board and the stage drags to resize the board (arrow
+  keys too); lanes fold and unfold as it moves. The width is kept per device until a double-click
+  on the edge returns to the 40% share. Reason: a draft or thread beside the board could only get
+  more room by folding the board away (#27).
 
 ## Prior art (upstream, all closed)
 

@@ -37,6 +37,7 @@ import { boardDraftKey, useBoardDrafts, type BoardDraftEntry } from "./useBoardD
 import { ThreadBoardCardMenu } from "./ThreadBoardCardMenu";
 import { ThreadBoardProjectMenu } from "./ThreadBoardProjectMenu";
 import { ThreadBoardFilterBar, ThreadBoardProjectFilter } from "./ThreadBoardProjectFilter";
+import { ThreadBoardResizeHandle, BOARD_BESIDE_WIDTH_PROPERTY } from "./ThreadBoardResizeHandle";
 import { ThreadBoardStrip } from "./ThreadBoardStrip";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
@@ -124,6 +125,9 @@ export function ThreadBoardPage(props: {
   const projectChoices = pickableProjectGroups(groups);
   const projectScope = resolveBoardProjectScope(projectChoices, projectFilter);
   const collapsed = new Set(useBoardView((view) => view.collapsedProjects));
+  const besideWidth = useBoardView((view) => view.besideWidth);
+  // While the edge is dragged: how many lanes fit the width under the pointer.
+  const [dragLanes, setDragLanes] = useState<number | null>(null);
   const [focusedCardKey, setFocusedCardKey] = useState<string | null>(null);
   const stagePin = useStagePin(boardCards, props.stageCardKey);
   useStageWakeSeen(boardCards, props.stageCardKey);
@@ -149,7 +153,7 @@ export function ThreadBoardPage(props: {
   const narrowWindow = useMediaQuery({ max: "lg" });
   const compactHeader = compact || narrowWindow;
   // A count, so resizing the window re-renders the board only when a lane folds or unfolds.
-  const lanesThatFit = useSyncExternalStore(subscribeToViewportWidth, () =>
+  const viewportLanes = useSyncExternalStore(subscribeToViewportWidth, () =>
     countBoardLanesThatFit(
       resolveBoardWidth(
         window.innerWidth,
@@ -158,9 +162,11 @@ export function ThreadBoardPage(props: {
           : props.placement === "flyout" && !props.strip
             ? "full"
             : props.placement,
+        besideWidth,
       ),
     ),
   );
+  const lanesThatFit = props.placement === "beside" ? (dragLanes ?? viewportLanes) : viewportLanes;
 
   const placedCards = boardCards.map((card) => {
     const pin = stagePin !== null && cardKey(card) === stagePin.key ? stagePin : null;
@@ -496,7 +502,13 @@ export function ThreadBoardPage(props: {
         data-board-surface=""
         aria-modal={flyout ? true : undefined}
         data-board-flyout={flyout ? "" : undefined}
-        style={flyout ? FLYOUT_HEADER_INSET : undefined}
+        style={
+          flyout
+            ? FLYOUT_HEADER_INSET
+            : props.placement === "beside" && besideWidth !== undefined
+              ? ({ [BOARD_BESIDE_WIDTH_PROPERTY]: `${besideWidth}px` } as CSSProperties)
+              : undefined
+        }
         inert={props.inert}
         onKeyDown={trapTab}
         onTransitionEnd={(event) => {
@@ -505,8 +517,10 @@ export function ThreadBoardPage(props: {
         className={cn(
           "flex h-dvh min-h-0 shrink-0 flex-col overflow-hidden bg-background surface-grain outline-none",
           props.placement === "full" && "w-full",
-          // Keep in step with BOARD_STAGE_WIDTH (threadBoard.logic.ts).
-          props.placement === "beside" && "w-[clamp(420px,40vw,680px)]",
+          // Keep in step with BOARD_STAGE_WIDTH and resolveBesideMaxWidth (threadBoard.logic.ts);
+          // a dragged width (ThreadBoardResizeHandle) replaces the share of the window.
+          props.placement === "beside" &&
+            "relative w-[clamp(420px,var(--board-beside-width,clamp(420px,40vw,680px)),max(420px,calc(100vw-480px)))]",
           props.placement === "hidden" && "hidden",
           // Over the work, right of the strip (keep in step with BOARD_FLYOUT_WIDTH); without the
           // strip (a narrow window, or the panel as a sheet) it takes the whole width.
@@ -852,6 +866,13 @@ export function ThreadBoardPage(props: {
             </>
           )}
         </div>
+        {props.placement === "beside" ? (
+          <ThreadBoardResizeHandle
+            onDragWidth={(width) =>
+              setDragLanes(width === null ? null : countBoardLanesThatFit(width))
+            }
+          />
+        ) : null}
       </section>
       <ThreadBoardCardMenu />
     </>
