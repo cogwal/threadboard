@@ -82,16 +82,16 @@ board, a thread and its tools share the window, 2026-11-28);
   sidebar anymore: the board is the navigation.
   1. **Board.** Nothing open; the board fills the window. Header: New thread and a **Resume**
      chip (the last thread or draft, "title ↗", kept across reloads) on the left; on the right
-     the _Snoozed_ and _Settled_ menus (Settled lists the latest ten plus "Search all
-     threads"), the search field, then the update pill, Pull requests, Issues, Usage and
-     Settings. The last swimlane grows so lanes with cards reach the bottom of the window;
-     empty lanes stay one short dashed row ("Nothing waiting", "Nothing running", "Nothing to
-     read", "Nothing done").
+     the project filter, the _Snoozed_ and _Settled_ menus (Settled lists the latest ten, 25
+     more per "Show more", plus "Search all threads"), the search field, then the update pill,
+     Pull requests, Issues, Usage and Settings. The last swimlane grows so lanes with cards
+     reach the bottom of the window; empty lanes stay one short dashed row ("Nothing waiting",
+     "Nothing running", "Nothing to read", "Nothing done").
   2. **Board + stage.** A thread, draft or page opens on the stage; the board narrows to about
-     40% of the window (420–680px) with a compact header (New, search, and a menu holding
-     Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings). Lanes that don't
-     fit (200px minimum) fold into slim count columns with the lane's icon; clicking one swaps
-     it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage;
+     40% of the window (420–680px) with a compact header (New, search, the project filter, and
+     a menu holding Snoozed, Settled, Pull requests, Issues, Usage, updates and Settings).
+     Lanes that don't fit (200px minimum) fold into slim count columns with the lane's icon;
+     clicking one swaps it in. _Needs you_ stays open whenever it has cards, then the lane of the card on stage;
      a lane you swap in takes the last open place, so clicking a slim column always shows it.
      Empty lanes fold before lanes with cards, and a slim cell holding the card on stage shows
      its selected bar. Empty cells shrink, and a swimlane with nothing in the open
@@ -134,9 +134,13 @@ board, a thread and its tools share the window, 2026-11-28);
   and Esc go back to the board. Settings and Usage stay upstream's modal over the board and the
   stage, which keep their place behind it.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
-  sidebar order; collapsible; hidden when empty), crossed with four **lanes** (columns): _Needs you_ → _Working_ →
-  _Unread_ → _Done_.
+  sidebar order; collapsible, remembered per device; hidden when empty), crossed with four
+  **lanes** (columns): _Needs you_ → _Working_ → _Unread_ → _Done_.
   A project filter and a text filter sit in the header.
+- **Project filter:** any number of projects, remembered per device. While it is on, a bar
+  under the header names them, counts the threads that need you elsewhere and clears it in one
+  click. Swimlanes, lane counts and the Snoozed and Settled menus follow it. The strip does
+  not (it has no room to say something is left out), and the thread on stage keeps its card.
 - **Lanes:** _Needs you_ holds approvals, questions, failed turns, usage limits and PRs with
   failing checks, oldest wait first. _Working_ holds setting up, working, and waiting
   (on subagents or on background work the agent started, which it resumes from on its own),
@@ -147,20 +151,21 @@ board, a thread and its tools share the window, 2026-11-28);
   Hover gives Unread cards "Mark read" and Done cards "Mark unread". Other lanes sort newest first. A merged or settled thread leaves the board but stays in the
   sidebar, and it comes back with Reopen (thread view, or Undo right after settling).
 - **Snooze:** a snoozed thread leaves the board until it wakes, then returns to its lane on
-  top with a "Woke" chip (cleared once you open it). It wakes early if it starts waiting
-  on you. Snooze sits on the card's hover controls; Undo right after snoozing, and "Wake now" in the
-  thread view. Snoozed threads stay reachable in the rail's _Snoozed_ section.
+  top with a "Woke" chip (cleared once you open it, or by "Mark read"). It wakes early if it
+  starts waiting on you. Snooze sits on the card's hover controls; Undo right after snoozing,
+  and "Wake now" in the thread view. Snoozed threads stay reachable in the rail's _Snoozed_ section.
 - **Card:** status (icon, label, working time; "Finished" for a finished turn outside _Done_, grey
   "Done" in it) and time since last activity; the title; a grey
   line from thread state, only when it adds something (the running command or tool call, or the
   last assistant message of a finished turn); for Needs-you cards, the request itself with
-  **quick actions** (Approve/Deny, answer options, Retry, switch model, Fix checks/Open PR); PR,
-  diff and queued chips. Project, branch and model stay off the card (the swimlane and the thread
-  view carry them).
+  **quick actions** (Approve/Deny, answer options, Retry, switch model, Fix checks/Open PR);
+  woke, queued, PR and diff chips; a pin on pinned threads. Project, branch and model stay off
+  the card (the swimlane and the thread view carry them).
 - **Click:** puts the thread on the stage (there is no peek). Hovering a card or a strip mark
   swaps its time for Snooze (clock, with the preset menu) and Settle, like the sidebar row; a
-  card's menu (right-click or "…") holds rename, pin, archive, delete and copy path. Stop
-  lives in the thread view.
+  card's menu (right-click, the context-menu key or Shift+F10, or "…") is upstream's thread
+  menu: pin, snooze, settle, rename (in place on the card), mark unread ("Mark read" on an
+  Unread card), copy path, archive, delete and the rest. Stop lives in the thread view.
 - **Keyboard:** arrows move between cards on the board (up/down walk a lane across projects),
   Enter opens, Esc steps back a level, B toggles the board over the work while it is folded,
   N starts a new thread. Letter shortcuts are ignored while typing and give way to any
@@ -186,10 +191,9 @@ Tracked in the epic issue on cogwal/threadboard ("Threadboard 1.0"). In order:
    board replacing the rail; (b) the strip, the board flyout, focus and Esc levels with the
    right panel; (c) the new-thread flow, pages on the stage, read state while open, narrow
    windows.
-2. Board gaps: project filter in the header; "Woke" chip; "Queued" chip
-   (`hasQueuedTurnStart`); card menu (rename, pin, archive, delete, copy path); collapsed
-   swimlanes remembered between visits; settled threads beyond the latest ten reachable from
-   the Settled menu.
+2. ~~Board gaps: project filter in the header; "Woke" chip; "Queued" chip; card menu
+   (rename, pin, archive, delete, copy path); collapsed swimlanes remembered between visits;
+   settled threads beyond the latest ten reachable from the Settled menu.~~ Done 2026-11-29.
 3. Distribution (phase 5): no T3 branding left in what ships; installers for macOS (arm64 and
    x64), Windows and Linux on every release; a README for Threadboard.
 4. Upstream: instructions and a check that keep merging upstream cheap.
@@ -220,14 +224,14 @@ lanes and most of the card cost no new subscriptions.
 | Board needs                                                           | Source today                                                                                                                                                                                                                    | Gap                                                                                               |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Lane: approval, question, failed, limited, working, waiting, finished | `resolveSidebarRowStatus` (`apps/web/src/components/Sidebar.logic.ts`) over shell flags: `hasPendingApprovals`, `hasPendingUserInput`, `source.pendingRuntimeRequest.kind`, `runtime` (`status`, `lastErrorClass`), `latestRun` | None. Lives in `apps/web`, fine for a web-only board.                                             |
-| Off the board: settled, snoozed, woke                                 | `settledOverride`, `snoozedUntil`; `effectiveSnoozed`, `threadWokeAt`, `canSnooze` in `client-runtime/src/state/threadSettled.ts`; commands in `threadCommands.ts`                                                              | None.                                                                                             |
+| Off the board: settled, snoozed, woke                                 | `settledOverride`, `snoozedUntil`; `effectiveSnoozed`, `threadWokeAt`, `canSnooze` in `client-runtime/src/state/threadSettled.ts`; commands in `threadCommands.ts`                                                              | The web visit tracker misses timer wakes, so the board records them (`useStageWakeSeen`).         |
 | PR chip, failing checks → _Needs you_                                 | `pullRequests[].snapshot`: `state`, `checksState` (`passing`/`failing`/`pending`), `title`, `additions`/`deletions`; `resolveThreadCurrentPullRequestLink`                                                                      | No "x of n" check count. Failing check names only in `watch.failedChecks` when the PR is watched. |
 | Grey line                                                             | Not available: the server sends `latestVisibleMessage: null` in every shell on purpose (message bodies stay in thread detail so shell hydration does not grow with transcripts)                                                 | Not shown on cards (decided).                                                                     |
 | Request content (approval command, question and options)              | `environmentThreadDetails.pendingRequestsAtom(ref)`, which subscribes to that thread's detail; upstream already uses it for waiting child threads                                                                               | Read only by Needs-you cards.                                                                     |
 | Failure and usage limit text                                          | `runtime.lastError`, `lastErrorClass`, `usageLimitResetAt`, `limitRecovery`                                                                                                                                                     | None.                                                                                             |
 | Diff chip                                                             | PR snapshot `additions`/`deletions` when a PR exists                                                                                                                                                                            | No per-turn diff stats in the shell (the sidebar's `latestRunDiff` is a stub returning null).     |
 | Times: last activity, working duration, waiting since                 | `updatedAt`; `runtime.activityStartedAt` / `latestRun.startedAt`; `pendingRuntimeRequest.createdAt`                                                                                                                             | None.                                                                                             |
-| Queued follow-up                                                      | `hasQueuedTurnStart` (`threadSettled.ts`)                                                                                                                                                                                       | A flag, not a count.                                                                              |
+| Queued follow-up                                                      | `latestRun.status === "queued"` while `runtime.status` is live (`hasQueuedFollowUp`); `hasQueuedTurnStart` is the snooze gate, true while setting up and only briefly after a send                                              | A flag, not a count.                                                                              |
 | Started by a scheduled task                                           | Not checked yet (`lineage`, `linkOrigin`, `workflowRun` are candidates)                                                                                                                                                         | Drop the chip for v1 unless one of these says it.                                                 |
 | (Former peek) summary, files, activity                                | Thread detail (`createEnvironmentThreadDetailAtoms`, `threadDetail.ts`), checkpoints (`threadCheckpoints.ts`)                                                                                                                   | Not needed since the peek is gone.                                                                |
 
@@ -474,6 +478,23 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-29** (PO) Board cards don't follow upstream's customizable sidebar thread rows (new
   in the 2026-11-29 sync). Reason: the card has its own anatomy (see "Card"), and mirroring
   sidebar row settings would couple the board to fast-moving upstream code.
+
+- **2026-11-29** (gaps) The project filter narrows swimlanes, lane counts and the Snoozed and
+  Settled menus, but not the strip: the strip keeps what needs you in sight and has no room to
+  show a filter or clear it. A bar under the header names the filtered projects, counts the
+  threads that need you elsewhere and clears in one click; the thread on stage keeps its card.
+  Archived projects are not choices, and a choice whose projects are all gone shows everything.
+- **2026-11-29** (gaps) The card menu is upstream's thread menu, not a shorter board one, so
+  its actions, confirmations and permissions stay upstream's; the one addition is "Mark read"
+  in place of "Mark unread" on an Unread card. Rename edits the card's title in place.
+- **2026-11-29** (gaps) Pinned cards show a pin and keep their place: pinning orders upstream's
+  sidebar, while lanes sort by state. Reason: every action needs a visible result.
+- **2026-11-29** (gaps) The board records a wake as seen when its thread is on stage. Upstream's
+  web only dismisses "Woke" from the thread view; the board's rule is "cleared once you open it".
+- **2026-11-29** (gaps) "Queued" reads the queued run the shell presents as latest, not
+  `hasQueuedTurnStart`, which also covers setup and forgets a send after two minutes.
+- **2026-11-29** (gaps) Older settled threads load into the Settled menu itself ("Show more",
+  25 at a time, like the sidebar's shelf). No settled page: upstream has none to link to.
 
 ## Prior art (upstream, all closed)
 

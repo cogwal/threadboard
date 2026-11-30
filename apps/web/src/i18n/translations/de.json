@@ -13310,5 +13310,13 @@
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
   "e89dae0d528c64d6": "{count} weitere auf dem Board",
+  "0b66f126b825b7c8": "Eingereiht",
+  "cd625fe969e84626": "Mehr",
+  "96e556c8113ca119": "In den ausgewählten Projekten ist nichts auf dem Board.",
+  "8e50d611ae86352d": "Projekte filtern",
+  "708bc2fe40bf37a2": "Projekte",
+  "de291f855d54d717": "Angezeigt: {projects}",
+  "b495d319b627c04c": "{count, plural, one {{count} braucht dich anderswo} other {{count} brauchen dich anderswo}}",
+  "a6e08e6a585d988b": "Alle anzeigen",
   "0d8d5b7aef4624c4": "Neuer Thread (N)"
 }

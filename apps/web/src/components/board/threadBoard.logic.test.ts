@@ -6,10 +6,14 @@ import {
   BOARD_STAGE_WIDTH,
   buildBoardSwimlanes,
   countBoardLanesThatFit,
+  hasQueuedFollowUp,
   resolveAdjacentInOrder,
   resolveAttentionOrder,
   resolveBoardArrowTarget,
+  resolveBoardCard,
   resolveBoardLane,
+  resolveBoardProjectScope,
+  resolveBoardSeenAt,
   resolveBoardWidth,
   resolveFullBoardLanes,
   resolveStripMarks,
@@ -96,9 +100,132 @@ describe("buildBoardSwimlanes", () => {
     expect(ids(swimlane!.lanes.done)).toEqual(["alpha-5", "alpha-1"]);
   });
 
+  it("puts woken cards on top of their lane, latest wake first", () => {
+    const woken = (minute: number, wokeMinute: number, lane: BoardLane) => ({
+      ...card("alpha", lane, minute),
+      wokeAt: `2026-11-25T11:${String(wokeMinute).padStart(2, "0")}:00.000Z`,
+    });
+    const [swimlane] = buildBoardSwimlanes(
+      [group("alpha")],
+      [
+        card("alpha", "needs", 1),
+        woken(9, 1, "needs"),
+        woken(8, 2, "needs"),
+        card("alpha", "done", 7),
+        woken(2, 3, "done"),
+      ],
+    );
+    expect(ids(swimlane!.lanes.needs)).toEqual(["alpha-8", "alpha-9", "alpha-1"]);
+    expect(ids(swimlane!.lanes.done)).toEqual(["alpha-2", "alpha-7"]);
+  });
+
   it("drops cards whose project is not in any group", () => {
     expect(buildBoardSwimlanes([group("alpha")], [card("stray", "done", 1)])).toEqual([]);
   });
+});
+
+describe("hasQueuedFollowUp", () => {
+  const thread = (runtime: string | null, latestRun: string | null) =>
+    ({
+      runtime: runtime === null ? null : { status: runtime },
+      latestRun: latestRun === null ? null : { status: latestRun },
+    }) as never;
+
+  it.each(["preparing", "starting", "running", "waiting"])(
+    "sees a queued run behind a %s one",
+    (runtime) => {
+      expect(hasQueuedFollowUp(thread(runtime, "queued"))).toBe(true);
+    },
+  );
+
+  it.each([
+    // Nothing queued behind the running turn.
+    { runtime: "running", latestRun: "running" },
+    // Setting up the first turn.
+    { runtime: "preparing", latestRun: "preparing" },
+    // A queued run with nothing live ahead of it is about to start.
+    { runtime: "queued", latestRun: "queued" },
+    { runtime: null, latestRun: null },
+  ])("does not for $runtime with a $latestRun latest run", ({ runtime, latestRun }) => {
+    expect(hasQueuedFollowUp(thread(runtime, latestRun))).toBe(false);
+  });
+});
+
+describe("woken cards", () => {
+  const now = "2026-11-25T12:00:00.000Z";
+  const wokeAt = "2026-11-25T11:00:00.000Z";
+  const thread = (overrides: object) =>
+    ({
+      hasPendingApprovals: false,
+      hasPendingUserInput: false,
+      pendingBackgroundTasks: [],
+      pullRequests: [],
+      runtime: null,
+      latestRun: null,
+      latestUserMessageAt: null,
+      settledOverride: null,
+      snoozedAt: "2026-11-25T09:00:00.000Z",
+      snoozedUntil: wokeAt,
+      updatedAt: "2026-11-25T09:00:00.000Z",
+      lastVisitedAt: "2026-11-25T09:00:00.000Z",
+      ...overrides,
+    }) as never;
+
+  it("stay off the board while snoozed and come back woken", () => {
+    expect(resolveBoardCard(thread({}), "2026-11-25T10:00:00.000Z")).toBeNull();
+    expect(resolveBoardCard(thread({}), now)?.wokeAt).toBe(wokeAt);
+  });
+
+  it("stop being woken once the thread is opened", () => {
+    const opened = thread({ lastVisitedAt: "2026-11-25T11:30:00.000Z" });
+    expect(resolveBoardCard(opened, now)?.wokeAt).toBeNull();
+  });
+
+  it("are woken early when the thread starts waiting on you", () => {
+    const failedAt = "2026-11-25T09:30:00.000Z";
+    const card = resolveBoardCard(
+      thread({
+        snoozedUntil: "2026-11-26T09:00:00.000Z",
+        runtime: { status: "failed", updatedAt: failedAt },
+        latestRun: { status: "failed", completedAt: failedAt },
+      }),
+      now,
+    );
+    expect(card).toMatchObject({ lane: "needs", wokeAt: failedAt });
+  });
+
+  it("are marked read at the wake when it came after the run finished", () => {
+    const card = (completedAt: string | null, woke: string | null) =>
+      resolveBoardSeenAt({ thread: { latestRun: { completedAt } } as never, wokeAt: woke });
+    expect(card("2026-11-25T10:00:00.000Z", wokeAt)).toBe(wokeAt);
+    expect(card(now, wokeAt)).toBe(now);
+    expect(card(now, null)).toBe(now);
+    expect(card(null, null)).toBeNull();
+  });
+});
+
+describe("resolveBoardProjectScope", () => {
+  const group = (name: string, ...environments: string[]) => ({
+    projectKey: name,
+    memberProjectRefs: environments.map((environment) => ({
+      environmentId: EnvironmentId.make(environment),
+      projectId: ProjectId.make(name),
+    })),
+  });
+  const groups = [group("alpha", "local", "remote"), group("beta", "local")];
+
+  it("covers every environment's copy of the selected projects", () => {
+    expect(resolveBoardProjectScope(groups, ["alpha"])).toEqual(
+      new Set(["local:alpha", "remote:alpha"]),
+    );
+  });
+
+  it.each([{ selected: [] }, { selected: ["removed"] }])(
+    "filters nothing for $selected",
+    ({ selected }) => {
+      expect(resolveBoardProjectScope(groups, selected)).toBeNull();
+    },
+  );
 });
 
 describe("resolveBoardArrowTarget", () => {

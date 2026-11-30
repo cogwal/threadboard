@@ -16,12 +16,15 @@ import {
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
+  AlarmClockIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
   CircleDotDashedIcon,
   CircleXIcon,
+  ListPlusIcon,
   MessageCircleQuestionIcon,
+  PinIcon,
   ShieldQuestionIcon,
   UnplugIcon,
   UserRoundIcon,
@@ -29,6 +32,7 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 
+import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useNowSecond } from "../../hooks/useNowSecond";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -43,8 +47,10 @@ import { resolveWorkingStartedAt, type SidebarThreadStatus } from "../Sidebar.lo
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
-import type { BoardCard, BoardLane } from "./threadBoard.logic";
+import { openBoardCardMenu } from "./boardCardMenu";
+import { hasQueuedFollowUp, type BoardCard, type BoardLane } from "./threadBoard.logic";
 import { ThreadBoardCardActions } from "./ThreadBoardCardActions";
+import { ThreadBoardCardTitle } from "./ThreadBoardCardTitle";
 import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 
 // Labels and colors match the sidebar's thread status (SidebarThreadRow).
@@ -197,11 +203,22 @@ export function ThreadBoardCard(props: {
           m,
         );
   const PullRequestIcon = pullRequestState?.Icon ?? PullRequestGlyph.pullRequest;
+  const woke = card.wokeAt != null;
+  const queued = hasQueuedFollowUp(thread);
 
   return (
     <article
       ref={articleRef}
       onFocus={props.onFocus}
+      onContextMenu={(event) => {
+        // A field keeps the browser's own menu, and so does text selected on the card.
+        if (event.target instanceof HTMLInputElement || holdsSelection(event.currentTarget)) return;
+        event.preventDefault();
+        openBoardCardMenu(card, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event));
+      }}
+      onKeyDown={(event) => {
+        if (!(event.target instanceof HTMLInputElement)) openContextMenuFromKeyboard(event);
+      }}
       className={cn(
         "group/board-card relative flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5 shadow-xs/5 transition-colors",
         // A bar, not a ring: keyboard focus draws the ring, and the two must read apart.
@@ -226,7 +243,10 @@ export function ThreadBoardCard(props: {
       />
       <div className="pointer-events-none flex min-w-0 items-center gap-1.5">
         <BoardStatusLabel card={card} lane={props.lane} />
-        <span className="ml-auto">
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          {thread.pinnedAt == null ? null : (
+            <PinIcon aria-label={gt("Pinned")} className="size-3 shrink-0 text-muted-foreground" />
+          )}
           <ThreadBoardCardActions card={card} tabbable={props.tabStop} surfaceClassName="bg-card">
             <span className="text-xs text-muted-foreground tabular-nums">
               <BoardRelativeTime timestamp={card.activityAt} />
@@ -234,9 +254,7 @@ export function ThreadBoardCard(props: {
           </ThreadBoardCardActions>
         </span>
       </div>
-      <p className="pointer-events-none line-clamp-2 text-sm font-medium leading-snug">
-        {thread.title}
-      </p>
+      <ThreadBoardCardTitle cardKey={props.cardKey} threadRef={threadRef} title={thread.title} />
       {card.lane === "needs" ? (
         <BoardCardRequest
           card={card}
@@ -245,31 +263,45 @@ export function ThreadBoardCard(props: {
           tabbable={props.tabStop}
         />
       ) : null}
-      {pullRequest === null ? null : (
+      {pullRequest === null && !woke && !queued ? null : (
         <div className="pointer-events-none flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5">
-            <PullRequestIcon
-              aria-label={pullRequestState?.label}
-              aria-hidden={pullRequestState === null}
-              className={cn("size-3", pullRequestState?.toneClassName)}
-            />
-            #{pullRequest.number}
-            {pullRequest.snapshot?.state === "open" &&
-            pullRequest.snapshot.checksState === "pending" ? (
-              <CircleDashedIcon
-                aria-label={gt("Checks running")}
-                className="size-3 text-info-foreground"
+          {woke ? (
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border border-warning/25 bg-warning/8 px-1.5 font-medium text-warning-foreground">
+              <AlarmClockIcon aria-hidden className="size-3" />
+              <T context="thread status: woke from snooze">Woke</T>
+            </span>
+          ) : null}
+          {queued ? (
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5">
+              <ListPlusIcon aria-hidden className="size-3" />
+              <T context="board card: a follow-up message waits behind the running turn">Queued</T>
+            </span>
+          ) : null}
+          {pullRequest === null ? null : (
+            <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5">
+              <PullRequestIcon
+                aria-label={pullRequestState?.label}
+                aria-hidden={pullRequestState === null}
+                className={cn("size-3", pullRequestState?.toneClassName)}
               />
-            ) : null}
-            {pullRequest.snapshot?.state === "open" &&
-            pullRequest.snapshot.checksState === "passing" ? (
-              <CircleCheckIcon
-                aria-label={gt("Checks passed")}
-                className="size-3 text-success-foreground"
-              />
-            ) : null}
-          </span>
-          {pullRequest.snapshot?.additions === undefined ||
+              #{pullRequest.number}
+              {pullRequest.snapshot?.state === "open" &&
+              pullRequest.snapshot.checksState === "pending" ? (
+                <CircleDashedIcon
+                  aria-label={gt("Checks running")}
+                  className="size-3 text-info-foreground"
+                />
+              ) : null}
+              {pullRequest.snapshot?.state === "open" &&
+              pullRequest.snapshot.checksState === "passing" ? (
+                <CircleCheckIcon
+                  aria-label={gt("Checks passed")}
+                  className="size-3 text-success-foreground"
+                />
+              ) : null}
+            </span>
+          )}
+          {pullRequest?.snapshot?.additions === undefined ||
           pullRequest.snapshot.deletions === undefined ? null : (
             <span className="inline-flex h-5 items-center gap-1 rounded-md border px-1.5 font-mono">
               <span className="text-diff-addition-foreground">
@@ -284,6 +316,11 @@ export function ThreadBoardCard(props: {
       )}
     </article>
   );
+}
+
+function holdsSelection(element: Element) {
+  const selection = window.getSelection();
+  return selection !== null && !selection.isCollapsed && element.contains(selection.anchorNode);
 }
 
 /** What the thread is waiting on, with the actions that answer it from the board. */

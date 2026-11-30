@@ -1,4 +1,5 @@
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
+import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 
@@ -39,6 +40,6 @@ export function useBoardThreads(): BoardThreads {
     else if (effectiveSnoozed(thread, { now })) snoozed.push(thread);
   }
   snoozed.sort((a, b) => (a.snoozedUntil ?? "").localeCompare(b.snoozedUntil ?? ""));
-  settled.sort((a, b) => (b.settledAt ?? "").localeCompare(a.settledAt ?? ""));
-  return { cards, snoozed, settled };
+  // The sidebar's order, which is also the order the server pages older settled threads in.
+  return { cards, snoozed, settled: sortSettledThreads(settled) };
 }

@@ -13310,5 +13310,13 @@
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
   "e89dae0d528c64d6": "{count} de plus sur le tableau",
+  "0b66f126b825b7c8": "En file d’attente",
+  "cd625fe969e84626": "Plus",
+  "96e556c8113ca119": "Rien sur le tableau dans les projets sélectionnés.",
+  "8e50d611ae86352d": "Filtrer les projets",
+  "708bc2fe40bf37a2": "Projets",
+  "de291f855d54d717": "Affichage : {projects}",
+  "b495d319b627c04c": "{count, plural, one {{count} vous attend ailleurs} other {{count} vous attendent ailleurs}}",
+  "a6e08e6a585d988b": "Tout afficher",
   "0d8d5b7aef4624c4": "Nouveau fil (N)"
 }
