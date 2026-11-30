@@ -40,6 +40,8 @@ export function DraftHeroProjectHeading({
     return observeResize([container, inline], update);
   }, []);
 
+  // Fork: inline whenever the sentence fits, not only on lg windows; the stage beside the
+  // board is narrower than the window, so the measured fit is what counts.
   return (
     <div ref={containerRef} className="group/draft-hero relative w-full" data-inline={fitsInline}>
       <span
@@ -57,16 +59,16 @@ export function DraftHeroProjectHeading({
           </span>
         </span>
       </span>
-      <h1 className="flex w-full flex-col items-center justify-center gap-2 text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl lg:group-data-[inline=true]/draft-hero:flex-row">
-        <span className="max-w-full lg:group-data-[inline=true]/draft-hero:shrink-0 [@media(max-height:28rem)]:sr-only">
-          <span className="lg:group-data-[inline=true]/draft-hero:hidden">
+      <h1 className="flex w-full flex-col items-center justify-center gap-2 text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl group-data-[inline=true]/draft-hero:flex-row">
+        <span className="max-w-full group-data-[inline=true]/draft-hero:shrink-0 [@media(max-height:28rem)]:sr-only">
+          <span className="group-data-[inline=true]/draft-hero:hidden">
             {gt("What should we build?")}
           </span>
-          <span className="hidden lg:group-data-[inline=true]/draft-hero:inline">{buildIn}</span>
+          <span className="hidden group-data-[inline=true]/draft-hero:inline">{buildIn}</span>
         </span>
-        <span className="flex min-w-0 max-w-full items-baseline justify-center text-base tracking-normal lg:group-data-[inline=true]/draft-hero:text-3xl lg:group-data-[inline=true]/draft-hero:tracking-tight">
+        <span className="flex min-w-0 max-w-full items-baseline justify-center text-base tracking-normal group-data-[inline=true]/draft-hero:text-3xl group-data-[inline=true]/draft-hero:tracking-tight">
           <span className="min-w-0">{children}</span>
-          <span className="hidden shrink-0 whitespace-pre lg:group-data-[inline=true]/draft-hero:inline [@media(max-height:28rem)]:hidden!">
+          <span className="hidden shrink-0 whitespace-pre group-data-[inline=true]/draft-hero:inline [@media(max-height:28rem)]:hidden!">
             {buildInSuffix}
           </span>
         </span>

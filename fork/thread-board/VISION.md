@@ -122,7 +122,7 @@ board, a thread and its tools share the window, 2026-11-28);
   the chat; no strip. Coming back, the board is where you left it, scrolled to the card you
   left, and a thread you just started rings there.
 - **New thread** opens the draft composer on the stage right away, the same from every way in:
-  the board's New thread, the strip's +, the + on a swimlane's header (on hover or focus), **N**,
+  the board's New thread, the strip's +, the + on a swimlane's header (always shown, muted until hovered), **N**,
   upstream's new-thread shortcut (⌘N) and the command palette. The project is preselected: the
   swimlane's for its + (the group's member nearest the project on stage, like upstream's folder
   +), else the project of the thread or draft on stage, else the last one used, else the first;
@@ -582,6 +582,11 @@ Add new entries at the bottom: date, decision, reason.
   publishes and its notes say arm64 was not launch-tested
   ([how](../RELEASING.md#when-there-is-no-apple-silicon-runner)). Reason: GitHub's Apple Silicon
   runners were repeatedly unavailable and 1.0.0 took four attempts.
+- **2026-11-30** (PO) The swimlane's + is always visible (muted until the header is hovered or
+  focused), and the draft's project name keeps a dotted underline. "What should we build in …?"
+  stays one sentence whenever it fits the stage, not only in windows 1024px and wider. Reason: hidden
+  until hover, both were a guessing game; upstream's redesign had dropped the picker's underline,
+  and its narrow layout split the sentence even when the stage had room for it.
 
 ## Prior art (upstream, all closed)
 

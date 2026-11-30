@@ -115,8 +115,9 @@ const inlineButtonVariants = cva(
         default: "text-foreground",
         muted: "text-muted-foreground hover:text-foreground",
         destructive: "text-destructive/80 hover:text-destructive",
+        // Fork: a dotted underline marks the draft's project name as a picker before hover.
         picker:
-          "gap-1 text-foreground decoration-from-font underline-offset-4 data-popup-open:underline",
+          "gap-1 text-foreground underline decoration-muted-foreground/50 decoration-dotted decoration-from-font underline-offset-4 hover:decoration-foreground hover:decoration-solid data-popup-open:decoration-foreground data-popup-open:decoration-solid",
       },
     },
   },
