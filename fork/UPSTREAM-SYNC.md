@@ -362,7 +362,8 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   `permissions/MacPermissionHelper.ts`, `snapShot/KdeSnapShot.ts`, `preview/BrowserSession.test.ts`:
   releases link and product name
 - `scripts/prepare-server-compile-cache.cjs`: a 10-minute timeout when the x64 macOS app runs under
-  Rosetta (GitHub's free runners are slower than upstream's).
+  Rosetta (GitHub's free runners are slower than upstream's). Only a build on Apple Silicon hits
+  it; the fork's CI builds on Intel ([why](RELEASING.md#macos-runners)).
 - `scripts/build-desktop-artifact.ts` and its test: app ID, product and artifact names, install
   identity (package `threadboard`, executable, desktop entry, metainfo path, Windows folder),
   macOS permission prompts, package metadata

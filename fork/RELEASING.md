@@ -4,8 +4,9 @@
 
 [`fork-nightly.yml`](../.github/workflows/fork-nightly.yml) ("Threadboard release") builds the
 installers, installs and launches each one on a runner of its own platform, and publishes them
-to [GitHub Releases](https://github.com/cogwal/threadboard/releases). Upstream's `release.yml`
-and `release-desktop.yml` stay as upstream has them and don't run here.
+to [GitHub Releases](https://github.com/cogwal/threadboard/releases). One launch check may be
+missing: [Apple Silicon](#when-there-is-no-apple-silicon-runner). Upstream's `release.yml` and
+`release-desktop.yml` stay as upstream has them and don't run here.
 
 ## Channels
 
@@ -48,8 +49,9 @@ gh workflow run fork-nightly.yml --repo cogwal/threadboard --ref main -f channel
 ```
 
 A stable release always builds every platform, and refuses a version that is already released or
-tagged on another commit. If a run fails, nothing is published: re-run its failed jobs, or fix
-the problem and release again. A pushed tag that never published can be deleted with
+tagged on another commit. If the publish job doesn't succeed, check the releases page: normally
+nothing was published, so re-run the run's failed jobs, or fix the problem and release again. A
+pushed tag that never published can be deleted with
 `git push origin :refs/tags/threadboard-v1.0.0`.
 
 Follow a run with `gh run watch --repo cogwal/threadboard`.
@@ -100,14 +102,43 @@ it, since they come from the same release.
 ## What the workflow checks
 
 - No update feed: no `latest*.yml` beside the installers and no `app-update.yml` inside them.
-- macOS: the app and its resource monitor match the target architecture, and the ad hoc
-  signature verifies.
+- macOS, in the build job: the app, its resource monitor and its speech helper match the target
+  architecture, every other Mach-O file in the app runs on it, and the ad hoc signature verifies.
 - Every installer opens: [`smoke-desktop-app.ts`](../scripts/smoke-desktop-app.ts) launches the
   installed app on a seeded data folder, finds the seeded thread's card on the Thread Board, opens
-  it and checks that its messages show on the stage.
+  it and checks that its messages show on the stage. Apple Silicon is the one exception below.
 
-macOS x64 is built on Apple Silicon and launched on `macos-15-intel`, GitHub's last Intel image.
-When it is retired, move that check to Rosetta on an Apple Silicon runner.
+## When there is no Apple Silicon runner
+
+GitHub sometimes can't provide a macOS arm64 runner. After about 15 minutes it cancels the job
+("The job was not acquired by Runner of type hosted"). Only the arm64 launch check,
+_Verify macOS arm64_, needs such a runner, and it blocks a release only when it **fails**:
+
+| _Verify macOS arm64_ ends | Release                                                    |
+| ------------------------- | ---------------------------------------------------------- |
+| success                   | published                                                  |
+| failure                   | not published                                              |
+| cancelled                 | published; the notes say arm64 was not launch-tested in CI |
+
+- The publish job waits for the check. While GitHub keeps the job queued, so does the release.
+  Cancelling the whole run publishes nothing.
+- The run itself still ends as not successful, with a warning on the publish job.
+- Any failure on a runner that did start blocks, setup steps included: re-run the failed jobs.
+- To test such a release, download the `-arm64.dmg` and open it on an Apple Silicon Mac. If it
+  works, you can remove that paragraph with `gh release edit`; if not, delete the release.
+  Re-running the CI job changes nothing in the release: the publish job after it fails because
+  the release already exists.
+
+Every other check blocks whenever it doesn't succeed.
+
+## macOS runners
+
+Both DMGs are built on `macos-15-intel`, with arm64 cross-compiled, because GitHub had no Apple
+Silicon runner for most attempts at 1.0.0 while Intel ones were available. The build needs
+Xcode 26 for the Apple Speech helper; the workflow selects it.
+
+`macos-15-intel` is GitHub's last Intel image. When it is retired, build both on Apple Silicon
+(x64 then needs Rosetta for its compile cache) and launch-check x64 under Rosetta.
 
 GitHub pauses scheduled workflows after 60 days without repository activity; re-enable it on the
 Actions tab.
@@ -119,6 +150,9 @@ Actions tab.
   unknown publisher.
 - **No auto-update.** Install newer releases by hand. Debian's `apt` treats a nightly installed
   over a stable release of the same upstream version as a downgrade: add `--allow-downgrades`.
+- **Slower first start on Apple Silicon.** The arm64 app is built on Intel, which can't run it,
+  so it ships without the prebuilt server compile cache. The app compiles that code on first
+  start and caches it for later starts. The Windows installer ships without it too.
 - **Shared `t3code://` scheme.** Threadboard installs beside T3 Code under its own names
   (Windows folder `threadboard`, package and executable `threadboard`, desktop entries
   `threadboard.desktop` and `dev.threadboard.Threadboard.desktop`), but both apps register

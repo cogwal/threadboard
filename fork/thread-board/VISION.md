@@ -576,6 +576,12 @@ Add new entries at the bottom: date, decision, reason.
   to T3, no official downloads) and installers for every platform. Follow-ups are issues #18–#22
   on cogwal/threadboard; the most important is checking the desktop title-bar controls by hand on
   a Mac (#18), which no agent could drive.
+- **2026-11-30** (PO) Both macOS installers build on `macos-15-intel`, arm64 cross-compiled, so
+  the Apple Silicon app ships without the prebuilt compile cache (slower first start). The arm64
+  launch check blocks a release only when it fails; when GitHub provides no runner, the release
+  publishes and its notes say arm64 was not launch-tested
+  ([how](../RELEASING.md#when-there-is-no-apple-silicon-runner)). Reason: GitHub's Apple Silicon
+  runners were repeatedly unavailable and 1.0.0 took four attempts.
 
 ## Prior art (upstream, all closed)
 
