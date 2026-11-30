@@ -30,7 +30,7 @@ import {
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -175,7 +175,8 @@ function BoardStatusLabel(props: { card: BoardCard; lane: BoardLane }) {
   );
 }
 
-export function ThreadBoardCard(props: {
+// Memoized: the board re-renders on every change, and only the cards that changed follow it.
+export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
   card: BoardCard;
   cardKey: string;
   /** The lane it is shown in; the card on stage keeps its lane until you leave it. */
@@ -184,8 +185,8 @@ export function ThreadBoardCard(props: {
   onStage: boolean;
   /** The board's one tab stop; arrow keys move it between cards. */
   tabStop: boolean;
-  onOpen: () => void;
-  onFocus: () => void;
+  onOpen: (thread: BoardCard["thread"]) => void;
+  onFocus: (cardKey: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -209,7 +210,7 @@ export function ThreadBoardCard(props: {
   return (
     <article
       ref={articleRef}
-      onFocus={props.onFocus}
+      onFocus={() => props.onFocus(props.cardKey)}
       onContextMenu={(event) => {
         // A field keeps the browser's own menu, and so does text selected on the card.
         if (event.target instanceof HTMLInputElement || holdsSelection(event.currentTarget)) return;
@@ -230,7 +231,7 @@ export function ThreadBoardCard(props: {
       {/* The whole card opens the thread; controls inside it sit above this button. */}
       <button
         type="button"
-        onClick={props.onOpen}
+        onClick={() => props.onOpen(thread)}
         aria-label={gt("Open {title}", { title: thread.title })}
         aria-current={props.onStage ? "page" : undefined}
         tabIndex={props.tabStop ? 0 : -1}
@@ -316,7 +317,7 @@ export function ThreadBoardCard(props: {
       )}
     </article>
   );
-}
+});
 
 function holdsSelection(element: Element) {
   const selection = window.getSelection();

@@ -15,6 +15,7 @@ import {
 
 import { isElectron } from "~/env";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { cn } from "../../lib/utils";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
@@ -314,6 +315,8 @@ export function ThreadBoardPage(props: {
       params: buildThreadRouteParams(ref),
     });
   };
+  // One identity for every card, so memoized cards skip board renders that do not change them.
+  const openCard = useStableCallback(openThread);
   const openDraft = (draft: BoardDraftEntry) => {
     pickedFromFlyoutRef.current = true;
     closeBoardFlyout();
@@ -736,8 +739,8 @@ export function ThreadBoardPage(props: {
                                     lane={entry.lane}
                                     onStage={cardKey(entry) === props.stageCardKey}
                                     tabStop={cardKey(entry) === tabStopKey}
-                                    onOpen={() => openThread(entry.thread)}
-                                    onFocus={() => setFocusedCardKey(cardKey(entry))}
+                                    onOpen={openCard}
+                                    onFocus={setFocusedCardKey}
                                   />
                                 ) : (
                                   <ThreadBoardDraftCard
