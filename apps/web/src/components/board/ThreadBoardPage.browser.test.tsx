@@ -19,7 +19,6 @@ import type { BoardCard, BoardLane } from "./threadBoard.logic";
 const board = vi.hoisted(() => ({ cards: [] as BoardCard[] }));
 const newThread = vi.hoisted(() => vi.fn());
 const visitThread = vi.hoisted(() => vi.fn());
-
 // Cards and projects come from the shells; these tests hand the board its cards directly.
 vi.mock(import("./useBoardCards"), () => ({
   useBoardThreads: () => ({ cards: board.cards, snoozed: [], settled: [] }),
@@ -129,6 +128,32 @@ describe("ThreadBoardPage", () => {
 
     await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
     expect(laneOf("a")).toBe("done");
+  });
+
+  it("measures leaving cards before any of them is removed", async () => {
+    await page.viewport(1440, 900);
+    board.cards = ["a", "b", "c", "d"].map((id) => card(id, "alpha", "unread"));
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    // Measuring a card after its neighbours are gone lays the page out once per removed card.
+    const measure = Element.prototype.getBoundingClientRect;
+    const onBoard: number[] = [];
+    using _spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.tagName === "ARTICLE") {
+        onBoard.push(document.querySelectorAll("article").length);
+      }
+      return measure.call(this);
+    });
+    await userEvent.fill(
+      screen.getByRole("searchbox", { name: "Search threads on the board" }),
+      "Thread a",
+    );
+    expect(document.querySelectorAll("article")).toHaveLength(1);
+    expect(onBoard.length).toBeGreaterThan(0);
+    expect(new Set(onBoard)).toEqual(new Set([4]));
   });
 
   it("gives the board one tab stop, on the card on stage", async () => {
