@@ -1,33 +1,18 @@
 import { useState } from "react";
 
-import type { BoardCard, BoardLane } from "./threadBoard.logic";
+import { resolveStagePin, type BoardCard, type StagePin } from "./threadBoard.logic";
 
-export interface StagePin {
-  readonly key: string;
-  readonly lane: BoardLane;
-  /** A woken card opened from the top of its lane stays there while on stage. */
-  readonly wokeAt: string | null;
-}
-
-/**
- * The card on stage stays where it was when opened (an Unread card stays in Unread, a run
- * finishing does not move it, a woken card stays on top) and takes its real place once you leave.
- */
+/** The lane the card on stage is shown in (resolveStagePin), kept while it stays on stage. */
 export function useStagePin(
   cards: ReadonlyArray<BoardCard>,
   stageCardKey: string | null,
 ): StagePin | null {
   const [stagePin, setStagePin] = useState<StagePin | null>(null);
-  if ((stagePin?.key ?? null) !== stageCardKey) {
-    const opened =
-      stageCardKey === null ? undefined : cards.find((card) => boardCardKey(card) === stageCardKey);
-    if (stageCardKey !== null && opened !== undefined) {
-      setStagePin({ key: stageCardKey, lane: opened.lane, wokeAt: opened.wokeAt ?? null });
-    } else if (stagePin !== null) {
-      setStagePin(null);
-    }
-  }
-  return stagePin;
+  const card =
+    stageCardKey === null ? undefined : cards.find((entry) => boardCardKey(entry) === stageCardKey);
+  const next = resolveStagePin(stagePin, stageCardKey, card);
+  if (next !== stagePin) setStagePin(next);
+  return next;
 }
 
 export const boardCardKey = (card: {

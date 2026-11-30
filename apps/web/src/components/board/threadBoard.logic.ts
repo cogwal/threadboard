@@ -1,4 +1,8 @@
-import { effectiveSnoozed, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
+import {
+  effectiveSnoozed,
+  isIndefiniteSnooze,
+  threadWokeAt,
+} from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import type { ScopedProjectRef } from "@t3tools/contracts";
@@ -6,7 +10,7 @@ import type { ScopedProjectRef } from "@t3tools/contracts";
 import type { SidebarThreadSummary } from "../../types";
 import {
   hasUnseenCompletion,
-  resolveSidebarRowStatus,
+  resolveSidebarThreadStatus,
   resolveThreadLastVisitedAt,
   type SidebarThreadStatus,
 } from "../Sidebar.logic";
@@ -66,7 +70,9 @@ export function resolveBoardCard(
 ): BoardCard | null {
   if (thread.settledOverride === "settled" || effectiveSnoozed(thread, { now })) return null;
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
-  const status = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
+  // Not the sidebar's row status, which reads a failure as done once you have seen it: opening
+  // is not handling, so a failure waits until it is retried, settled or snoozed.
+  const status = resolveSidebarThreadStatus(thread);
   const pullRequest = resolveThreadCurrentPullRequestLink(thread.pullRequests)?.snapshot ?? null;
   const wokeAt = threadWokeAt(thread, { now });
   return {
@@ -90,6 +96,37 @@ export function resolveBoardCard(
   };
 }
 
+export interface StagePin {
+  readonly key: string;
+  readonly lane: BoardLane;
+  /** A woken card opened from the top of its lane stays there while on stage. */
+  readonly wokeAt: string | null;
+}
+
+/** The lanes the card on stage is not moved out of while it is there. */
+const STAGE_HELD_LANES: ReadonlySet<BoardLane> = new Set(["needs", "unread"]);
+
+/**
+ * Where the card on stage is shown, given where it was shown last (`pin`) and what its thread
+ * says now (`card`). It stays in Needs you or Unread, so opening or answering it never moves it
+ * from under your eyes, and takes its real place once you leave. Every other move happens at
+ * once, a move into Needs you above all.
+ */
+export function resolveStagePin(
+  pin: StagePin | null,
+  stageCardKey: string | null,
+  card: Pick<BoardCard, "lane" | "wokeAt"> | undefined,
+): StagePin | null {
+  if (stageCardKey === null) return null;
+  const same = pin?.key === stageCardKey ? pin : null;
+  if (card === undefined) return same;
+  if (same !== null) {
+    if (card.lane === same.lane) return same;
+    if (card.lane !== "needs" && STAGE_HELD_LANES.has(same.lane)) return same;
+  }
+  return { key: stageCardKey, lane: card.lane, wokeAt: card.wokeAt ?? null };
+}
+
 /**
  * Whether a follow-up waits behind the running turn. The shell then presents the queued run as
  * the latest one while the earlier run stays live; a queue held after a stop is not presented.
@@ -103,6 +140,32 @@ export function hasQueuedFollowUp(
   return (
     status === "preparing" || status === "starting" || status === "running" || status === "waiting"
   );
+}
+
+// The server's own ids, such as `provider-session:provider-instance:codex`, mean nothing on a
+// card. Plain words before a colon (`run:`, `thread:`) count only in front of a UUID, so a script
+// name such as `run:build` stays. A sentence's closing punctuation is not part of an id.
+const INTERNAL_ID =
+  /\b(?:(?:provider-session|provider-instance|provider-thread|provider-turn|runtime-request|turn-item):|(?:thread|run|session|message|command|effect):(?=\S*[0-9a-f]{8}-[0-9a-f]{4}-))[\w%:./-]*[\w%/-]/g;
+const EMPTY_WRAPPERS = /\(\s*\)|\[\s*\]|""|''|``/g;
+
+/**
+ * A failure as a card can show it: its first line without internal ids. Null without an error;
+ * the line as it was when nothing readable is left of it.
+ */
+export function summarizeBoardError(error: string | null): string | null {
+  const line = error
+    ?.split("\n")
+    .map((candidate) => candidate.trim())
+    .find((candidate) => candidate !== "");
+  if (line === undefined) return null;
+  const readable = line
+    .replace(INTERNAL_ID, "")
+    .replace(EMPTY_WRAPPERS, "")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return /\p{L}/u.test(readable) ? readable : line;
 }
 
 export interface BoardProjectGroup {
@@ -160,6 +223,40 @@ export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends Board
     ...swimlanes.filter((swimlane) => swimlane.lanes.needs.length > 0),
     ...swimlanes.filter((swimlane) => swimlane.lanes.needs.length === 0),
   ];
+}
+
+/** Wakes closer than this are told by the clock, even across midnight. */
+const WAKE_CLOCK_MS = 12 * 60 * 60 * 1_000;
+
+/**
+ * How to say when a snoozed thread wakes: the clock for today (or the next hours), the weekday
+ * within a week, else the date. "never" for a snooze that waits for you.
+ */
+export function resolveWakeStyle(
+  snoozedUntil: string,
+  now: Date,
+): "never" | "time" | "weekday" | "date" {
+  if (isIndefiniteSnooze(snoozedUntil)) return "never";
+  const wake = new Date(snoozedUntil);
+  // Calendar days apart on this device's clock; rounded, since a DST day is not 24 hours.
+  const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const days = Math.round((day(wake).getTime() - day(now).getTime()) / (24 * 60 * 60 * 1_000));
+  if (days <= 0 || wake.getTime() - now.getTime() < WAKE_CLOCK_MS) return "time";
+  return days < 7 ? "weekday" : "date";
+}
+
+/**
+ * The swimlane order (project keys) to show: `sorted`, or with a `held` order every project in
+ * its held place and new ones last. Held places of rows that are gone are kept, so an undo puts
+ * a row back where it was.
+ */
+export function holdSwimlaneOrder(
+  held: ReadonlyArray<string> | null,
+  sorted: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  if (held === null) return sorted;
+  const added = sorted.filter((key) => !held.includes(key));
+  return added.length === 0 ? held : [...held, ...added];
 }
 
 type SortedCard = Pick<BoardSwimlaneCard, "activityAt" | "wokeAt">;

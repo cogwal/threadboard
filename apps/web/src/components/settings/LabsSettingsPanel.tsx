@@ -41,7 +41,8 @@ export function LabsSettingsPanel() {
         <BoringSidebarRow />
         <ThreadBoardRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
-        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
+        {/* Fork: guest links need T3 Connect, so without it the row is hidden like the rest. */}
+        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : null}
         <LinkedEnvironmentsRow />
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />

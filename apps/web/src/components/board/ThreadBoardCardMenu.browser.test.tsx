@@ -12,6 +12,7 @@ const menu = vi.hoisted(() => ({
   visit: vi.fn(),
   updateMetadata: vi.fn(),
   canOperate: true,
+  running: false,
 }));
 
 vi.mock(import("../../localApi"), async (original) => ({
@@ -34,7 +35,7 @@ vi.mock(import("../../hooks/useThreadActionMenu"), async () => {
           isSnoozed: false,
           canSnoozeNow: true,
           isRegeneratingTitle: false,
-          isRunning: false,
+          isRunning: menu.running,
           hasCompletedRun: true,
           supports: {
             settlement: true,
@@ -62,7 +63,10 @@ vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useProject: () => null,
   useQuietThreadShell: () => null,
-  readThreadShell: (() => ({ title: "Thread a" })) as never,
+  readThreadShell: (() => ({
+    title: "Thread a",
+    runtime: menu.running ? { status: "running" } : null,
+  })) as never,
 }));
 vi.mock(import("../chat/guestShareAvailability"), async (original) => ({
   ...(await original()),
@@ -142,6 +146,7 @@ function freshMenu(): Disposable {
     menu.visit.mockReset();
     menu.updateMetadata.mockReset().mockResolvedValue(AsyncResult.success(undefined));
     menu.canOperate = true;
+    menu.running = false;
     useBoardCardMenu.setState({ request: null, rename: null });
   };
   reset();
@@ -175,6 +180,25 @@ describe("ThreadBoardCard menu", () => {
     expect(shownIds()).toContain("mark-read");
     expect(shownIds()).not.toContain("mark-unread");
     expect(menu.run).not.toHaveBeenCalled();
+  });
+
+  it("says why a running thread cannot be archived", async () => {
+    using _menu = freshMenu();
+    await using screen = await render(<Board lane="done" />);
+    const archive = () =>
+      (menu.show.mock.lastCall![0] as ReadonlyArray<ContextMenuItem>).find(
+        (item) => item.id === "archive",
+      );
+    await userEvent.click(openButton(), { button: "right" });
+    await expect.poll(() => archive()).toMatchObject({ disabled: false });
+    expect(archive()!.detail).toBeUndefined();
+
+    menu.running = true;
+    await screen.rerender(<Board lane="working" />);
+    await userEvent.click(openButton(), { button: "right" });
+    await expect
+      .poll(() => archive())
+      .toMatchObject({ disabled: true, detail: "Stop the thread to archive" });
   });
 
   it("opens from the keyboard and from the card's More button", async () => {

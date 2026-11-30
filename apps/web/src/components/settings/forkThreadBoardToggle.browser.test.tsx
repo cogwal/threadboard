@@ -25,3 +25,14 @@ it("marks the Thread board toggle as the user's choice, so turning it off sticks
     threadBoardChosen: true,
   });
 });
+
+it("hides Labs' guest links in a build without T3 Connect", async () => {
+  await using screen = await render(
+    <SettingsScopeProvider search={{}} onChange={() => {}}>
+      <LabsSettingsPanel />
+    </SettingsScopeProvider>,
+    { router: "/settings/labs" },
+  );
+  await expect.element(screen.getByRole("switch", { name: "Thread board" })).toBeVisible();
+  expect(screen.getByRole("switch", { name: "Guest links" }).query()).toBeNull();
+});
