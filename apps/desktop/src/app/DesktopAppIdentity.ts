@@ -92,9 +92,9 @@ export const make = Effect.gen(function* () {
   const configure = Effect.gen(function* () {
     const commitHash = yield* resolveAboutCommitHash;
     // Electron strips spaces but keeps parentheses in its User-Agent token, breaking Turnstile in preview sessions.
-    yield* electronApp.setName(
-      `${environment.branding.baseName} ${environment.branding.stageLabel}`,
-    );
+    const { baseName, stageLabel } = environment.branding;
+    // Fork (Threadboard): released builds carry no stage in their name.
+    yield* electronApp.setName(stageLabel === "Beta" ? baseName : `${baseName} ${stageLabel}`);
     yield* electronApp.setAboutPanelOptions({
       applicationName: environment.displayName,
       applicationVersion: environment.appVersion,

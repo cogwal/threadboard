@@ -296,6 +296,7 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `routeTree.gen.ts`: generated `/board` route
 - `components/sidebar/SidebarChrome.tsx`, `components/ui/standalone-page.tsx`: wordmark
 - `components/T3Wordmark.tsx`, `branding.ts`: mark, name and download link
+- `branding.logic.ts`: no "(Beta)" after the name
 - `components/ui/button.tsx`: the `picker` tone keeps a dotted underline, so the draft's project
   name reads as a picker
 - `components/chat/DraftHeroProjectHeading.tsx`: "What should we build in …?" stays one line
@@ -355,7 +356,7 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `docs/user/telemetry.md`, `docs/user/faq.md`, `docs/internals/08_product-analytics.md`: fork note
 - `docs/user/thread-sidebar.md`: fork note, the board is home instead of the sidebar
 - `apps/web/index.html`, `apps/web/public/*`: title, manifest, icons
-- `apps/desktop/package.json`: product name
+- `apps/desktop/package.json`: product name, without "(Beta)"
 - `apps/desktop/src/app/DesktopAppIdentity.ts`, `DesktopEnvironment.ts`, `DesktopStatePaths.ts`,
   `DesktopUserData.ts` and their tests: name, app ID, data directories
 - `apps/desktop/src/app/DesktopEarlyElectronStartup.ts`, `gnome-extension/captureService.js`,
