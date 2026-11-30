@@ -1,4 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
@@ -23,11 +24,14 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadBoardCard } from "./ThreadBoardCard";
+import { ThreadBoardCardMenu } from "./ThreadBoardCardMenu";
+import { ThreadBoardFilterBar, ThreadBoardProjectFilter } from "./ThreadBoardProjectFilter";
 import { ThreadBoardStrip } from "./ThreadBoardStrip";
 import { ThreadBoardUndoNotice } from "./ThreadBoardUndoNotice";
 import { ThreadBoardUpdatePill, ThreadBoardUtilities } from "./ThreadBoardUtilities";
 import { ResumeStage } from "./ResumeStage";
 import { closeBoardFlyout, setThreadFocus } from "./boardLevels";
+import { toggleBoardSwimlane, useBoardView } from "./boardViewStore";
 import { clearArriving, peekArriving } from "./boardStage";
 import { ThreadBoardMenu, ThreadBoardShelves } from "./ThreadBoardShelves";
 import { useBoardThreads } from "./useBoardCards";
@@ -35,12 +39,15 @@ import { useBoardProjectLabels } from "./useBoardProjectLabels";
 import { useBoardNewThread } from "./useBoardNewThread";
 import { ringArrivedCard } from "./useLaneChangeAnimation";
 import { boardCardKey as cardKey, useStagePin } from "./useStagePin";
+import { useStageWakeSeen } from "./useStageWakeSeen";
 import { LANE_PRESENTATION, LaneIcon } from "./boardLanePresentation";
 import {
   BOARD_LANES,
+  boardProjectRefKey,
   buildBoardSwimlanes,
   countBoardLanesThatFit,
   resolveBoardArrowTarget,
+  resolveBoardProjectScope,
   resolveBoardWidth,
   resolveFullBoardLanes,
   type BoardArrowKey,
@@ -80,9 +87,14 @@ export function ThreadBoardPage(props: {
   const groups = useSidebarProjectGroups();
   const projectLabels = useBoardProjectLabels();
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const projectFilter = useBoardView((view) => view.projectFilter);
+  // Like the sidebar's project picker, an archived project is not a filter choice.
+  const projectChoices = pickableProjectGroups(groups);
+  const projectScope = resolveBoardProjectScope(projectChoices, projectFilter);
+  const collapsed = new Set(useBoardView((view) => view.collapsedProjects));
   const [focusedCardKey, setFocusedCardKey] = useState<string | null>(null);
   const stagePin = useStagePin(boardCards, props.stageCardKey);
+  useStageWakeSeen(boardCards, props.stageCardKey);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   // A lane swapped in holds until the board changes level.
@@ -115,20 +127,37 @@ export function ThreadBoardPage(props: {
     ),
   );
 
-  const placedCards = boardCards.map((card) => ({
-    card,
-    thread: card.thread,
-    activityAt: card.activityAt,
-    lane: stagePin !== null && cardKey(card) === stagePin.key ? stagePin.lane : card.lane,
-  }));
+  const placedCards = boardCards.map((card) => {
+    const pin = stagePin !== null && cardKey(card) === stagePin.key ? stagePin : null;
+    return {
+      card,
+      thread: card.thread,
+      activityAt: card.activityAt,
+      lane: pin?.lane ?? card.lane,
+      wokeAt: (pin === null ? card.wokeAt : pin.wokeAt) ?? null,
+    };
+  });
+  // The thread on stage keeps its card whatever the filter says. The strip is not filtered: it
+  // keeps what needs you in sight, with no room to say that something is left out.
+  const scopedCards =
+    projectScope === null
+      ? placedCards
+      : placedCards.filter(
+          (entry) =>
+            projectScope.has(boardProjectRefKey(entry.thread)) ||
+            cardKey(entry) === props.stageCardKey,
+        );
+  const hiddenNeedsYou =
+    placedCards.filter((entry) => entry.lane === "needs").length -
+    scopedCards.filter((entry) => entry.lane === "needs").length;
   const needle = query.trim().toLowerCase();
   const cards = needle
-    ? placedCards.filter((entry) => entry.thread.title.toLowerCase().includes(needle))
-    : placedCards;
+    ? scopedCards.filter((entry) => entry.thread.title.toLowerCase().includes(needle))
+    : scopedCards;
   const swimlanes = buildBoardSwimlanes(groups, cards);
   const fullLanes = resolveFullBoardLanes({
     fit: lanesThatFit,
-    lanesWithCards: new Set(placedCards.map((entry) => entry.lane)),
+    lanesWithCards: new Set(scopedCards.map((entry) => entry.lane)),
     stageLane: stagePin?.lane ?? null,
     pickedLane,
   });
@@ -281,11 +310,6 @@ export function ThreadBoardPage(props: {
     event.preventDefault();
     event.currentTarget.querySelector<HTMLElement>(`[data-board-card="${target}"]`)?.focus();
   };
-  const toggleCollapsed = (projectKey: string) => {
-    const next = new Set(collapsed);
-    if (!next.delete(projectKey)) next.add(projectKey);
-    setCollapsed(next);
-  };
   const showLaneLabel = (lane: BoardLane, count: number) =>
     gt("Show {lane} ({count})", { lane: m(LANE_PRESENTATION[lane].label), count });
 
@@ -374,12 +398,14 @@ export function ThreadBoardPage(props: {
                 <T context="start a new thread">New</T>
               </SharedTooltipTrigger>
               {search}
+              <ThreadBoardProjectFilter groups={projectChoices} compact />
               <span className="flex-1" />
               <ThreadBoardUndoNotice />
               <ThreadBoardUpdatePill />
               <ThreadBoardMenu
                 snoozed={snoozed}
                 settled={settled}
+                projectScope={projectScope}
                 projectLabels={projectLabels}
                 onOpen={openThread}
               />
@@ -409,9 +435,11 @@ export function ThreadBoardPage(props: {
               <ResumeStage />
               <span className="flex-1" />
               <ThreadBoardUndoNotice />
+              <ThreadBoardProjectFilter groups={projectChoices} compact={false} />
               <ThreadBoardShelves
                 snoozed={snoozed}
                 settled={settled}
+                projectScope={projectScope}
                 projectLabels={projectLabels}
                 onOpen={openThread}
               />
@@ -421,6 +449,11 @@ export function ThreadBoardPage(props: {
             </>
           )}
         </header>
+        <ThreadBoardFilterBar
+          groups={projectChoices}
+          hiddenNeedsYou={hiddenNeedsYou}
+          compact={compact}
+        />
 
         <div
           ref={scrollRef}
@@ -432,6 +465,8 @@ export function ThreadBoardPage(props: {
             <p className="mx-auto mt-16 max-w-sm text-center text-sm text-muted-foreground">
               {needle ? (
                 <T>No threads match.</T>
+              ) : projectScope !== null ? (
+                <T>Nothing on the board in the selected projects.</T>
               ) : (
                 <T>
                   Nothing on the board. Threads that are running, waiting on you, or done show up
@@ -494,7 +529,7 @@ export function ThreadBoardPage(props: {
                     <button
                       type="button"
                       aria-expanded={!isCollapsed}
-                      onClick={() => toggleCollapsed(group.projectKey)}
+                      onClick={() => toggleBoardSwimlane(group.projectKey)}
                       className="flex h-8 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                     >
                       <ChevronDownIcon
@@ -614,6 +649,7 @@ export function ThreadBoardPage(props: {
           )}
         </div>
       </section>
+      <ThreadBoardCardMenu />
     </>
   );
 }

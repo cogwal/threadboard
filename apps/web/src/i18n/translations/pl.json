@@ -13318,5 +13318,13 @@
   "bffc660b2cf091d1": "Zwinięta tablica",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "{count} więcej na tablicy"
+  "e89dae0d528c64d6": "{count} więcej na tablicy",
+  "0b66f126b825b7c8": "W kolejce",
+  "cd625fe969e84626": "Więcej",
+  "96e556c8113ca119": "W wybranych projektach nie ma nic na tablicy.",
+  "8e50d611ae86352d": "Filtruj projekty",
+  "708bc2fe40bf37a2": "Projekty",
+  "de291f855d54d717": "Wyświetlane: {projects}",
+  "b495d319b627c04c": "{count, plural, one {{count} czeka na ciebie gdzie indziej} few {{count} czekają na ciebie gdzie indziej} many {{count} czeka na ciebie gdzie indziej} other {{count} czeka na ciebie gdzie indziej}}",
+  "a6e08e6a585d988b": "Pokaż wszystko"
 }

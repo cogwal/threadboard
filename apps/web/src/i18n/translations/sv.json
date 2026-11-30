@@ -13317,5 +13317,13 @@
   "bffc660b2cf091d1": "Hopfälld tavla",
   "caf6a9ad476cae3e": "{lane}: {count}",
   "b3ccf78cbd2e4f74": "{title} · {status}",
-  "e89dae0d528c64d6": "{count} till på tavlan"
+  "e89dae0d528c64d6": "{count} till på tavlan",
+  "0b66f126b825b7c8": "I kö",
+  "cd625fe969e84626": "Mer",
+  "96e556c8113ca119": "Inget på tavlan i de valda projekten.",
+  "8e50d611ae86352d": "Filtrera projekt",
+  "708bc2fe40bf37a2": "Projekt",
+  "de291f855d54d717": "Visar {projects}",
+  "b495d319b627c04c": "{count, plural, one {{count} behöver dig på annat håll} other {{count} behöver dig på annat håll}}",
+  "a6e08e6a585d988b": "Visa alla"
 }

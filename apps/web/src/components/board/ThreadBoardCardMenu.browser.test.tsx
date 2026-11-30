@@ -1,0 +1,246 @@
+import { EnvironmentId, ProjectId, ThreadId, type ContextMenuItem } from "@t3tools/contracts";
+import { AsyncResult, Atom } from "effect/reactivity";
+import { page, userEvent } from "vite-plus/test/browser";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { render } from "../../../test/render";
+import type { BoardCard, BoardLane } from "./threadBoard.logic";
+
+const menu = vi.hoisted(() => ({
+  show: vi.fn(),
+  run: vi.fn(),
+  visit: vi.fn(),
+  updateMetadata: vi.fn(),
+  canOperate: true,
+}));
+
+vi.mock(import("../../localApi"), async (original) => ({
+  ...(await original()),
+  readLocalApi: (() => ({ contextMenu: { show: menu.show, close: () => {} } })) as never,
+}));
+// Upstream's hook builds and runs the menu; this stand-in lists its real items.
+vi.mock(import("../../hooks/useThreadActionMenu"), async () => {
+  const { buildThreadActionMenuItems } = await import("../threadActionMenu.logic");
+  return {
+    useThreadActionMenu: ((input: { onStartRename: () => void }) => ({
+      readMenu: () => ({
+        items: buildThreadActionMenuItems({
+          canOperate: true,
+          branch: null,
+          projectFilter: null,
+          isPinned: false,
+          isSettled: false,
+          autoSettleEnabled: true,
+          isSnoozed: false,
+          canSnoozeNow: true,
+          isRegeneratingTitle: false,
+          isRunning: false,
+          hasCompletedRun: true,
+          supports: {
+            settlement: true,
+            autoSettleOptOut: false,
+            snooze: true,
+            pinning: true,
+            titleRegeneration: false,
+          },
+          snoozePresets: [],
+        }),
+        run: async (action: string) => {
+          menu.run(action);
+          if (action === "rename") input.onStartRename();
+        },
+      }),
+    })) as never,
+  };
+});
+vi.mock(import("../../hooks/useThreadActions"), async (original) => ({
+  ...(await original()),
+  useThreadActions: (() => ({})) as never,
+  useAcknowledgeThreadWoke: (() => menu.visit) as never,
+}));
+vi.mock(import("../../state/entities"), async (original) => ({
+  ...(await original()),
+  useProject: () => null,
+  useQuietThreadShell: () => null,
+  readThreadShell: (() => ({ title: "Thread a" })) as never,
+}));
+vi.mock(import("../chat/guestShareAvailability"), async (original) => ({
+  ...(await original()),
+  canShareWithGuestAtom: (() => Atom.make(false)) as never,
+}));
+vi.mock(import("../../state/session"), async (original) => ({
+  ...(await original()),
+  useEnvironmentScope: (() => menu.canOperate) as never,
+  readEnvironmentScope: (() => menu.canOperate) as never,
+}));
+vi.mock(import("../../state/use-orchestration-command"), async (original) => ({
+  ...(await original()),
+  useOrchestrationCommand: (() => menu.updateMetadata) as never,
+}));
+
+import { useBoardCardMenu } from "./boardCardMenu";
+import { ThreadBoardCard } from "./ThreadBoardCard";
+import { ThreadBoardCardMenu } from "./ThreadBoardCardMenu";
+
+const COMPLETED_AT = "2026-11-29T10:00:00.000Z";
+
+function card(lane: BoardLane): BoardCard {
+  return {
+    lane,
+    status: "ready",
+    activityAt: COMPLETED_AT,
+    thread: {
+      id: ThreadId.make("a"),
+      environmentId: EnvironmentId.make("env"),
+      projectId: ProjectId.make("alpha"),
+      title: "Thread a",
+      pullRequests: [],
+      latestRun: { status: "completed", completedAt: COMPLETED_AT },
+      runtime: null,
+      pinnedAt: null,
+    } as never,
+  };
+}
+
+/** The board's card in a lane (keyed by it, so a lane change remounts it) with the one menu. */
+function Board(props: { lane: BoardLane | null; onOpen?: () => void }) {
+  return (
+    <>
+      {props.lane === null ? null : (
+        <ThreadBoardCard
+          key={props.lane}
+          card={card(props.lane)}
+          cardKey="env:a"
+          lane={props.lane}
+          onStage={false}
+          tabStop
+          onOpen={props.onOpen ?? (() => {})}
+          onFocus={() => {}}
+        />
+      )}
+      <ThreadBoardCardMenu />
+    </>
+  );
+}
+
+const openButton = () => page.getByRole("button", { name: "Open Thread a" });
+const titleField = () => page.getByRole("textbox", { name: "Thread title" });
+const shownIds = () =>
+  (menu.show.mock.lastCall![0] as ReadonlyArray<ContextMenuItem>).map((item) => item.id);
+
+async function startRename() {
+  menu.show.mockResolvedValueOnce("rename");
+  await userEvent.click(openButton(), { button: "right" });
+  await expect.element(titleField()).toHaveFocus();
+}
+
+/** The menu answers nothing until a test says what was picked, and no rename carries over. */
+function freshMenu(): Disposable {
+  const reset = () => {
+    menu.show.mockReset().mockResolvedValue(null);
+    menu.run.mockReset();
+    menu.visit.mockReset();
+    menu.updateMetadata.mockReset().mockResolvedValue(AsyncResult.success(undefined));
+    menu.canOperate = true;
+    useBoardCardMenu.setState({ request: null, rename: null });
+  };
+  reset();
+  return { [Symbol.dispose]: reset };
+}
+
+describe("ThreadBoardCard menu", () => {
+  it("opens the thread menu on right-click without opening the thread", async () => {
+    using _menu = freshMenu();
+    const onOpen = vi.fn();
+    await using _screen = await render(<Board lane="done" onOpen={onOpen} />);
+    menu.show.mockResolvedValueOnce("delete");
+    await userEvent.click(openButton(), { button: "right" });
+
+    await expect.poll(() => menu.run.mock.calls).toEqual([["delete"]]);
+    expect(shownIds()).toEqual(
+      expect.arrayContaining(["pin", "rename", "mark-unread", "copy", "archive", "delete"]),
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("offers Mark read instead of Mark unread on an unread card", async () => {
+    using _menu = freshMenu();
+    await using _screen = await render(<Board lane="unread" />);
+    menu.show.mockResolvedValueOnce("mark-read");
+    await userEvent.click(openButton(), { button: "right" });
+
+    await expect
+      .poll(() => menu.visit.mock.calls)
+      .toEqual([[{ environmentId: "env", threadId: "a" }, COMPLETED_AT]]);
+    expect(shownIds()).toContain("mark-read");
+    expect(shownIds()).not.toContain("mark-unread");
+    expect(menu.run).not.toHaveBeenCalled();
+  });
+
+  it("opens from the keyboard and from the card's More button", async () => {
+    using _menu = freshMenu();
+    await using screen = await render(<Board lane="done" />);
+    (openButton().element() as HTMLElement).focus();
+    await userEvent.keyboard("{Shift>}{F10}{/Shift}");
+    await expect.poll(() => menu.show.mock.calls.length).toBe(1);
+    expect(menu.show.mock.lastCall![2]).toBe("keyboard");
+
+    await userEvent.keyboard("{ContextMenu}");
+    await expect.poll(() => menu.show.mock.calls.length).toBe(2);
+
+    await userEvent.click(screen.getByRole("button", { name: "Thread actions for Thread a" }), {
+      force: true,
+    });
+    await expect.poll(() => menu.show.mock.calls.length).toBe(3);
+  });
+
+  it("keeps the menu for a connection that cannot change threads, without the actions", async () => {
+    using _menu = freshMenu();
+    menu.canOperate = false;
+    await using screen = await render(<Board lane="done" />);
+    expect(screen.getByRole("button", { name: "Settle thread" }).query()).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Thread actions for Thread a" }).query(),
+    ).not.toBeNull();
+  });
+
+  it("renames in place, keeping what was typed when the card changes lane", async () => {
+    using _menu = freshMenu();
+    await using screen = await render(<Board lane="working" />);
+    await startRename();
+    await userEvent.keyboard("Better name");
+
+    await screen.rerender(<Board lane="unread" />);
+    await expect.element(titleField()).toHaveValue("Better name");
+    await expect.element(titleField()).toHaveFocus();
+    await userEvent.keyboard("!{Enter}");
+
+    expect(menu.updateMetadata).toHaveBeenCalledExactlyOnceWith({
+      environmentId: "env",
+      input: { threadId: "a", title: "Better name!" },
+    });
+    expect(titleField().query()).toBeNull();
+    await expect.element(openButton()).toHaveFocus();
+  });
+
+  it("cancels a rename on Escape", async () => {
+    using _menu = freshMenu();
+    await using _screen = await render(<Board lane="done" />);
+    await startRename();
+    await userEvent.keyboard("Nope{Escape}");
+
+    expect(titleField().query()).toBeNull();
+    expect(menu.updateMetadata).not.toHaveBeenCalled();
+    await expect.element(openButton()).toHaveFocus();
+  });
+
+  it("drops the rename when the card leaves the board", async () => {
+    using _menu = freshMenu();
+    await using screen = await render(<Board lane="done" />);
+    await startRename();
+
+    await screen.rerender(<Board lane={null} />);
+    await expect.poll(() => useBoardCardMenu.getState().rename).toBeNull();
+    expect(menu.updateMetadata).not.toHaveBeenCalled();
+  });
+});
