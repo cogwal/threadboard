@@ -13318,5 +13318,7 @@
   "de291f855d54d717": "Affichage : {projects}",
   "b495d319b627c04c": "{count, plural, one {{count} vous attend ailleurs} other {{count} vous attendent ailleurs}}",
   "a6e08e6a585d988b": "Tout afficher",
-  "0d8d5b7aef4624c4": "Nouveau fil (N)"
+  "0d8d5b7aef4624c4": "Nouveau fil (N)",
+  "36c06d0649b5c076": "Ouvrir le brouillon {title}",
+  "1439f892800e3431": "Brouillon"
 }

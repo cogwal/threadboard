@@ -24,6 +24,8 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadBoardCard } from "./ThreadBoardCard";
+import { ThreadBoardDraftCard } from "./ThreadBoardDraftCard";
+import { boardDraftKey, useBoardDrafts, type BoardDraftEntry } from "./useBoardDrafts";
 import { ThreadBoardCardMenu } from "./ThreadBoardCardMenu";
 import { ThreadBoardFilterBar, ThreadBoardProjectFilter } from "./ThreadBoardProjectFilter";
 import { ThreadBoardStrip } from "./ThreadBoardStrip";
@@ -76,6 +78,8 @@ export function ThreadBoardPage(props: {
   placement: BoardPlacement;
   /** The card whose thread is on the stage: it keeps its lane until you leave it, and is marked. */
   stageCardKey: string | null;
+  /** The draft on the stage, whose card is marked. */
+  stageDraftId?: string | null;
   inert: boolean;
   /** Folded to the strip beside the stage (it stays rendered from here, with the same cards). */
   strip?: boolean;
@@ -88,6 +92,7 @@ export function ThreadBoardPage(props: {
   const [newKeyHint, setNewKeyHint] = useState(() => boardKeyFree("n"));
   const readNewKey = () => setNewKeyHint(boardKeyFree("n"));
   const { cards: boardCards, snoozed, settled } = useBoardThreads();
+  const boardDrafts = useBoardDrafts(props.stageDraftId ?? null);
   const groups = useSidebarProjectGroups();
   const projectLabels = useBoardProjectLabels();
   const [query, setQuery] = useState("");
@@ -158,10 +163,27 @@ export function ThreadBoardPage(props: {
   const cards = needle
     ? scopedCards.filter((entry) => entry.thread.title.toLowerCase().includes(needle))
     : scopedCards;
-  const swimlanes = buildBoardSwimlanes(groups, cards);
+  const stageDraftId = props.stageDraftId ?? null;
+  // Unsent drafts follow the filter (the one on stage stays) and step aside while searching,
+  // like the sidebar's draft rows.
+  const drafts = needle
+    ? []
+    : boardDrafts.filter(
+        (draft) =>
+          projectScope === null ||
+          projectScope.has(boardProjectRefKey(draft.thread)) ||
+          draft.draftId === stageDraftId,
+      );
+  const swimlanes = buildBoardSwimlanes<(typeof groups)[number], BoardEntry>(groups, [
+    ...cards,
+    ...drafts,
+  ]);
+  // The card marked as on stage: the thread's, or the draft's.
+  const stageKey =
+    props.stageCardKey ?? (stageDraftId === null ? null : boardDraftKey(stageDraftId));
   const fullLanes = resolveFullBoardLanes({
     fit: lanesThatFit,
-    lanesWithCards: new Set(scopedCards.map((entry) => entry.lane)),
+    lanesWithCards: new Set([...scopedCards, ...drafts].map((entry) => entry.lane)),
     stageLane: stagePin?.lane ?? null,
     pickedLane,
   });
@@ -177,10 +199,10 @@ export function ThreadBoardPage(props: {
     ({ group, lanes }) => !collapsed.has(group.projectKey) && (!compact || rowHasOpenCards(lanes)),
   );
   const shownCardKeys = shownRows.flatMap(({ lanes }) =>
-    BOARD_LANES.filter((lane) => fullLanes.has(lane)).flatMap((lane) => lanes[lane].map(cardKey)),
+    BOARD_LANES.filter((lane) => fullLanes.has(lane)).flatMap((lane) => lanes[lane].map(entryKey)),
   );
   const tabStopKey =
-    [focusedCardKey, props.stageCardKey].find(
+    [focusedCardKey, stageKey].find(
       (key): key is string => key !== null && shownCardKeys.includes(key),
     ) ??
     shownCardKeys[0] ??
@@ -292,13 +314,26 @@ export function ThreadBoardPage(props: {
       params: buildThreadRouteParams(ref),
     });
   };
+  const openDraft = (draft: BoardDraftEntry) => {
+    pickedFromFlyoutRef.current = true;
+    closeBoardFlyout();
+    const ref = scopeThreadRef(draft.thread.environmentId, draft.threadId);
+    if (
+      props.strip &&
+      !selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).isOpen
+    ) {
+      setThreadFocus(true);
+    }
+    void navigate({ to: "/draft/$draftId", params: { draftId: draft.draftId } });
+  };
   // Next, previous and jump-to-thread walk the board you see in attention order: the project
   // filter, the search and collapsed swimlanes leave threads out. Registered once; the ref hands
   // them the latest order and opener.
   const attention = resolveAttentionOrder(
     swimlanes
       .filter(({ group }) => !collapsed.has(group.projectKey))
-      .flatMap(({ lanes }) => BOARD_LANES.flatMap((lane) => lanes[lane])),
+      .flatMap(({ lanes }) => BOARD_LANES.flatMap((lane) => lanes[lane]))
+      .filter(isThreadEntry),
   );
   const threadShortcutsRef = useRef<BoardThreadShortcutState | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the shortcut scope (registered once, below) the board's latest order and opener
@@ -342,7 +377,7 @@ export function ThreadBoardPage(props: {
       event.target instanceof HTMLElement ? event.target.dataset.boardCard : undefined;
     if (current === undefined || !ARROW_KEYS.has(event.key)) return;
     const grid = shownRows.map(({ lanes }) =>
-      BOARD_LANES.filter((lane) => fullLanes.has(lane)).map((lane) => lanes[lane].map(cardKey)),
+      BOARD_LANES.filter((lane) => fullLanes.has(lane)).map((lane) => lanes[lane].map(entryKey)),
     );
     const target = resolveBoardArrowTarget(grid, current, event.key as BoardArrowKey);
     if (target === null) return;
@@ -592,7 +627,7 @@ export function ThreadBoardPage(props: {
                         <span className="truncate">{group.displayName}</span>
                         <span className="ml-1 flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
                           {BOARD_LANES.map((lane) =>
-                            lanes[lane].length === 0 ? null : (
+                            lanes[lane].filter(isThreadEntry).length === 0 ? null : (
                               <span key={lane} className="flex items-center gap-1.5">
                                 <span
                                   aria-hidden
@@ -601,7 +636,7 @@ export function ThreadBoardPage(props: {
                                     LANE_PRESENTATION[lane].dotClassName,
                                   )}
                                 />
-                                {lanes[lane].length}
+                                {lanes[lane].filter(isThreadEntry).length}
                               </span>
                             ),
                           )}
@@ -633,7 +668,7 @@ export function ThreadBoardPage(props: {
                             // The card on stage can sit in a folded lane (Needs you holds the only
                             // open place): its cell carries the card's selected bar.
                             const holdsStageCard = laneCards.some(
-                              (entry) => cardKey(entry) === props.stageCardKey,
+                              (entry) => entryKey(entry) === stageKey,
                             );
                             return (
                               <button
@@ -659,7 +694,7 @@ export function ThreadBoardPage(props: {
                                     <span>{laneCards.length}</span>
                                     {laneCards.slice(0, SLIM_LANE_DOTS).map((entry) => (
                                       <span
-                                        key={cardKey(entry)}
+                                        key={entryKey(entry)}
                                         aria-hidden
                                         className={cn(
                                           "size-1.5 rounded-full",
@@ -692,18 +727,30 @@ export function ThreadBoardPage(props: {
                               data-board-lane={lane}
                               className="flex min-h-13 min-w-0 flex-col gap-1.5 rounded-xl border bg-muted/60 p-1.5"
                             >
-                              {laneCards.map((entry) => (
-                                <ThreadBoardCard
-                                  key={entry.thread.id}
-                                  card={entry.card}
-                                  cardKey={cardKey(entry)}
-                                  lane={entry.lane}
-                                  onStage={cardKey(entry) === props.stageCardKey}
-                                  tabStop={cardKey(entry) === tabStopKey}
-                                  onOpen={() => openThread(entry.thread)}
-                                  onFocus={() => setFocusedCardKey(cardKey(entry))}
-                                />
-                              ))}
+                              {laneCards.map((entry) =>
+                                isThreadEntry(entry) ? (
+                                  <ThreadBoardCard
+                                    key={entry.thread.id}
+                                    card={entry.card}
+                                    cardKey={cardKey(entry)}
+                                    lane={entry.lane}
+                                    onStage={cardKey(entry) === props.stageCardKey}
+                                    tabStop={cardKey(entry) === tabStopKey}
+                                    onOpen={() => openThread(entry.thread)}
+                                    onFocus={() => setFocusedCardKey(cardKey(entry))}
+                                  />
+                                ) : (
+                                  <ThreadBoardDraftCard
+                                    key={entryKey(entry)}
+                                    draft={entry}
+                                    cardKey={entryKey(entry)}
+                                    onStage={entryKey(entry) === stageKey}
+                                    tabStop={entryKey(entry) === tabStopKey}
+                                    onOpen={() => openDraft(entry)}
+                                    onFocus={() => setFocusedCardKey(entryKey(entry))}
+                                  />
+                                ),
+                              )}
                             </div>
                           );
                         })}
@@ -737,6 +784,20 @@ const ARROW_KEYS: ReadonlySet<string> = new Set([
   "ArrowLeft",
   "ArrowRight",
 ]);
+
+type BoardThreadEntry = {
+  readonly card: BoardCard;
+  readonly thread: BoardCard["thread"];
+  readonly activityAt: string;
+  readonly lane: BoardLane;
+  readonly wokeAt: string | null;
+};
+type BoardEntry = BoardThreadEntry | BoardDraftEntry;
+
+const isThreadEntry = (entry: BoardEntry): entry is BoardThreadEntry => !("kind" in entry);
+
+const entryKey = (entry: BoardEntry) =>
+  isThreadEntry(entry) ? cardKey(entry) : boardDraftKey(entry.draftId);
 
 function findCardElement(scroller: HTMLElement | null, key: string) {
   return scroller?.querySelector<HTMLElement>(`[data-board-card="${CSS.escape(key)}"]`) ?? null;

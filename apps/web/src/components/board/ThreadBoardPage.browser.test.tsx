@@ -66,6 +66,7 @@ vi.mock(import("./ThreadBoardUtilities"), () => ({
 import { ThreadBoardPage } from "./ThreadBoardPage";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useBoardLevels } from "./boardLevels";
@@ -395,6 +396,104 @@ describe("ThreadBoardPage", () => {
     await vi.waitFor(() => expect(screen.router!.history.location.pathname).toBe("/env/beta-1"));
   });
 
+  it("shows unsent drafts as dashed cards in Working, opens them on the stage and discards them", async () => {
+    await page.viewport(1440, 900);
+    using _drafts = freshDrafts();
+    const store = useComposerDraftStore.getState();
+    const alphaDraft = DraftId.make("draft-alpha");
+    const betaDraft = DraftId.make("draft-beta");
+    store.setProjectDraftThreadId(projectRef("alpha"), alphaDraft);
+    store.setPrompt(alphaDraft, "Fix the login bug\nand its test");
+    store.setProjectDraftThreadId(projectRef("beta"), betaDraft);
+    store.setPrompt(betaDraft, "Rename the beta flag");
+    // An empty draft is not a card.
+    store.setProjectDraftThreadId(projectRef("alpha"), DraftId.make("draft-empty"));
+    board.cards = [card("a", "alpha", "done")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const alphaCard = screen.getByRole("button", { name: "Open draft Fix the login bug" });
+    await expect.element(alphaCard).toBeVisible();
+    expect(alphaCard.element().closest<HTMLElement>("[data-board-lane]")?.dataset.boardLane).toBe(
+      "working",
+    );
+    expect(page.getByRole("button", { name: /^Open draft / }).elements()).toHaveLength(2);
+
+    // Moving a draft into a project that has one keeps both.
+    store.setLogicalProjectDraftThreadId("beta", projectRef("beta"), alphaDraft);
+    await vi.waitFor(() =>
+      expect(
+        screen
+          .getByRole("region", { name: "Beta" })
+          .element()
+          .querySelectorAll('[data-board-card^="draft:"]'),
+      ).toHaveLength(2),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Open draft Rename the beta flag" }));
+    expect(screen.router!.history.location.pathname).toBe("/draft/draft-beta");
+    await screen.rerender(
+      <ThreadBoardPage
+        placement="beside"
+        stageCardKey={null}
+        stageDraftId="draft-beta"
+        inert={false}
+      />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Open draft Rename the beta flag" }))
+      .toHaveAttribute("aria-current", "page");
+
+    const alphaArticle = page
+      .getByRole("button", { name: "Open draft Fix the login bug" })
+      .element()
+      .closest("article")!;
+    await userEvent.hover(page.elementLocator(alphaArticle));
+    await userEvent.click(
+      page.elementLocator(alphaArticle).getByRole("button", { name: "Discard draft" }),
+    );
+    await vi.waitFor(() =>
+      expect(page.getByRole("button", { name: "Open draft Fix the login bug" }).query()).toBeNull(),
+    );
+  });
+
+  it("filters draft cards with the projects, keeps the one on stage, and hides them while searching", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    using _drafts = freshDrafts();
+    const store = useComposerDraftStore.getState();
+    for (const project of ["alpha", "beta"]) {
+      const draftId = DraftId.make(`draft-${project}`);
+      store.setProjectDraftThreadId(projectRef(project), draftId);
+      store.setPrompt(draftId, `Draft in ${project}`);
+    }
+    useBoardView.setState({ projectFilter: ["alpha"] });
+    board.cards = [card("a", "alpha", "done")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const draftCard = (project: string) =>
+      page.getByRole("button", { name: `Open draft Draft in ${project}` });
+    await expect.element(draftCard("alpha")).toBeVisible();
+    expect(draftCard("beta").query()).toBeNull();
+
+    await screen.rerender(
+      <ThreadBoardPage
+        placement="full"
+        stageCardKey={null}
+        stageDraftId="draft-beta"
+        inert={false}
+      />,
+    );
+    await expect.element(draftCard("beta")).toBeVisible();
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search threads on the board" }),
+      "draft",
+    );
+    await vi.waitFor(() => expect(draftCard("alpha").query()).toBeNull());
+  });
+
   it("comes back to the card you left on a narrow window, even when it moved but the lanes did not", async () => {
     await page.viewport(800, 600);
     // Opened from the full board: on a narrow window it is on stage only while the board hides.
@@ -673,6 +772,23 @@ function inject(html: string): Disposable {
   host.innerHTML = html;
   document.body.append(host);
   return { [Symbol.dispose]: () => host.remove() };
+}
+
+/** Starts with no drafts and restores the draft store after the test. */
+function freshDrafts(): Disposable {
+  const initial = useComposerDraftStore.getState();
+  const saved = {
+    draftsByThreadKey: initial.draftsByThreadKey,
+    draftThreadsByThreadKey: initial.draftThreadsByThreadKey,
+    logicalProjectDraftThreadKeyByLogicalProjectKey:
+      initial.logicalProjectDraftThreadKeyByLogicalProjectKey,
+  };
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  return { [Symbol.dispose]: () => useComposerDraftStore.setState(saved) };
 }
 
 function useKeybindings(rules: Parameters<typeof compileResolvedKeybindingsConfig>[0]): Disposable {

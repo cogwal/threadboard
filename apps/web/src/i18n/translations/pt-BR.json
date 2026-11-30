@@ -13318,5 +13318,7 @@
   "de291f855d54d717": "Mostrando {projects}",
   "b495d319b627c04c": "{count, plural, one {{count} precisa de você em outro projeto} other {{count} precisam de você em outros projetos}}",
   "a6e08e6a585d988b": "Mostrar tudo",
-  "0d8d5b7aef4624c4": "Nova thread (N)"
+  "0d8d5b7aef4624c4": "Nova thread (N)",
+  "36c06d0649b5c076": "Abrir rascunho {title}",
+  "1439f892800e3431": "Rascunho"
 }

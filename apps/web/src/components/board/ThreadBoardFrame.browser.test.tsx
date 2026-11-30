@@ -686,7 +686,7 @@ describe("Esc on the stage", () => {
     await page.viewport(1280, 800);
     await using screen = await renderFrame(THREAD_PATH);
     using _upstream = registerUpstreamPullRequestsEscape(screen.router);
-    await screen.router.navigate({ to: "/pull-requests" });
+    screen.router.history.push("/pull-requests");
     await vi.waitFor(() => expect(screen.pathname()).toBe("/pull-requests"));
     await expect
       .element(screen.getByRole("button", { name: "Close, back to the board (Esc)" }))

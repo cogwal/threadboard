@@ -147,6 +147,7 @@ function BoardAndStage(props: { children: ReactNode }) {
           placement={placement}
           strip={strip}
           stageCardKey={stageCardKey}
+          stageDraftId={target?.kind === "draft" ? target.draftId : null}
           inert={modalOpen}
         />
       )}

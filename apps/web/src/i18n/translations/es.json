@@ -13313,5 +13313,7 @@
   "de291f855d54d717": "Mostrando {projects}",
   "b495d319b627c04c": "{count, plural, one {{count} te necesita en otros proyectos} other {{count} te necesitan en otros proyectos}}",
   "a6e08e6a585d988b": "Mostrar todo",
-  "0d8d5b7aef4624c4": "Nuevo hilo (N)"
+  "0d8d5b7aef4624c4": "Nuevo hilo (N)",
+  "36c06d0649b5c076": "Abrir borrador {title}",
+  "1439f892800e3431": "Borrador"
 }
