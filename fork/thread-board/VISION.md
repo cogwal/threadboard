@@ -452,7 +452,7 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-29** (PO) Until S2 adds the strip, the board hides while the thread's right panel is
   open, so the chat is never squeezed below upstream's minimum width.
 - **2026-11-29** (PO) The app keeps the name **Threadboard (Beta)**. Reason: renaming the product
-  moves the Electron profile of existing installs, and it is a beta.
+  moves the Electron profile of existing installs, and it is a beta. Replaced 2026-11-30.
 - **2026-11-29** (PO) Threadboard turns the board on by default; the Labs toggle turns it off. The
   release launch test opens threads through the board. Reason: the board is the product.
 - **2026-11-29** (PO) Threadboard never downloads or installs official T3 Code for the user
@@ -587,6 +587,11 @@ Add new entries at the bottom: date, decision, reason.
   stays one sentence whenever it fits the stage, not only in windows 1024px and wider. Reason: hidden
   until hover, both were a guessing game; upstream's redesign had dropped the picker's underline,
   and its narrow layout split the sentence even when the stage had room for it.
+- **2026-11-30** (PO) The app is named **Threadboard**, without "(Beta)", in the app, window
+  and tab titles and the installers; Nightly and Dev keep their labels. Replaces the
+  2026-11-29 naming decision: the installed profile and the macOS keychain entry are both
+  named `threadboard`, so the rename moves neither. The stage label stays `Beta` internally, so
+  upstream's contract is untouched.
 
 ## Prior art (upstream, all closed)
 

@@ -177,16 +177,20 @@ describe("DesktopAppIdentity", () => {
   );
 
   it.effect.each([
-    { stage: "Beta", environment: {} },
+    { stage: "Beta", runtimeName: "Threadboard", displayName: "Threadboard", environment: {} },
     {
       stage: "Nightly",
+      runtimeName: "Threadboard Nightly",
+      displayName: "Threadboard (Nightly)",
       environment: { appVersion: "0.0.43-nightly.20260929.2428" },
     },
     {
       stage: "Dev",
+      runtimeName: "Threadboard Dev",
+      displayName: "Threadboard (Dev)",
       environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
     },
-  ])("uses a valid native User-Agent product name for $stage", ({ stage, environment }) => {
+  ])("uses a valid native User-Agent product name for $stage", (expected) => {
     const calls: ElectronAppCalls = {
       setAboutPanelOptions: [],
       setDockIcon: [],
@@ -200,11 +204,11 @@ describe("DesktopAppIdentity", () => {
 
         const runtimeName = calls.setName[0];
         assert.isDefined(runtimeName);
-        assert.equal(runtimeName, `Threadboard ${stage}`);
+        assert.equal(runtimeName, expected.runtimeName);
         assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
-        assert.equal(calls.setAboutPanelOptions[0]?.applicationName, `Threadboard (${stage})`);
+        assert.equal(calls.setAboutPanelOptions[0]?.applicationName, expected.displayName);
       }),
-      { calls, environment },
+      { calls, environment: expected.environment },
     );
   });
 });
