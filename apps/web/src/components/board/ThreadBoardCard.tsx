@@ -559,7 +559,7 @@ function useNearBoardView(ref: RefObject<Element | null>): boolean {
     if (element === null) return;
     const observer = new IntersectionObserver(
       (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
-      { root: element.closest("[data-board-scroll]"), rootMargin: "400px 0px" },
+      { root: element.closest("[data-board-scroll]"), rootMargin: "1200px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
