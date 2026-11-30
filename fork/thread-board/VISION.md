@@ -245,7 +245,7 @@ window buttons vs the board header); a remote environment.
 | 3b  | Board as home       | Board is the home page; folds into a rail beside the thread; no peek                    | done           |
 | 3c  | Stage model         | Board, stage and tools share one surface; the rail retires                              | done           |
 | 4   | Upstream (optional) | Ideas discussion upstream with a demo                                                   | -              |
-| 5   | Distribution        | Threadboard name and mark everywhere; installers for macOS, Windows, Linux; README      | in progress    |
+| 5   | Distribution        | Threadboard name and mark everywhere; installers for macOS, Windows, Linux; README      | done (1.0)     |
 
 ## Data map (phase 2)
 
@@ -570,6 +570,12 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-30** (PO) A narrow card drops the approval row's ⋯, so Decline and Approve are never
   cut off; its options are in the card menu, and a wide card keeps the ⋯. Reason: at 1440px beside
   the stage, and in the flyout, the buttons read "Decl…" and "Appr…".
+
+- **2026-11-30** (PO) **Threadboard 1.0** is cut as `threadboard-v1.0.0` from main: the stage
+  model (S1–S3), the board gaps, the 1.0 polish and performance rounds, branding, privacy (no data
+  to T3, no official downloads) and installers for every platform. Follow-ups are issues #18–#22
+  on cogwal/threadboard; the most important is checking the desktop title-bar controls by hand on
+  a Mac (#18), which no agent could drive.
 
 ## Prior art (upstream, all closed)
 
