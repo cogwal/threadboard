@@ -13374,5 +13374,10 @@
   "e4a84e778b255329": "Arrêtez le fil pour l’archiver",
   "a7afaecff1724e91": "jusqu’à ce que vous le réveilliez",
   "204c7d54d452fb5b": "jusqu’à {time}",
-  "cfe1b1d82dde1e48": "Nouveau fil dans un projet, ou dans un nouveau"
+  "cfe1b1d82dde1e48": "Nouveau fil dans un projet, ou dans un nouveau",
+  "a4a71d7edc3b8b9b": "{project} archivé",
+  "cba5736d40e30e5c": "Ses fils et fichiers sont conservés. Désarchivez-le dans ses réglages.",
+  "45445ab00b9f4c56": "Actions du projet {project}",
+  "07fec8715e3a066e": "Désarchiver le projet",
+  "f7f92bd9664ac542": "Archiver le projet"
 }

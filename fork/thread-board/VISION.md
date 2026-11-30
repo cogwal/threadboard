@@ -162,6 +162,14 @@ board, a thread and its tools share the window, 2026-11-28);
   the pointer over the board, focus on a card or a card menu open, rows keep their places (new
   ones go last) and sort once you are elsewhere, or when the board changes level, filter or
   search. Cards still change lanes at once.
+- **Idle projects:** every open (not archived) project with nothing on the board is a thin row
+  below the swimlanes: name, + and the project menu, in sidebar order, narrowed by the project
+  filter and hidden while searching. The "No project" home is left out (the palette offers it).
+- **Project menu:** the ⋯ beside a swimlane's + (and an idle row's) holds Archive project and
+  Project settings. Archiving is upstream's (out of the pickers, threads and files kept) and shows
+  a toast with Undo for eight seconds. An archived project keeps its swimlane while it has threads
+  on the board, with an "Archived" tag and Unarchive project in its menu; without threads it is
+  gone, and its settings unarchive it.
 - **Project filter:** any number of projects, remembered per device. While it is on, a bar
   under the header names them, counts the threads that need you elsewhere and clears it in one
   click (the count is such a button too). Swimlanes, lane counts and the Snoozed and Settled menus follow it. The strip does
@@ -610,6 +618,11 @@ Add new entries at the bottom: date, decision, reason.
   Supersedes the 2026-11-30 (PO) entry that put them in _Working_. Reason: nothing runs for a
   draft, it waits on you; below the requests and out of the counts, an old draft never outranks
   a blocked agent or inflates "needs you".
+- **2026-11-30** Open projects with nothing on the board show as thin rows below the swimlanes,
+  and each swimlane gets a project menu with Archive (Undo) or Unarchive and Project settings.
+  Reason: a new or quiet project needs a place to start from, and with every open project on the
+  board, archiving is how one leaves it. Full empty swimlanes were rejected: four empty lanes per
+  quiet project would bury the work.
 
 ## Prior art (upstream, all closed)
 

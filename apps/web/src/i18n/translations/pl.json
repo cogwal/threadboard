@@ -13382,5 +13382,10 @@
   "e4a84e778b255329": "Zatrzymaj wątek, aby go zarchiwizować",
   "a7afaecff1724e91": "do ręcznego obudzenia",
   "204c7d54d452fb5b": "do {time}",
-  "cfe1b1d82dde1e48": "Nowy wątek w projekcie lub w nowym projekcie"
+  "cfe1b1d82dde1e48": "Nowy wątek w projekcie lub w nowym projekcie",
+  "a4a71d7edc3b8b9b": "Zarchiwizowano {project}",
+  "cba5736d40e30e5c": "Wątki i pliki zostają zachowane. Przywrócisz projekt z archiwum w jego ustawieniach.",
+  "45445ab00b9f4c56": "Działania projektu {project}",
+  "07fec8715e3a066e": "Przywróć projekt z archiwum",
+  "f7f92bd9664ac542": "Zarchiwizuj projekt"
 }

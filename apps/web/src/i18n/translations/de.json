@@ -13374,5 +13374,10 @@
   "e4a84e778b255329": "Zum Archivieren den Thread stoppen",
   "a7afaecff1724e91": "bis du ihn weckst",
   "204c7d54d452fb5b": "bis {time}",
-  "cfe1b1d82dde1e48": "Neuer Thread in einem Projekt oder einem neuen"
+  "cfe1b1d82dde1e48": "Neuer Thread in einem Projekt oder einem neuen",
+  "a4a71d7edc3b8b9b": "{project} archiviert",
+  "cba5736d40e30e5c": "Threads und Dateien bleiben erhalten. In den Projekteinstellungen kannst du die Archivierung aufheben.",
+  "45445ab00b9f4c56": "Projektaktionen für {project}",
+  "07fec8715e3a066e": "Archivierung aufheben",
+  "f7f92bd9664ac542": "Projekt archivieren"
 }

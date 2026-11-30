@@ -13381,5 +13381,10 @@
   "e4a84e778b255329": "Stoppa tråden för att arkivera",
   "a7afaecff1724e91": "tills du väcker den",
   "204c7d54d452fb5b": "till {time}",
-  "cfe1b1d82dde1e48": "Ny tråd i ett projekt eller i ett nytt"
+  "cfe1b1d82dde1e48": "Ny tråd i ett projekt eller i ett nytt",
+  "a4a71d7edc3b8b9b": "{project} arkiverat",
+  "cba5736d40e30e5c": "Trådar och filer behålls. Avarkivera det i projektets inställningar.",
+  "45445ab00b9f4c56": "Projektåtgärder för {project}",
+  "07fec8715e3a066e": "Avarkivera projekt",
+  "f7f92bd9664ac542": "Arkivera projekt"
 }

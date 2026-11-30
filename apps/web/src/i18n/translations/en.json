@@ -13382,5 +13382,10 @@
   "e4a84e778b255329": "Stop the thread to archive",
   "a7afaecff1724e91": "until you wake it",
   "204c7d54d452fb5b": "until {time}",
-  "cfe1b1d82dde1e48": "New thread in a project, or a new one"
+  "cfe1b1d82dde1e48": "New thread in a project, or a new one",
+  "a4a71d7edc3b8b9b": "Archived {project}",
+  "cba5736d40e30e5c": "Its threads and files are kept. Unarchive it in its settings.",
+  "45445ab00b9f4c56": "Project actions for {project}",
+  "07fec8715e3a066e": "Unarchive project",
+  "f7f92bd9664ac542": "Archive project"
 }

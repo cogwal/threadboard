@@ -13369,5 +13369,10 @@
   "e4a84e778b255329": "Detén el hilo para archivarlo",
   "a7afaecff1724e91": "hasta que lo reactives",
   "204c7d54d452fb5b": "hasta {time}",
-  "cfe1b1d82dde1e48": "Nuevo hilo en un proyecto o en uno nuevo"
+  "cfe1b1d82dde1e48": "Nuevo hilo en un proyecto o en uno nuevo",
+  "a4a71d7edc3b8b9b": "{project} archivado",
+  "cba5736d40e30e5c": "Se conservan sus hilos y archivos. Desarchívalo en su configuración.",
+  "45445ab00b9f4c56": "Acciones del proyecto {project}",
+  "07fec8715e3a066e": "Desarchivar proyecto",
+  "f7f92bd9664ac542": "Archivar proyecto"
 }

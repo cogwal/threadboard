@@ -13374,5 +13374,10 @@
   "e4a84e778b255329": "Pare a thread para arquivá-la",
   "a7afaecff1724e91": "até você despertar",
   "204c7d54d452fb5b": "até {time}",
-  "cfe1b1d82dde1e48": "Nova thread em um projeto ou em um novo"
+  "cfe1b1d82dde1e48": "Nova thread em um projeto ou em um novo",
+  "a4a71d7edc3b8b9b": "{project} arquivado",
+  "cba5736d40e30e5c": "As threads e os arquivos são mantidos. Desarquive nas configurações do projeto.",
+  "45445ab00b9f4c56": "Ações do projeto {project}",
+  "07fec8715e3a066e": "Desarquivar projeto",
+  "f7f92bd9664ac542": "Arquivar projeto"
 }

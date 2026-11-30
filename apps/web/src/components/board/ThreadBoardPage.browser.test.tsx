@@ -20,6 +20,7 @@ import type { BoardCard, BoardLane } from "./threadBoard.logic";
 const board = vi.hoisted(() => ({
   cards: [] as BoardCard[],
   projects: ["alpha", "beta"] as string[],
+  archived: [] as string[],
   /** The title of the thread that last had the stage, for the header's Resume chip. */
   resumeTitle: null as string | null,
 }));
@@ -41,7 +42,18 @@ vi.mock(import("../../hooks/useSidebarProjectGroups"), () => ({
       environmentId: "env",
       id: project,
       memberProjectRefs: [projectRef(project)],
+      memberProjects: [{ environmentId: "env", id: project, workspaceRoot: `/repo/${project}` }],
+      archived: board.archived.includes(project),
+      pinned: false,
     }))) as never,
+}));
+const updateProjectGroup = vi.hoisted(() => vi.fn());
+vi.mock(import("../../hooks/useProjectGroupUpdate"), async (original) => ({
+  ...(await original()),
+  useProjectGroupUpdate: () => ({
+    updateProjectGroup,
+    canOrganizeProjectGroup: () => true,
+  }),
 }));
 vi.mock(import("../../commandPaletteBus"), async (original) => ({
   ...(await original()),
@@ -104,6 +116,7 @@ import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useBoardCardMenu } from "./boardCardMenu";
+import { toastManager } from "../ui/toast";
 import { useBoardLevels } from "./boardLevels";
 import { markArriving, rememberStage } from "./boardStage";
 import { BOARD_VIEW_KEY, readStoredBoardView, useBoardView } from "./boardViewStore";
@@ -906,6 +919,84 @@ describe("ThreadBoardPage", () => {
       .toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Add project" }));
     expect(openPalette).toHaveBeenCalledExactlyOnceWith({ open: "add-project" });
+  });
+
+  it("lists open projects with nothing on the board as thin rows to start a thread in", async () => {
+    await page.viewport(1440, 900);
+    newThread.mockClear();
+    board.cards = [card("a", "alpha", "done")];
+    board.projects = ["alpha", "beta", "gamma"];
+    board.archived = ["gamma"];
+    using _projects = {
+      [Symbol.dispose]: () => {
+        board.projects = ["alpha", "beta"];
+        board.archived = [];
+      },
+    };
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const idle = () =>
+      Array.from(document.querySelectorAll("[data-board-idle-project]")).map((row) =>
+        row.getAttribute("aria-label"),
+      );
+    // Beta has no threads; an archived project is not an open one.
+    await vi.waitFor(() => expect(idle()).toEqual(["Beta"]));
+    await userEvent.click(screen.getByRole("button", { name: "New thread in Beta" }));
+    expect(newThread).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ projectKey: "beta" }),
+    );
+
+    // Searching is about threads: the rows step aside.
+    await userEvent.fill(screen.getByRole("searchbox"), "Thread a");
+    await vi.waitFor(() => expect(idle()).toEqual([]));
+  });
+
+  it("archives a project from its swimlane with Undo, and marks and unarchives an archived one", async () => {
+    await page.viewport(1440, 900);
+    updateProjectGroup.mockReset();
+    updateProjectGroup.mockResolvedValue({ _tag: "Success", value: undefined });
+    const toasts = vi.spyOn(toastManager, "add");
+    using _toasts = { [Symbol.dispose]: () => toasts.mockRestore() };
+    board.cards = [card("a", "alpha", "done"), card("b", "beta", "done")];
+    board.archived = ["beta"];
+    using _archived = { [Symbol.dispose]: () => void (board.archived = []) };
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Project actions for Alpha" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Archive project" }));
+    await vi.waitFor(() =>
+      expect(updateProjectGroup).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: "alpha" })],
+        { archived: true },
+        "Failed to archive project",
+      ),
+    );
+    await vi.waitFor(() => expect(toasts).toHaveBeenCalled());
+    const undo = toasts.mock.calls.at(-1)![0].actionProps as { onClick: () => void };
+    undo.onClick();
+    await vi.waitFor(() =>
+      expect(updateProjectGroup).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ id: "alpha" })],
+        { archived: false },
+        "Failed to unarchive project",
+      ),
+    );
+
+    // An archived project with threads keeps its swimlane, says so, and offers the way back.
+    const beta = screen.getByRole("region", { name: "Beta" });
+    await expect.element(beta.getByText("Archived")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Project actions for Beta" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "Unarchive project" }));
+    await vi.waitFor(() =>
+      expect(updateProjectGroup).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ id: "beta" })],
+        { archived: false },
+        "Failed to unarchive project",
+      ),
+    );
   });
 
   it("keeps swimlanes in place while you work on the board, and sorts them when you leave", async () => {

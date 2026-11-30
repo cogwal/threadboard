@@ -69,10 +69,14 @@ it("New thread's menu offers adding a project, and a draft keeps its project's s
     if (target?.kind !== "draft") return null;
     return useComposerDraftStore.getState().getDraftSession(target.draftId)?.projectId ?? null;
   };
-  const freshSwimlane = page.getByRole("region", { name: "fresh", exact: true });
+  const freshRow = () => {
+    const row = document.querySelector('section[aria-label="fresh"]');
+    if (row === null) return null;
+    return row.hasAttribute("data-board-idle-project") ? "idle" : "swimlane";
+  };
 
-  // A project without threads has no swimlane.
-  expect(freshSwimlane.query()).toBeNull();
+  // A project without threads is a thin row, not a swimlane.
+  await vi.waitFor(() => expect(freshRow()).toBe("idle"));
 
   // The menu beside New thread is the palette's "New thread in…", adding a project first.
   await userEvent.click(page.getByRole("button", { name: "New thread in...", exact: true }));
@@ -83,7 +87,7 @@ it("New thread's menu offers adding a project, and a draft keeps its project's s
   await vi.waitFor(() => expect(stageProject()).toBe(FRESH));
 
   // The empty draft keeps its project's swimlane, so it is clear where it lands.
-  await expect.element(freshSwimlane).toBeVisible();
+  await vi.waitFor(() => expect(freshRow()).toBe("swimlane"));
 
   // The draft's own picker offers adding a project first.
   const trigger = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
@@ -92,8 +96,8 @@ it("New thread's menu offers adding a project, and a draft keeps its project's s
   await expect.element(page.getByRole("option").first()).toHaveTextContent("Add project");
   await userEvent.keyboard("{Escape}");
 
-  // Leaving the empty draft takes the swimlane with it.
+  // Leaving the empty draft turns the swimlane back into a thin row.
   await userEvent.click(page.getByRole("button", { name: "Close, back to the board (Esc)" }));
   await vi.waitFor(() => expect(router.state.location.pathname).toBe("/"));
-  await vi.waitFor(() => expect(freshSwimlane.query()).toBeNull());
+  await vi.waitFor(() => expect(freshRow()).toBe("idle"));
 });
