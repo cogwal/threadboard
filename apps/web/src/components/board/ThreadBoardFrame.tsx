@@ -184,10 +184,7 @@ function BoardAndStage(props: { children: ReactNode }) {
             level={level}
             narrow={narrow}
             escapeGoesBack={
-              !modalOpen &&
-              (target !== null
-                ? level === "stage"
-                : ESCAPE_PAGES.has(stagePathname) || stagePathname === "/pull-requests")
+              !modalOpen && (target !== null ? level === "stage" : ESCAPE_PAGES.has(stagePathname))
             }
             closeControl={closeControl}
             focusControl={focusControl}
@@ -309,6 +306,7 @@ function readStagePanelThreadRef(target: ThreadRouteTarget): ScopedThreadRef | n
 function registerBoardLevelShortcuts(router: AnyRouter): () => void {
   const disposers = [
     registerEscapeStepsBack(router),
+    registerEscapeLeavesPage(router),
     registerBoardFlyoutKey(router),
     registerNewThreadKey(router),
     registerFlyoutShortcutGuard(),
@@ -338,8 +336,7 @@ const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode =
 /**
  * Esc on a thread or draft steps one level back (stepBack) once nothing else wants it: popups,
  * the find bar, a citation highlight and a text selection go first, and a field with text lets
- * go of focus first. Issues and Workflows go back to the board like upstream's Pull requests
- * page (which leaves on its own Esc); Settings and Usage keep theirs.
+ * go of focus first. Pages: registerEscapeLeavesPage.
  */
 function registerEscapeStepsBack(router: AnyRouter): () => void {
   return registerCommands(
@@ -350,8 +347,7 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
         if (consumed && !preventedOnlyByProseMirror(event)) return;
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const target = readStageTarget(router);
-        const page = target === null && ESCAPE_PAGES.has(router.state.location.pathname);
-        if ((target === null && !page) || keyBelongsElsewhere(event)) return;
+        if (target === null || keyBelongsElsewhere(event)) return;
         // These dismiss on Esc without claiming it, some of them after this observer runs.
         if (document.querySelector(DISMISSED_FIRST_SELECTOR) !== null) return;
         // A field with text takes the first Esc and lets go; an empty one passes it on.
@@ -367,8 +363,48 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
         }
         event.preventDefault();
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-        if (target === null) void router.navigate({ to: "/" });
-        else stepBack(router, target);
+        stepBack(router, target);
+      },
+    },
+  );
+}
+
+/**
+ * Esc on Pull requests, Issues and Workflows: a focused field lets go (empty or not), then an
+ * open panel closes, then the page goes back to the board. A scope, not an observer: consuming
+ * the key keeps upstream's Pull requests Esc (back in history) from also running.
+ */
+function registerEscapeLeavesPage(router: AnyRouter): () => void {
+  return registerCommands(
+    {},
+    {
+      onKeyDown: (event) => {
+        if (event.repeat || composing(event) || event.key !== "Escape") return false;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+        if (!ESCAPE_PAGES.has(router.state.location.pathname)) return false;
+        if (keyBelongsElsewhere(event)) return false;
+        if (document.querySelector(DISMISSED_FIRST_SELECTOR) !== null) return false;
+        event.preventDefault();
+        const focused = document.activeElement;
+        if (isEditableFocused(event.target)) {
+          if (focused instanceof HTMLElement) focused.blur();
+          return true;
+        }
+        const selection = window.getSelection();
+        if (selection !== null && !selection.isCollapsed) {
+          selection.removeAllRanges();
+          return true;
+        }
+        const panelToggle = document.querySelector<HTMLElement>(
+          '[data-board-stage] [data-right-panel-toggle][aria-pressed="true"]',
+        );
+        if (panelToggle !== null) {
+          panelToggle.click();
+          return true;
+        }
+        if (focused instanceof HTMLElement) focused.blur();
+        void router.navigate({ to: "/" });
+        return true;
       },
     },
   );
@@ -505,5 +541,4 @@ function fieldHasText(target: EventTarget | null) {
 const POPUP_SELECTOR =
   '[role="dialog"]:not([data-board-flyout]), [role="alertdialog"], [role="menu"], [role="listbox"]';
 const DISMISSED_FIRST_SELECTOR = "[data-thread-find-bar], [data-citation-highlighted]";
-// Upstream's Pull requests page leaves on its own Esc.
-const ESCAPE_PAGES: ReadonlySet<string> = new Set(["/issues", "/workflows"]);
+const ESCAPE_PAGES: ReadonlySet<string> = new Set(["/pull-requests", "/issues", "/workflows"]);

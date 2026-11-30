@@ -26,6 +26,7 @@ import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
+import { registerCommands } from "../../shortcuts/dispatcher";
 import { setBoardFlyoutOpen, setThreadFocus, useBoardLevels } from "./boardLevels";
 
 const boardRender = vi.hoisted(() => vi.fn());
@@ -183,6 +184,25 @@ function StageView() {
   );
 }
 
+// The Issues page: the stage's controls plus its panel toggle, pressed while an issue is open.
+function IssuesView() {
+  const [panelOpen, setPanelOpen] = useState(issuePanel.open);
+  return (
+    <>
+      <StageView />
+      <button
+        type="button"
+        data-right-panel-toggle
+        aria-pressed={panelOpen}
+        onClick={() => setPanelOpen(!panelOpen)}
+      >
+        Issue panel
+      </button>
+    </>
+  );
+}
+const issuePanel = { open: false };
+
 // The real routes' shape: the frame around a layout that renders the matched view.
 function createTestRouter(path: string): AnyRouter {
   const root = createRootRoute({
@@ -199,7 +219,7 @@ function createTestRouter(path: string): AnyRouter {
       view("/", () => null),
       view("/$environmentId/$threadId", StageView),
       view("/draft/$draftId", StageView),
-      view("/issues", StageView),
+      view("/issues", IssuesView),
       view("/pull-requests", StageView),
       view("/settings/general", () => <p>Settings</p>),
     ]),
@@ -625,30 +645,55 @@ describe("Esc on the stage", () => {
     expect(panelOf("environment-1:thread-1").isOpen).toBe(true);
   });
 
-  it("goes back from Issues like upstream's Pull requests page, a field with text first", async () => {
+  it("goes back from Issues once a focused field lets go, even an empty one", async () => {
     await page.viewport(1280, 800);
     await using screen = await renderFrame("/issues");
     await expect
       .element(screen.getByRole("button", { name: "Close, back to the board (Esc)" }))
       .toBeVisible();
-    await userEvent.type(screen.getByRole("textbox", { name: "Composer" }), "filter");
+    // Like Workflows' "New file" field, which closes on Esc without claiming it.
+    const field = screen.getByRole("textbox", { name: "Composer" }).element() as HTMLElement;
+    field.focus();
     await userEvent.keyboard("{Escape}");
     expect(screen.pathname()).toBe("/issues");
+    expect(document.activeElement).not.toBe(field);
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
   });
 
-  it("leaves Esc on Pull requests to upstream, and on Settings to Settings", async () => {
+  it("closes an open issue's panel before leaving Issues", async () => {
     await page.viewport(1280, 800);
-    await using screen = await renderFrame("/pull-requests");
-    // Upstream's own Esc leaves the page (AppSidebarLayout); the label says so.
+    issuePanel.open = true;
+    using _panel = { [Symbol.dispose]: () => void (issuePanel.open = false) };
+    await using screen = await renderFrame("/issues");
+    const toggle = screen.getByRole("button", { name: "Issue panel" });
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.pathname()).toBe("/issues");
+    blurFocus();
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
+
+  it("goes back to the board from Pull requests, ahead of upstream's Esc into history", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame(THREAD_PATH);
+    using _upstream = registerUpstreamPullRequestsEscape(screen.router);
+    await screen.router.navigate({ to: "/pull-requests" });
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/pull-requests"));
     await expect
       .element(screen.getByRole("button", { name: "Close, back to the board (Esc)" }))
       .toBeVisible();
     blurFocus();
     await userEvent.keyboard("{Escape}");
-    expect(screen.pathname()).toBe("/pull-requests");
+    // Upstream's alone would have gone back to the thread.
+    await vi.waitFor(() => expect(screen.pathname()).toBe("/"));
+  });
 
+  it("leaves Esc on Settings to Settings", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame("/pull-requests");
     await screen.router.navigate({ to: "/settings/general" });
     await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));
     blurFocus();
@@ -1046,3 +1091,23 @@ describe("N for a new thread", () => {
     expect(startBoardThread).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Upstream's Esc on Pull requests (AppSidebarLayout's registerPullRequestsEscapeCommand, not
+ * exported) as it runs beside the board: an observer that goes back in history when no scope
+ * consumed the key.
+ */
+function registerUpstreamPullRequestsEscape(router: AnyRouter): Disposable {
+  const dispose = registerCommands(
+    {},
+    {
+      observe: (event, consumed) => {
+        if (consumed || event.repeat || event.isComposing || event.key !== "Escape") return;
+        if (router.state.location.pathname !== "/pull-requests") return;
+        event.preventDefault();
+        router.history.back();
+      },
+    },
+  );
+  return { [Symbol.dispose]: dispose };
+}
