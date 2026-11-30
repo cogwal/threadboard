@@ -190,7 +190,9 @@ board, a thread and its tools share the window, 2026-11-28);
   card's menu (right-click, the context-menu key or Shift+F10, or "…") is upstream's thread
   menu: pin, snooze, settle, rename (in place on the card), mark unread ("Mark read" on an
   Unread card), copy path, archive, delete and the rest. Archive on a running thread says why it
-  is off ("Stop the thread to archive"). Stop lives in the thread view.
+  is off ("Stop the thread to archive"). Stop lives in the thread view. On a card awaiting
+  approval the menu starts with "More approval options" (the other answers the ⋯ beside Decline
+  and Approve holds). A narrow card drops that ⋯, so both labels read whole on one row.
 - **Keyboard:** arrows move between cards on the board (up/down walk a lane across projects),
   Enter opens, Esc steps back a level, B toggles the board over the work while it is folded,
   N starts a new thread (only with focus on the board, the strip or nothing; never from inside
@@ -557,6 +559,9 @@ Add new entries at the bottom: date, decision, reason.
 - **2026-11-30** Undo notices keep upstream's five seconds, although about eight were wanted
   if the board owned the timer. It does not: `showThreadUndoNotice` does, for the sidebar too
   (open question 3).
+- **2026-11-30** (PO) A narrow card drops the approval row's ⋯, so Decline and Approve are never
+  cut off; its options are in the card menu, and a wide card keeps the ⋯. Reason: at 1440px beside
+  the stage, and in the flyout, the buttons read "Decl…" and "Appr…".
 
 ## Prior art (upstream, all closed)
 

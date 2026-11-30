@@ -388,6 +388,15 @@ function BoardCardRequest(props: {
   }
 }
 
+// Decline and Approve are never cut off. Where they no longer fit beside the ⋯ in every language
+// (below 13rem), it steps aside for the card menu, which has its options, and the two share the
+// row. The wrap is only for a card too narrow even for those two.
+const APPROVAL_ROW_CLASS = cn(
+  "flex flex-wrap gap-1.5 [&>button]:text-xs",
+  "@max-[13rem]:-mx-1 @max-[13rem]:gap-1 @max-[13rem]:[&>button]:grow @max-[13rem]:[&>button]:px-0.5",
+  "@max-[13rem]:[&>button~[aria-haspopup]]:hidden",
+);
+
 // Reading pending requests subscribes to this thread's detail; only Needs-you cards mount this.
 function BoardCardPendingRequest(props: {
   card: BoardCard;
@@ -441,20 +450,17 @@ function BoardCardPendingRequest(props: {
         <p className="line-clamp-2 font-mono text-2xs leading-relaxed">
           {approval.detail || approval.requestKind}
         </p>
-        {/* One row: the labels truncate before the ⋯ wraps onto a row of its own. */}
-        {/* Buttons shrink (their own class says shrink-0) and their labels truncate. */}
-        <div
-          ref={approvalActionsRef}
-          className="mt-2 flex min-w-0 gap-1.5 *:min-w-0 *:shrink [&>button>span]:min-w-0"
-        >
-          <ComposerPendingApprovalActions
-            requestId={approval.requestId}
-            isResponding={responding}
-            canRespond={approval.responseCapability === "live"}
-            disabled={!canRespond}
-            options={approval.options}
-            onRespondToApproval={onRespond}
-          />
+        <div className="@container mt-2">
+          <div ref={approvalActionsRef} className={APPROVAL_ROW_CLASS}>
+            <ComposerPendingApprovalActions
+              requestId={approval.requestId}
+              isResponding={responding}
+              canRespond={approval.responseCapability === "live"}
+              disabled={!canRespond}
+              options={approval.options}
+              onRespondToApproval={onRespond}
+            />
+          </div>
         </div>
       </RequestBox>
     );

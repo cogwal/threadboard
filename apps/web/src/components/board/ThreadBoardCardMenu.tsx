@@ -20,6 +20,11 @@ import {
   useBoardCardMenu,
   type BoardCardMenuRequest,
 } from "./boardCardMenu";
+import { useBoardApprovalMenu, type BoardApprovalMenuId } from "./useBoardApprovalMenu";
+
+function isApprovalMenuId(id: string): id is BoardApprovalMenuId {
+  return id.startsWith("approval");
+}
 
 /** The board's one card menu, mounted only while a card asks for it. */
 export function ThreadBoardCardMenu() {
@@ -27,7 +32,10 @@ export function ThreadBoardCardMenu() {
   return request === null ? null : <OpenCardMenu key={request.id} request={request} />;
 }
 
-/** The chat header's thread menu for one card, with "Mark read" on an unread one. */
+/**
+ * The chat header's thread menu for one card, with "Mark read" on an unread one and the other
+ * approval options on one awaiting approval.
+ */
 function OpenCardMenu(props: { request: BoardCardMenuRequest }) {
   const { request } = props;
   const { threadRef } = request;
@@ -38,6 +46,7 @@ function OpenCardMenu(props: { request: BoardCardMenuRequest }) {
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(threadRef.environmentId));
   // A visit dated at the run's completion marks it read, like opening the thread would.
   const visitThread = useAcknowledgeThreadWoke();
+  const approvalMenu = useBoardApprovalMenu(threadRef, request.awaitingApproval);
   const { readMenu } = useThreadActionMenu({
     threadRef,
     projectCwd: project?.workspaceRoot ?? null,
@@ -56,8 +65,8 @@ function OpenCardMenu(props: { request: BoardCardMenuRequest }) {
     const stopFirst =
       !threadRuntimeCanArchive(readThreadShell(threadRef)?.runtime) &&
       readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
-    const items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId | "mark-read">> = menu.items.map(
-      (item) => {
+    const threadItems: ReadonlyArray<ContextMenuItem<ThreadActionMenuId | "mark-read">> =
+      menu.items.map((item) => {
         if (item.id === "mark-unread" && markReadAt !== null) {
           return { id: "mark-read", label: m(msg("Mark read")), icon: "check" };
         }
@@ -66,13 +75,25 @@ function OpenCardMenu(props: { request: BoardCardMenuRequest }) {
           return { ...item, detail: m(msg("Stop the thread to archive")) };
         }
         return item;
-      },
-    );
+      });
+    const items: ReadonlyArray<
+      ContextMenuItem<ThreadActionMenuId | "mark-read" | BoardApprovalMenuId>
+    > =
+      approvalMenu.item === null
+        ? threadItems
+        : [
+            approvalMenu.item,
+            ...threadItems.map((item, index) =>
+              index === 0 ? { ...item, separatorBefore: true } : item,
+            ),
+          ];
     const clicked = await settlePromise(() =>
       api.contextMenu.show(items, request.position, request.source),
     );
     if (clicked._tag === "Failure" || clicked.value === null) return;
-    if (clicked.value !== "mark-read") await menu.run(clicked.value);
+    const id = clicked.value;
+    if (isApprovalMenuId(id)) await approvalMenu.run(id);
+    else if (id !== "mark-read") await menu.run(id);
     else if (markReadAt !== null) visitThread(threadRef, markReadAt);
   };
   const shownRef = useRef(false);
