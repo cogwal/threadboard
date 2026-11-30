@@ -2,8 +2,10 @@
 
 > **Threadboard:** this unofficial fork opens on the Thread board instead of the sidebar. Every
 > thread is a card that moves between _Needs you_, _Working_, _Unread_ and _Done_, and opens on a
-> stage beside the board. For the sidebar described here and on other pages, turn off **Settings →
-> Labs → Thread board**.
+> stage beside the board. **N** starts a new thread, and the next, previous and jump-to-thread
+> shortcuts go through _Needs you_ first, then _Unread_, _Working_ and _Done_. Unsent drafts show
+> as dashed cards in _Working_. For the sidebar
+> described here and on other pages, turn off **Settings → Labs → Thread board**.
 
 Use a separate thread for each task. Choose **New worktree** when a task needs its own Git branch and working directory; threads sharing a checkout share its branch, so T3 Code blocks branch switches while one is running.
 

@@ -46,7 +46,7 @@ export function ThreadBoardStrip(props: {
   projectLabels: ReadonlyMap<string, BoardProjectLabel>;
   inert: boolean;
   onOpen: (thread: BoardCard["thread"]) => void;
-  onNewThread: (event: { readonly shiftKey: boolean }) => void;
+  onNewThread: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -61,8 +61,10 @@ export function ThreadBoardStrip(props: {
     stage,
   });
   // The "(B)" hint only while B reaches the board; read when the tooltip is about to show.
-  const [boardKeyHint, setBoardKeyHint] = useState(boardKeyFree);
-  const readBoardKey = () => setBoardKeyHint(boardKeyFree());
+  const [boardKeyHint, setBoardKeyHint] = useState(() => boardKeyFree("b"));
+  const readBoardKey = () => setBoardKeyHint(boardKeyFree("b"));
+  const [newKeyHint, setNewKeyHint] = useState(() => boardKeyFree("n"));
+  const readNewKey = () => setNewKeyHint(boardKeyFree("n"));
   const boardLabel = boardKeyHint
     ? gt("Board (B)", { $context: "slides the thread board over the work" })
     : gt("Board", { $context: "slides the thread board over the work" });
@@ -174,8 +176,10 @@ export function ThreadBoardStrip(props: {
         ) : null}
       </div>
       <StripButton
-        label={gt("New thread (Shift-click to pick a project)")}
-        onClick={(event) => props.onNewThread(event)}
+        label={newKeyHint ? gt("New thread (N)") : gt("New thread")}
+        onClick={() => props.onNewThread()}
+        onPointerEnter={readNewKey}
+        onFocus={readNewKey}
       >
         <PlusIcon aria-hidden className="size-4" />
       </StripButton>

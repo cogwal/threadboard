@@ -345,12 +345,10 @@ export function resolveStripMarks<C extends Pick<BoardSwimlaneCard, "lane" | "ac
   cards: ReadonlyArray<C>,
   options: { readonly limit: number; readonly stage: C | null },
 ): { readonly marks: ReadonlyArray<C>; readonly hidden: number } {
-  const needs = cards.filter((card) => card.lane === "needs").toSorted(compareActivity);
-  const unread = cards
-    .filter((card) => card.lane === "unread")
-    .toSorted((a, b) => compareActivity(b, a));
+  const attention = resolveAttentionOrder(cards).filter(
+    (card) => card.lane === "needs" || card.lane === "unread",
+  );
   const { stage } = options;
-  const attention = [...needs, ...unread];
   const pool = stage !== null && !attention.includes(stage) ? [...attention, stage] : attention;
   const limit = Math.max(0, options.limit);
   if (pool.length <= limit) return { marks: pool, hidden: 0 };
@@ -360,4 +358,32 @@ export function resolveStripMarks<C extends Pick<BoardSwimlaneCard, "lane" | "ac
     marks = [...pool.slice(0, room - 1), stage];
   }
   return { marks, hidden: pool.length - marks.length };
+}
+
+/**
+ * The order the next/previous/jump-to-thread shortcuts walk with the board on: Needs you (oldest
+ * wait first), then Unread, Working and Done (newest first), each across projects.
+ */
+export function resolveAttentionOrder<C extends Pick<BoardSwimlaneCard, "lane" | "activityAt">>(
+  cards: ReadonlyArray<C>,
+): ReadonlyArray<C> {
+  const lanes: Record<BoardLane, C[]> = { needs: [], working: [], unread: [], done: [] };
+  for (const card of cards) lanes[card.lane].push(card);
+  sortLanes(lanes);
+  return [...lanes.needs, ...lanes.unread, ...lanes.working, ...lanes.done];
+}
+
+/**
+ * Where next or previous goes from `current`: one step along `order`, stopping at either end.
+ * From something off the list (a draft, a page, the board) next starts at the top and previous
+ * at the bottom.
+ */
+export function resolveAdjacentInOrder(
+  order: ReadonlyArray<string>,
+  current: string | null,
+  direction: "previous" | "next",
+): string | null {
+  const index = current === null ? -1 : order.indexOf(current);
+  if (index === -1) return (direction === "next" ? order[0] : order.at(-1)) ?? null;
+  return order[index + (direction === "next" ? 1 : -1)] ?? null;
 }

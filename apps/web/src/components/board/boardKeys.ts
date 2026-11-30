@@ -31,10 +31,10 @@ export function surfaceLauncherClaims(key: string): boolean {
   return (keys?.getAttribute("data-surface-launcher-keys") ?? "").toLowerCase().includes(key);
 }
 
-/** Whether a bare B would reach the board now, for the "(B)" hint. */
-export function boardKeyFree(): boolean {
-  const b = new KeyboardEvent("keydown", { key: "b", code: "KeyB" });
-  return !keybindingClaims(b) && !surfaceLauncherClaims("b");
+/** Whether a bare letter (B, N) would reach the board now, for the "(B)" and "(N)" hints. */
+export function boardKeyFree(letter: "b" | "n"): boolean {
+  const event = new KeyboardEvent("keydown", { key: letter, code: `Key${letter.toUpperCase()}` });
+  return !keybindingClaims(event) && !surfaceLauncherClaims(letter);
 }
 
 // Commands that leave the stage alone: they open app-wide UI or put another thread on stage

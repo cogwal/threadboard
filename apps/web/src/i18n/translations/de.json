@@ -13259,7 +13259,6 @@
   "30e5685f395a35b8": "Pull Request öffnen",
   "6badf1ab0be9364c": "Board öffnen",
   "aed763efb0a6d555": "Neuer Thread",
-  "82d76982135006eb": "Neuer Thread (Umschalt-Klick, um ein Projekt zu wählen)",
   "52b3caafc19be3b2": "Alle Threads durchsuchen",
   "ba6e4141506f646b": "Nichts wartet",
   "28d8c2fde218b6a3": "Nichts läuft",
@@ -13318,5 +13317,8 @@
   "708bc2fe40bf37a2": "Projekte",
   "de291f855d54d717": "Angezeigt: {projects}",
   "b495d319b627c04c": "{count, plural, one {{count} braucht dich anderswo} other {{count} brauchen dich anderswo}}",
-  "a6e08e6a585d988b": "Alle anzeigen"
+  "a6e08e6a585d988b": "Alle anzeigen",
+  "0d8d5b7aef4624c4": "Neuer Thread (N)",
+  "36c06d0649b5c076": "Entwurf {title} öffnen",
+  "1439f892800e3431": "Entwurf"
 }

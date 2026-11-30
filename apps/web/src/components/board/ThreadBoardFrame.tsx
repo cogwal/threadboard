@@ -20,6 +20,8 @@ import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { registerCommands } from "../../shortcuts/dispatcher";
+import { threadShortcutContext } from "../Sidebar.logic";
+import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { useProjects } from "../../state/entities";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -32,6 +34,7 @@ import {
 } from "./boardLevels";
 import { keybindingClaims, registerFlyoutShortcutGuard, surfaceLauncherClaims } from "./boardKeys";
 import { ThreadBoardPage, type BoardPlacement } from "./ThreadBoardPage";
+import { startBoardThread } from "./useBoardNewThread";
 import { NARROW_WINDOW } from "./threadBoard.logic";
 import { useBoardStageTracking } from "./useBoardStageTracking";
 
@@ -144,6 +147,7 @@ function BoardAndStage(props: { children: ReactNode }) {
           placement={placement}
           strip={strip}
           stageCardKey={stageCardKey}
+          stageDraftId={target?.kind === "draft" ? target.draftId : null}
           inert={modalOpen}
         />
       )}
@@ -181,7 +185,9 @@ function BoardAndStage(props: { children: ReactNode }) {
           <StageControls
             level={level}
             narrow={narrow}
-            escapeGoesBack={target !== null && !modalOpen && level === "stage"}
+            escapeGoesBack={
+              !modalOpen && (target !== null ? level === "stage" : ESCAPE_PAGES.has(stagePathname))
+            }
             closeControl={closeControl}
             focusControl={focusControl}
           />
@@ -302,7 +308,9 @@ function readStagePanelThreadRef(target: ThreadRouteTarget): ScopedThreadRef | n
 function registerBoardLevelShortcuts(router: AnyRouter): () => void {
   const disposers = [
     registerEscapeStepsBack(router),
+    registerEscapeLeavesPage(router),
     registerBoardFlyoutKey(router),
+    registerNewThreadKey(router),
     registerFlyoutShortcutGuard(),
   ];
   return () => {
@@ -330,7 +338,7 @@ const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode =
 /**
  * Esc on a thread or draft steps one level back (stepBack) once nothing else wants it: popups,
  * the find bar, a citation highlight and a text selection go first, and a field with text lets
- * go of focus first. Pages keep their own Esc.
+ * go of focus first. Pages: registerEscapeLeavesPage.
  */
 function registerEscapeStepsBack(router: AnyRouter): () => void {
   return registerCommands(
@@ -358,6 +366,47 @@ function registerEscapeStepsBack(router: AnyRouter): () => void {
         event.preventDefault();
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         stepBack(router, target);
+      },
+    },
+  );
+}
+
+/**
+ * Esc on Pull requests, Issues and Workflows: a focused field lets go (empty or not), then an
+ * open panel closes, then the page goes back to the board. A scope, not an observer: consuming
+ * the key keeps upstream's Pull requests Esc (back in history) from also running.
+ */
+function registerEscapeLeavesPage(router: AnyRouter): () => void {
+  return registerCommands(
+    {},
+    {
+      onKeyDown: (event) => {
+        if (event.repeat || composing(event) || event.key !== "Escape") return false;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+        if (!ESCAPE_PAGES.has(router.state.location.pathname)) return false;
+        if (keyBelongsElsewhere(event)) return false;
+        if (document.querySelector(DISMISSED_FIRST_SELECTOR) !== null) return false;
+        event.preventDefault();
+        const focused = document.activeElement;
+        if (isEditableFocused(event.target)) {
+          if (focused instanceof HTMLElement) focused.blur();
+          return true;
+        }
+        const selection = window.getSelection();
+        if (selection !== null && !selection.isCollapsed) {
+          selection.removeAllRanges();
+          return true;
+        }
+        const panelToggle = document.querySelector<HTMLElement>(
+          '[data-board-stage] [data-right-panel-toggle][aria-pressed="true"]',
+        );
+        if (panelToggle !== null) {
+          panelToggle.click();
+          return true;
+        }
+        if (focused instanceof HTMLElement) focused.blur();
+        void router.navigate({ to: "/" });
+        return true;
       },
     },
   );
@@ -422,6 +471,62 @@ function registerBoardFlyoutKey(router: AnyRouter): () => void {
   );
 }
 
+/**
+ * N (by its key, on any layout) and upstream's "chat.new" open a draft at once (startBoardThread).
+ * N works from the board, the strip or nowhere (never from inside the stage), is captured so the
+ * chat's type-to-focus does not take it, and gives way like B. This "chat.new" scope is newer
+ * than upstream's (chatRouteCommands), so it wins.
+ */
+function registerNewThreadKey(router: AnyRouter): () => void {
+  const onModalPage = () => router.state.matches.some((match) => isAppModalPage(match.pathname));
+  const disposers = [
+    registerCommands(
+      {},
+      {
+        capture: true,
+        onKeyDown: (event) => {
+          if (event.repeat || composing(event) || surfaceShortcutKey(event) !== "n") return false;
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+          if (!onBoardOrNowhere(event.target)) return false;
+          if (isEditableFocused(event.target) || keyBelongsElsewhere(event)) return false;
+          if (keybindingClaims(event) || surfaceLauncherClaims("n")) return false;
+          if (onModalPage()) return false;
+          event.preventDefault();
+          startBoardThread(router);
+          return true;
+        },
+      },
+    ),
+    registerCommands(
+      {
+        "chat.new": (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          startBoardThread(router);
+        },
+      },
+      {
+        when: () => !onModalPage() && !isCommandPaletteOpen(),
+        // Upstream's when-clause context, so a binding shared with the terminal still yields.
+        context: () => threadShortcutContext(readStageThreadRef(router)),
+      },
+    ),
+  ];
+  return () => {
+    for (const dispose of disposers) dispose();
+  };
+}
+
+function onBoardOrNowhere(target: EventTarget | null): boolean {
+  if (!(target instanceof Element) || target === document.body) return true;
+  return target.closest("[data-board-surface], [data-board-strip]") !== null;
+}
+
+function readStageThreadRef(router: AnyRouter): ScopedThreadRef | null {
+  const target = readStageTarget(router);
+  return target === null ? null : readStagePanelThreadRef(target);
+}
+
 /** The board is folded away: to the strip, or off a narrow window. */
 function boardFolded(target: ThreadRouteTarget): boolean {
   if (window.innerWidth < NARROW_WINDOW) return true;
@@ -454,3 +559,4 @@ function fieldHasText(target: EventTarget | null) {
 const POPUP_SELECTOR =
   '[role="dialog"]:not([data-board-flyout]), [role="alertdialog"], [role="menu"], [role="listbox"]';
 const DISMISSED_FIRST_SELECTOR = "[data-thread-find-bar], [data-citation-highlighted]";
+const ESCAPE_PAGES: ReadonlySet<string> = new Set(["/pull-requests", "/issues", "/workflows"]);

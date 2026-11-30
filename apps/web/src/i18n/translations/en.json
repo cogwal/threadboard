@@ -13267,7 +13267,6 @@
   "30e5685f395a35b8": "Open pull request",
   "6badf1ab0be9364c": "Open board",
   "aed763efb0a6d555": "New thread",
-  "82d76982135006eb": "New thread (Shift-click to pick a project)",
   "52b3caafc19be3b2": "Search all threads",
   "ba6e4141506f646b": "Nothing waiting",
   "28d8c2fde218b6a3": "Nothing running",
@@ -13326,5 +13325,8 @@
   "708bc2fe40bf37a2": "Projects",
   "de291f855d54d717": "Showing {projects}",
   "b495d319b627c04c": "{count, plural, one {{count} needs you elsewhere} other {{count} need you elsewhere}}",
-  "a6e08e6a585d988b": "Show all"
+  "a6e08e6a585d988b": "Show all",
+  "0d8d5b7aef4624c4": "New thread (N)",
+  "36c06d0649b5c076": "Open draft {title}",
+  "1439f892800e3431": "Draft"
 }

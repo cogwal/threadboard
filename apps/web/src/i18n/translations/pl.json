@@ -13267,7 +13267,6 @@
   "30e5685f395a35b8": "Otwórz pull request",
   "6badf1ab0be9364c": "Otwórz tablicę",
   "aed763efb0a6d555": "Nowy wątek",
-  "82d76982135006eb": "Nowy wątek (Shift+klik, aby wybrać projekt)",
   "52b3caafc19be3b2": "Szukaj we wszystkich wątkach",
   "ba6e4141506f646b": "Nic nie czeka",
   "28d8c2fde218b6a3": "Nic nie działa",
@@ -13326,5 +13325,8 @@
   "708bc2fe40bf37a2": "Projekty",
   "de291f855d54d717": "Wyświetlane: {projects}",
   "b495d319b627c04c": "{count, plural, one {{count} czeka na ciebie gdzie indziej} few {{count} czekają na ciebie gdzie indziej} many {{count} czeka na ciebie gdzie indziej} other {{count} czeka na ciebie gdzie indziej}}",
-  "a6e08e6a585d988b": "Pokaż wszystko"
+  "a6e08e6a585d988b": "Pokaż wszystko",
+  "0d8d5b7aef4624c4": "Nowy wątek (N)",
+  "36c06d0649b5c076": "Otwórz szkic {title}",
+  "1439f892800e3431": "Szkic"
 }

@@ -1,4 +1,14 @@
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+// The swimlane's + and the scroll offset depend on real styles.
+import "~/index.css";
+
+import {
+  EnvironmentId,
+  ProjectId,
+  ThreadId,
+  type ResolvedKeybindingsConfig,
+} from "@t3tools/contracts";
+import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+import type { Atom } from "effect/reactivity";
 import type { ReactNode } from "react";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -15,11 +25,25 @@ vi.mock(import("./useBoardCards"), () => ({
   useBoardThreads: () => ({ cards: board.cards, snoozed: [], settled: [] }),
 }));
 vi.mock(import("../../hooks/useSidebarProjectGroups"), () => ({
-  useSidebarProjectGroups: (() => [
-    { projectKey: "alpha", displayName: "Alpha", memberProjectRefs: [projectRef("alpha")] },
-    { projectKey: "beta", displayName: "Beta", memberProjectRefs: [projectRef("beta")] },
-  ]) as never,
+  useSidebarProjectGroups: (() =>
+    ["alpha", "beta"].map((project) => ({
+      projectKey: project,
+      displayName: project[0]!.toUpperCase() + project.slice(1),
+      environmentId: "env",
+      id: project,
+      memberProjectRefs: [projectRef(project)],
+    }))) as never,
 }));
+// The keybindings the thread shortcuts and the dispatcher read, settable per test.
+vi.mock(import("../../state/server"), async (original) => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    ...(await original()),
+    primaryServerKeybindingsAtom: Atom.make<ResolvedKeybindingsConfig>([]).pipe(
+      Atom.keepAlive,
+    ) as never,
+  };
+});
 vi.mock(import("./useBoardProjectLabels"), () => ({ useBoardProjectLabels: () => new Map() }));
 vi.mock(import("./useBoardNewThread"), () => ({ useBoardNewThread: () => newThread }));
 vi.mock(import("../ProjectFavicon"), () => ({ ProjectFavicon: (() => null) as never }));
@@ -40,19 +64,24 @@ vi.mock(import("./ThreadBoardUtilities"), () => ({
 }));
 
 import { ThreadBoardPage } from "./ThreadBoardPage";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
+import { registerModelPickerContent } from "../../modelPickerVisibility";
+import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useBoardLevels } from "./boardLevels";
+import { markArriving } from "./boardStage";
 import { BOARD_VIEW_KEY, readStoredBoardView, useBoardView } from "./boardViewStore";
 
 function projectRef(project: string) {
   return { environmentId: EnvironmentId.make("env"), projectId: ProjectId.make(project) };
 }
 
-function card(id: string, project: string, lane: BoardLane): BoardCard {
+function card(id: string, project: string, lane: BoardLane, minute = 0): BoardCard {
   return {
     lane,
     status: "ready",
-    activityAt: "2026-11-29T10:00:00.000Z",
+    activityAt: `2026-11-29T10:${String(minute).padStart(2, "0")}:00.000Z`,
     thread: {
       id: ThreadId.make(id),
       environmentId: EnvironmentId.make("env"),
@@ -129,7 +158,7 @@ describe("ThreadBoardPage", () => {
     expect(doneHead.element().querySelector("svg")).not.toBeNull();
     expect(laneOf("a")).toBe("unread");
     expect(page.getByRole("button", { name: "Open Thread b" }).query()).toBeNull();
-    expect(screen.getByRole("button", { name: /Beta/ }).query()).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Beta/ }).query()).not.toBeNull();
   });
 
   it("over the work, takes keyboard focus on the card on stage, and closes from its header", async () => {
@@ -203,17 +232,337 @@ describe("ThreadBoardPage", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
   });
 
-  it("closes the flyout when New starts a draft, even the one already on stage", async () => {
+  it("starts a new thread from its header, and in a swimlane's project from its +", async () => {
     await page.viewport(1440, 900);
-    useBoardLevels.setState({ flyoutOpen: true });
-    using _reset = { [Symbol.dispose]: () => useBoardLevels.setState({ flyoutOpen: false }) };
-    board.cards = [];
+    newThread.mockClear();
+    board.cards = [card("a", "alpha", "unread"), card("b", "beta", "done")];
     await using screen = await render(
-      <ThreadBoardPage placement="flyout" stageCardKey={null} inert={false} />,
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "New thread" }));
-    expect(newThread).toHaveBeenCalled();
-    expect(useBoardLevels.getState().flyoutOpen).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "New thread", exact: true }));
+    expect(newThread).toHaveBeenLastCalledWith();
+
+    // The + shows on hover or focus.
+    const plus = screen.getByRole("button", { name: "New thread in Beta" });
+    expect(getComputedStyle(plus.element().parentElement!).opacity).toBe("0");
+    await userEvent.hover(screen.getByRole("button", { name: /^Beta/ }));
+    await vi.waitFor(() =>
+      expect(getComputedStyle(plus.element().parentElement!).opacity).toBe("1"),
+    );
+    await userEvent.click(plus);
+    expect(newThread).toHaveBeenLastCalledWith(expect.objectContaining({ projectKey: "beta" }));
+
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "New thread", exact: true }));
+    expect(newThread).toHaveBeenLastCalledWith();
+  });
+
+  it("walks next, previous and jump-to-thread in attention order across projects", async () => {
+    await page.viewport(1440, 900);
+    using _bindings = useKeybindings([
+      { key: "ctrl+j", command: "thread.next" },
+      { key: "ctrl+k", command: "thread.previous" },
+      { key: "ctrl+3", command: "thread.jump.3" },
+    ]);
+    board.cards = [
+      card("alpha-done", "alpha", "done", 1),
+      card("alpha-needs", "alpha", "needs", 5),
+      card("alpha-unread", "alpha", "unread", 3),
+      card("alpha-working", "alpha", "working", 4),
+      card("beta-needs", "beta", "needs", 2),
+      card("beta-unread", "beta", "unread", 6),
+      card("beta-done", "beta", "done", 7),
+    ];
+    // Needs you oldest first, then Unread, Working and Done newest first.
+    const order = [
+      "beta-needs",
+      "alpha-needs",
+      "beta-unread",
+      "alpha-unread",
+      "alpha-working",
+      "beta-done",
+      "alpha-done",
+    ];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const shown = () => screen.router!.history.location.pathname;
+    const onStage = async (id: string) => {
+      await vi.waitFor(() => expect(shown()).toBe(`/env/${id}`));
+      await screen.rerender(
+        <ThreadBoardPage placement="beside" stageCardKey={`env:${id}`} inert={false} />,
+      );
+    };
+
+    // From the board, next starts at the top.
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await onStage(order[0]!);
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await onStage(order[1]!);
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await onStage(order[0]!);
+    await userEvent.keyboard("{Control>}3{/Control}");
+    await onStage(order[2]!);
+    // At the end, next stays put.
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey={`env:${order.at(-1)}`} inert={false} />,
+    );
+    await userEvent.keyboard("{Control>}j{/Control}");
+    expect(shown()).toBe(`/env/${order[2]}`);
+  });
+
+  it("leaves held, palette and model picker thread shortcuts alone, and lets go on unmount", async () => {
+    await page.viewport(1440, 900);
+    using _bindings = useKeybindings([{ key: "ctrl+j", command: "thread.next" }]);
+    board.cards = [card("a", "alpha", "needs", 1), card("b", "alpha", "needs", 2)];
+    const screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const shown = () => screen.router!.history.location.pathname;
+    const next = (init: KeyboardEventInit = {}) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "j",
+          code: "KeyJ",
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
+      );
+    next({ repeat: true });
+    {
+      using _palette = inject("<div data-command-palette></div>");
+      next();
+    }
+    {
+      const unregister = registerModelPickerContent();
+      using _picker = { [Symbol.dispose]: unregister };
+      next();
+    }
+    expect(shown()).toBe("/");
+    next();
+    await vi.waitFor(() => expect(shown()).toBe("/env/a"));
+
+    await screen.unmount();
+    await screen.router!.navigate({ to: "/" });
+    next();
+    expect(shown()).toBe("/");
+    await screen[Symbol.asyncDispose]();
+  });
+
+  it("walks only the board you see: search, the project filter and collapsed swimlanes leave threads out", async () => {
+    await page.viewport(1440, 900);
+    using _bindings = useKeybindings([{ key: "ctrl+j", command: "thread.next" }]);
+    board.cards = [
+      card("alpha-1", "alpha", "needs", 1),
+      card("beta-1", "beta", "needs", 2),
+      card("alpha-2", "alpha", "needs", 3),
+    ];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const shown = () => screen.router!.history.location.pathname;
+    await userEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
+    blurAll();
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await vi.waitFor(() => expect(shown()).toBe("/env/beta-1"));
+    await userEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search threads on the board" }),
+      "alpha-2",
+    );
+    blurAll();
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:beta-1" inert={false} />,
+    );
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await vi.waitFor(() => expect(shown()).toBe("/env/alpha-2"));
+  });
+
+  it("walks only the projects the filter shows", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    useBoardView.setState({ projectFilter: ["beta"] });
+    using _bindings = useKeybindings([{ key: "ctrl+j", command: "thread.next" }]);
+    board.cards = [card("alpha-1", "alpha", "needs", 1), card("beta-1", "beta", "needs", 2)];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await vi.waitFor(() => expect(screen.router!.history.location.pathname).toBe("/env/beta-1"));
+  });
+
+  it("shows unsent drafts as dashed cards in Working, opens them on the stage and discards them", async () => {
+    await page.viewport(1440, 900);
+    using _drafts = freshDrafts();
+    const store = useComposerDraftStore.getState();
+    const alphaDraft = DraftId.make("draft-alpha");
+    const betaDraft = DraftId.make("draft-beta");
+    store.setProjectDraftThreadId(projectRef("alpha"), alphaDraft);
+    store.setPrompt(alphaDraft, "Fix the login bug\nand its test");
+    store.setProjectDraftThreadId(projectRef("beta"), betaDraft);
+    store.setPrompt(betaDraft, "Rename the beta flag");
+    // An empty draft is not a card.
+    store.setProjectDraftThreadId(projectRef("alpha"), DraftId.make("draft-empty"));
+    board.cards = [card("a", "alpha", "done")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const alphaCard = screen.getByRole("button", { name: "Open draft Fix the login bug" });
+    await expect.element(alphaCard).toBeVisible();
+    expect(alphaCard.element().closest<HTMLElement>("[data-board-lane]")?.dataset.boardLane).toBe(
+      "working",
+    );
+    expect(page.getByRole("button", { name: /^Open draft / }).elements()).toHaveLength(2);
+
+    // Moving a draft into a project that has one keeps both.
+    store.setLogicalProjectDraftThreadId("beta", projectRef("beta"), alphaDraft);
+    await vi.waitFor(() =>
+      expect(
+        screen
+          .getByRole("region", { name: "Beta" })
+          .element()
+          .querySelectorAll('[data-board-card^="draft:"]'),
+      ).toHaveLength(2),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Open draft Rename the beta flag" }));
+    expect(screen.router!.history.location.pathname).toBe("/draft/draft-beta");
+    await screen.rerender(
+      <ThreadBoardPage
+        placement="beside"
+        stageCardKey={null}
+        stageDraftId="draft-beta"
+        inert={false}
+      />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Open draft Rename the beta flag" }))
+      .toHaveAttribute("aria-current", "page");
+
+    const alphaArticle = page
+      .getByRole("button", { name: "Open draft Fix the login bug" })
+      .element()
+      .closest("article")!;
+    await userEvent.hover(page.elementLocator(alphaArticle));
+    await userEvent.click(
+      page.elementLocator(alphaArticle).getByRole("button", { name: "Discard draft" }),
+    );
+    await vi.waitFor(() =>
+      expect(page.getByRole("button", { name: "Open draft Fix the login bug" }).query()).toBeNull(),
+    );
+  });
+
+  it("filters draft cards with the projects, keeps the one on stage, and hides them while searching", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    using _drafts = freshDrafts();
+    const store = useComposerDraftStore.getState();
+    for (const project of ["alpha", "beta"]) {
+      const draftId = DraftId.make(`draft-${project}`);
+      store.setProjectDraftThreadId(projectRef(project), draftId);
+      store.setPrompt(draftId, `Draft in ${project}`);
+    }
+    useBoardView.setState({ projectFilter: ["alpha"] });
+    board.cards = [card("a", "alpha", "done")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const draftCard = (project: string) =>
+      page.getByRole("button", { name: `Open draft Draft in ${project}` });
+    await expect.element(draftCard("alpha")).toBeVisible();
+    expect(draftCard("beta").query()).toBeNull();
+
+    await screen.rerender(
+      <ThreadBoardPage
+        placement="full"
+        stageCardKey={null}
+        stageDraftId="draft-beta"
+        inert={false}
+      />,
+    );
+    await expect.element(draftCard("beta")).toBeVisible();
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search threads on the board" }),
+      "draft",
+    );
+    await vi.waitFor(() => expect(draftCard("alpha").query()).toBeNull());
+  });
+
+  it("comes back to the card you left on a narrow window, even when it moved but the lanes did not", async () => {
+    await page.viewport(800, 600);
+    // Opened from the full board: on a narrow window it is on stage only while the board hides.
+    board.cards = [
+      card("left", "alpha", "done", 30),
+      ...Array.from({ length: 24 }, (_, index) => card(`d${index}`, "alpha", "done", index + 1)),
+    ];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const scroller = screen.container.querySelector<HTMLElement>("[data-board-scroll]")!;
+    const inView = (key: string) => {
+      const box = screen.container
+        .querySelector<HTMLElement>(`[data-board-card="${key}"]`)!
+        .getBoundingClientRect();
+      const frame = scroller.getBoundingClientRect();
+      return box.top >= frame.top && box.bottom <= frame.bottom;
+    };
+    expect(inView("env:left")).toBe(true);
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" stageCardKey="env:left" inert={false} />,
+    );
+    // Meanwhile newer threads finish: it drops to the bottom of Done, the lanes shown stay.
+    board.cards = board.cards.map((entry) =>
+      entry.thread.id === "left" ? card("left", "alpha", "done", 0) : entry,
+    );
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" stageCardKey="env:left" inert={false} />,
+    );
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(inView("env:left")).toBe(true);
+  });
+
+  it("comes back where the full board was scrolled after a narrow window's stage, ringing a new card", async () => {
+    await page.viewport(800, 600);
+    board.cards = Array.from({ length: 24 }, (_, index) =>
+      card(`t${index}`, index % 2 ? "alpha" : "beta", "done", index),
+    );
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const scroller = screen.container.querySelector<HTMLElement>("[data-board-scroll]")!;
+    expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight + 400);
+    scroller.scrollTop = 400;
+    scroller.dispatchEvent(new Event("scroll"));
+    // A card in view at that offset goes on the stage; the board hides.
+    const inView = [...scroller.querySelectorAll<HTMLElement>("[data-board-card]")].find(
+      (element) => {
+        const box = element.getBoundingClientRect();
+        const frame = scroller.getBoundingClientRect();
+        return box.top > frame.top + 60 && box.bottom < frame.bottom;
+      },
+    )!;
+    const key = inView.dataset.boardCard!;
+    await screen.rerender(<ThreadBoardPage placement="hidden" stageCardKey={key} inert={false} />);
+    // Meanwhile a thread starts waiting on you: the lanes shown change while the board is hidden.
+    board.cards = [...board.cards, card("asking", "alpha", "needs", 0)];
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(scroller.scrollTop).toBe(400);
+
+    // A thread sent from a draft meanwhile rings, in view, once the board shows it.
+    await screen.rerender(<ThreadBoardPage placement="hidden" stageCardKey={key} inert={false} />);
+    board.cards = [...board.cards, card("sent", "alpha", "working", 59)];
+    markArriving("env:sent");
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    const sent = screen.container
+      .querySelector<HTMLElement>('[data-board-card="env:sent"]')!
+      .closest("article")!;
+    expect(sent.getAnimations().length).toBe(1);
   });
 
   it("folds to a strip that keeps the card on stage in the lane the board holds it in", async () => {
@@ -414,3 +763,37 @@ describe("ThreadBoardPage", () => {
     expect(readStoredBoardView()).toEqual({ projectFilter: [], collapsedProjects: [] });
   });
 });
+
+const blurAll = () => (document.activeElement as HTMLElement | null)?.blur();
+
+/** Puts `html` in the page until disposed. */
+function inject(html: string): Disposable {
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  document.body.append(host);
+  return { [Symbol.dispose]: () => host.remove() };
+}
+
+/** Starts with no drafts and restores the draft store after the test. */
+function freshDrafts(): Disposable {
+  const initial = useComposerDraftStore.getState();
+  const saved = {
+    draftsByThreadKey: initial.draftsByThreadKey,
+    draftThreadsByThreadKey: initial.draftThreadsByThreadKey,
+    logicalProjectDraftThreadKeyByLogicalProjectKey:
+      initial.logicalProjectDraftThreadKeyByLogicalProjectKey,
+  };
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  return { [Symbol.dispose]: () => useComposerDraftStore.setState(saved) };
+}
+
+function useKeybindings(rules: Parameters<typeof compileResolvedKeybindingsConfig>[0]): Disposable {
+  // Writable here: the mock above replaces the derived atom with a plain one.
+  const atom = primaryServerKeybindingsAtom as unknown as Atom.Writable<ResolvedKeybindingsConfig>;
+  appAtomRegistry.set(atom, compileResolvedKeybindingsConfig(rules));
+  return { [Symbol.dispose]: () => appAtomRegistry.set(atom, []) };
+}
