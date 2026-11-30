@@ -321,6 +321,8 @@ export function resolveBoardProjectScope(
 // Keep BOARD_STAGE_WIDTH and BOARD_FLYOUT_WIDTH in step with the board's width classes in
 // ThreadBoardPage.
 export const BOARD_STAGE_WIDTH = { min: 420, share: 0.4, max: 680 } as const;
+/** Dragging the board wider stops here, so the stage keeps room for the chat. */
+const STAGE_MIN_WIDTH = 480;
 const BOARD_FLYOUT_WIDTH = { share: 0.7, max: 720 } as const;
 /** Below this width the window shows the board or the stage, not both, and no strip. */
 export const NARROW_WINDOW = 900;
@@ -333,12 +335,14 @@ const BOARD_INSET = 32;
 const LANE_FOLD_ORDER: ReadonlyArray<BoardLane> = ["unread", "working", "done", "needs"];
 
 /**
- * The board's width: the whole window, its share beside the stage, or the flyout over the work
- * (the whole window on a narrow one).
+ * The board's width: the whole window, its share beside the stage (or the width dragged there,
+ * kept clear of the stage's minimum), or the flyout over the work (the whole window on a narrow
+ * one).
  */
 export function resolveBoardWidth(
   viewportWidth: number,
   placement: "full" | "beside" | "flyout",
+  besideWidth?: number,
 ): number {
   if (placement === "full") return viewportWidth;
   if (placement === "flyout") {
@@ -346,7 +350,13 @@ export function resolveBoardWidth(
     return Math.min(BOARD_FLYOUT_WIDTH.max, viewportWidth * BOARD_FLYOUT_WIDTH.share);
   }
   const { min, share, max } = BOARD_STAGE_WIDTH;
-  return Math.min(max, Math.max(min, viewportWidth * share));
+  if (besideWidth === undefined) return Math.min(max, Math.max(min, viewportWidth * share));
+  return Math.min(resolveBesideMaxWidth(viewportWidth), Math.max(min, besideWidth));
+}
+
+/** How wide the board beside the stage can be dragged. */
+export function resolveBesideMaxWidth(viewportWidth: number): number {
+  return Math.max(BOARD_STAGE_WIDTH.min, viewportWidth - STAGE_MIN_WIDTH);
 }
 
 /** How many lanes fit side by side; the others fold into slim count columns. At least one. */

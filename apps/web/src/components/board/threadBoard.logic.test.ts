@@ -517,6 +517,13 @@ describe("lane folding", () => {
     expect(resolveBoardWidth(1280, "full")).toBe(1280);
   });
 
+  it("keeps a dragged width beside the stage, within the board's minimum and the stage's room", () => {
+    expect(resolveBoardWidth(1500, "beside", 800)).toBe(800);
+    expect(resolveBoardWidth(1500, "beside", 300)).toBe(BOARD_STAGE_WIDTH.min);
+    expect(resolveBoardWidth(1200, "beside", 1000)).toBe(720);
+    expect(resolveBoardWidth(900, "beside", 800)).toBe(BOARD_STAGE_WIDTH.min);
+  });
+
   it("slides the board over the work at 70% of the window, the whole window when narrow", () => {
     expect(resolveBoardWidth(1000, "flyout")).toBe(700);
     expect(resolveBoardWidth(2560, "flyout")).toBe(720);
