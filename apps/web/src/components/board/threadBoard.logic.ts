@@ -178,6 +178,8 @@ export interface BoardSwimlaneCard {
   readonly activityAt: string;
   /** A woken card sits on top of its lane. */
   readonly wokeAt?: string | null;
+  /** An unsent draft: last in Needs you, below every request. */
+  readonly kind?: "draft";
   readonly thread: Pick<SidebarThreadSummary, "environmentId" | "projectId">;
 }
 
@@ -187,9 +189,9 @@ export interface BoardSwimlane<G, C> {
 }
 
 /**
- * One swimlane per project group that has cards or a project in `keep`. Needs-you projects first,
- * then sidebar order. Woken cards top their lane, latest wake first; below them Needs you is a
- * queue, oldest first, and the other lanes show the newest first.
+ * One swimlane per project group that has cards or a project in `keep`. Projects with a request
+ * in Needs you first (a draft there is not one), then sidebar order. Woken cards top their lane;
+ * Needs you queues oldest first, drafts last; the other lanes show the newest first.
  */
 export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends BoardSwimlaneCard>(
   groups: ReadonlyArray<G>,
@@ -225,10 +227,13 @@ export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends Board
     swimlanes.push({ group, lanes });
   }
   return [
-    ...swimlanes.filter((swimlane) => swimlane.lanes.needs.length > 0),
-    ...swimlanes.filter((swimlane) => swimlane.lanes.needs.length === 0),
+    ...swimlanes.filter((swimlane) => hasRequest(swimlane.lanes.needs)),
+    ...swimlanes.filter((swimlane) => !hasRequest(swimlane.lanes.needs)),
   ];
 }
+
+const hasRequest = (cards: ReadonlyArray<BoardSwimlaneCard>) =>
+  cards.some((card) => card.kind !== "draft");
 
 /** Wakes closer than this are told by the clock, even across midnight. */
 const WAKE_CLOCK_MS = 12 * 60 * 60 * 1_000;
@@ -264,10 +269,16 @@ export function holdSwimlaneOrder(
   return added.length === 0 ? held : [...held, ...added];
 }
 
-type SortedCard = Pick<BoardSwimlaneCard, "activityAt" | "wokeAt">;
+type SortedCard = Pick<BoardSwimlaneCard, "activityAt" | "wokeAt" | "kind">;
 
 function sortLanes(lanes: Record<BoardLane, SortedCard[]>) {
-  lanes.needs.sort((a, b) => compareWake(a, b) || compareActivity(a, b));
+  // Requests queue oldest first; drafts follow them, the newest first.
+  lanes.needs.sort(
+    (a, b) =>
+      Number(a.kind === "draft") - Number(b.kind === "draft") ||
+      compareWake(a, b) ||
+      (a.kind === "draft" ? compareActivity(b, a) : compareActivity(a, b)),
+  );
   lanes.working.sort((a, b) => compareWake(a, b) || compareActivity(b, a));
   lanes.unread.sort((a, b) => compareWake(a, b) || compareActivity(b, a));
   lanes.done.sort((a, b) => compareWake(a, b) || compareActivity(b, a));

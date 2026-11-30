@@ -496,7 +496,7 @@ describe("ThreadBoardPage", () => {
     await vi.waitFor(() => expect(screen.router!.history.location.pathname).toBe("/env/beta-1"));
   });
 
-  it("shows unsent drafts as dashed cards in Working, opens them on the stage and discards them", async () => {
+  it("shows unsent drafts as dashed cards below the requests in Needs you, opens them on the stage and discards them", async () => {
     await page.viewport(1440, 900);
     using _drafts = freshDrafts();
     const store = useComposerDraftStore.getState();
@@ -508,15 +508,28 @@ describe("ThreadBoardPage", () => {
     store.setPrompt(betaDraft, "Rename the beta flag");
     // An empty draft is not a card.
     store.setProjectDraftThreadId(projectRef("alpha"), DraftId.make("draft-empty"));
-    board.cards = [card("a", "alpha", "done")];
+    // A request older and one newer than the draft: both stay above it.
+    board.cards = [
+      card("a", "alpha", "done"),
+      card("old", "alpha", "needs", 0),
+      card("new", "alpha", "needs", 59),
+    ];
     await using screen = await render(
       <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
     );
     const alphaCard = screen.getByRole("button", { name: "Open draft Fix the login bug" });
     await expect.element(alphaCard).toBeVisible();
-    expect(alphaCard.element().closest<HTMLElement>("[data-board-lane]")?.dataset.boardLane).toBe(
-      "working",
-    );
+    const lane = alphaCard.element().closest<HTMLElement>("[data-board-lane]");
+    expect(lane?.dataset.boardLane).toBe("needs");
+    expect(
+      Array.from(lane?.querySelectorAll<HTMLElement>("[data-board-card]") ?? []).map(
+        (element) => element.dataset.boardCard,
+      ),
+    ).toEqual([
+      expect.stringContaining("old"),
+      expect.stringContaining("new"),
+      `draft:${alphaDraft}`,
+    ]);
     expect(page.getByRole("button", { name: /^Open draft / }).elements()).toHaveLength(2);
 
     // Moving a draft into a project that has one keeps both.

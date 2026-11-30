@@ -136,7 +136,9 @@ board, a thread and its tools share the window, 2026-11-28);
   **Add project** (folder, new or clone) above the projects. Both end in a draft in the new
   project. The draft's own picker lists "Add project" first.
 - **Drafts:** an unsent draft with text (the ones upstream keeps for its sidebar rows) is a
-  dashed card in its project's _Working_ lane, titled with its first words (or "New thread").
+  dashed card at the bottom of its project's _Needs you_ lane, below every request (newest draft
+  first), titled with its first words (or "New thread"). Drafts count nowhere: not in lane or
+  swimlane counts, the strip, the thread shortcuts, or a project's place among the swimlanes.
   It opens the draft on the stage; Discard (hover, or its menu) is upstream's, with Undo. Draft
   cards follow the project filter (the draft on stage stays), step aside while searching, and
   stay out of the thread shortcuts and the strip. Moving a draft into a project that has one
@@ -604,6 +606,10 @@ Add new entries at the bottom: date, decision, reason.
   user opens on purpose does not bring back the "New thread in…" step dropped on 2026-11-29.
 - **2026-11-30** The draft on stage keeps its project's swimlane even when the project has no
   threads. Reason: otherwise a draft in a new project has no place on the board.
+- **2026-11-30** Drafts move from _Working_ to the bottom of _Needs you_, and count nowhere.
+  Supersedes the 2026-11-30 (PO) entry that put them in _Working_. Reason: nothing runs for a
+  draft, it waits on you; below the requests and out of the counts, an old draft never outranks
+  a blocked agent or inflates "needs you".
 
 ## Prior art (upstream, all closed)
 

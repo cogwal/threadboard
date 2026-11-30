@@ -138,6 +138,25 @@ describe("buildBoardSwimlanes", () => {
     expect(swimlanes[2]!.lanes).toEqual({ needs: [], working: [], unread: [], done: [] });
   });
 
+  it("puts drafts below every request in Needs you, newest draft first, without ranking the project", () => {
+    const draft = (minute: number) => ({
+      ...card("alpha", "needs", minute),
+      kind: "draft" as const,
+    });
+    const swimlanes = buildBoardSwimlanes(
+      [group("alpha"), group("beta")],
+      [draft(1), draft(5), card("alpha", "needs", 9), card("beta", "needs", 3)],
+    );
+    expect(swimlanes.map((swimlane) => swimlane.group.projectKey)).toEqual(["alpha", "beta"]);
+    expect(ids(swimlanes[0]!.lanes.needs)).toEqual(["alpha-9", "alpha-5", "alpha-1"]);
+    // A project whose Needs you holds only a draft keeps its sidebar place.
+    expect(
+      buildBoardSwimlanes([group("beta"), group("alpha")], [draft(1), card("beta", "done", 3)]).map(
+        (swimlane) => swimlane.group.projectKey,
+      ),
+    ).toEqual(["beta", "alpha"]);
+  });
+
   it("drops cards whose project is not in any group", () => {
     expect(buildBoardSwimlanes([group("alpha")], [card("stray", "done", 1)])).toEqual([]);
   });

@@ -10,13 +10,13 @@ import {
 } from "../../composerDraftStore";
 import { useDraftTerminalLabels, useSidebarDrafts } from "../sidebar/SidebarDraftBlock";
 
-/** An unsent draft's card: dashed, in the Working lane of its project. */
+/** An unsent draft's card: dashed, at the bottom of its project's Needs-you lane. */
 export interface BoardDraftEntry {
   readonly kind: "draft";
   readonly draftId: DraftId;
   readonly threadId: ThreadId;
   readonly thread: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId };
-  readonly lane: "working";
+  readonly lane: "needs";
   readonly activityAt: string;
   /** The draft's first words; null when it holds only attachments or a terminal. */
   readonly title: string | null;
@@ -55,7 +55,7 @@ export function useBoardDrafts(stageDraftId: string | null): ReadonlyArray<Board
         draftId,
         threadId: session.threadId,
         thread: { environmentId: session.environmentId, projectId: session.projectId },
-        lane: "working" as const,
+        lane: "needs" as const,
         activityAt: session.createdAt,
         title: titles[index] ?? null,
       },
