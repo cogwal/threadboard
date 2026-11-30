@@ -16,7 +16,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import type { BoardCard, BoardLane } from "./threadBoard.logic";
 
-const board = vi.hoisted(() => ({ cards: [] as BoardCard[] }));
+const board = vi.hoisted(() => ({
+  cards: [] as BoardCard[],
+  projects: ["alpha", "beta"] as string[],
+}));
+const openPalette = vi.hoisted(() => vi.fn());
 const newThread = vi.hoisted(() => vi.fn());
 const visitThread = vi.hoisted(() => vi.fn());
 
@@ -26,13 +30,17 @@ vi.mock(import("./useBoardCards"), () => ({
 }));
 vi.mock(import("../../hooks/useSidebarProjectGroups"), () => ({
   useSidebarProjectGroups: (() =>
-    ["alpha", "beta"].map((project) => ({
+    board.projects.map((project) => ({
       projectKey: project,
       displayName: project[0]!.toUpperCase() + project.slice(1),
       environmentId: "env",
       id: project,
       memberProjectRefs: [projectRef(project)],
     }))) as never,
+}));
+vi.mock(import("../../commandPaletteBus"), async (original) => ({
+  ...(await original()),
+  openCommandPalette: openPalette,
 }));
 // The keybindings the thread shortcuts and the dispatcher read, settable per test.
 vi.mock(import("../../state/server"), async (original) => {
@@ -54,6 +62,8 @@ vi.mock(import("../../hooks/useThreadActions"), async (original) => ({
 vi.mock(import("./ThreadBoardCardActions"), () => ({
   ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
 }));
+// The card menu is upstream's (ThreadBoardCardMenu.browser.test.tsx).
+vi.mock(import("./ThreadBoardCardMenu"), () => ({ ThreadBoardCardMenu: () => null }));
 vi.mock(import("./ThreadBoardShelves"), () => ({
   ThreadBoardShelves: (() => null) as never,
   ThreadBoardMenu: (() => null) as never,
@@ -69,6 +79,7 @@ import { useRightPanelStore } from "../../rightPanelStore";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
+import { useBoardCardMenu } from "./boardCardMenu";
 import { useBoardLevels } from "./boardLevels";
 import { markArriving } from "./boardStage";
 import { BOARD_VIEW_KEY, readStoredBoardView, useBoardView } from "./boardViewStore";
@@ -720,6 +731,150 @@ describe("ThreadBoardPage", () => {
       <ThreadBoardPage placement="hidden" strip stageCardKey="env:open" inert={false} />,
     );
     expect(screen.container.querySelectorAll("[data-strip-mark]")).toHaveLength(3);
+  });
+
+  it("clears the filter from the count of threads that need you elsewhere", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    useBoardView.setState({ projectFilter: ["alpha"] });
+    board.cards = [card("a", "alpha", "working"), card("b", "beta", "needs")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "1 needs you elsewhere" }));
+    await expect.element(openButton("b")).toBeVisible();
+    expect(readStoredBoardView().projectFilter).toEqual([]);
+    expect(screen.getByText("Showing Alpha").query()).toBeNull();
+  });
+
+  it("moves the card on stage into Needs you as soon as it waits on you", async () => {
+    await page.viewport(1440, 900);
+    board.cards = [card("a", "alpha", "working"), card("b", "alpha", "working")];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    expect(laneOf("a")).toBe("working");
+
+    // An approval arrives: the card moves, and the Needs-you count includes it.
+    board.cards = [card("a", "alpha", "needs"), card("b", "alpha", "working")];
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    expect(laneOf("a")).toBe("needs");
+    const laneHeads = screen.container.querySelector("[data-board-scroll] .sticky");
+    expect(laneHeads!.textContent).toContain("Needs you1");
+
+    // Answered from the stage: it stays until you leave, so nothing moves under your eyes.
+    board.cards = [card("a", "alpha", "working"), card("b", "alpha", "working")];
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    expect(laneOf("a")).toBe("needs");
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(laneOf("a")).toBe("working");
+  });
+
+  it("takes the narrow header on a full board below 1024px, with every control in reach", async () => {
+    await page.viewport(900, 800);
+    board.cards = [card("a", "alpha", "working")];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const search = screen.getByRole("searchbox", { name: "Search threads on the board" });
+    await expect.element(search).toHaveAttribute("placeholder", "Search");
+    await expect.element(screen.getByRole("button", { name: "Filter projects" })).toBeVisible();
+    expect(screen.getByText("Projects").query()).toBeNull();
+
+    await page.viewport(1024, 800);
+    await expect.element(search).toHaveAttribute("placeholder", "Search threads");
+    await expect.element(screen.getByText("Projects")).toBeVisible();
+  });
+
+  it("offers to add a project when there is none to work in", async () => {
+    await page.viewport(1440, 900);
+    openPalette.mockClear();
+    board.cards = [];
+    board.projects = [];
+    using _projects = { [Symbol.dispose]: () => void (board.projects = ["alpha", "beta"]) };
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    await expect
+      .element(screen.getByText("Add a project to start your first thread."))
+      .toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Add project" }));
+    expect(openPalette).toHaveBeenCalledExactlyOnceWith({ open: "add-project" });
+  });
+
+  it("keeps swimlanes in place while you work on the board, and sorts them when you leave", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    const view = (placement: "beside" | "full") => (
+      <div className="flex">
+        <ThreadBoardPage placement={placement} stageCardKey={null} inert={false} />
+        <button type="button">Elsewhere</button>
+      </div>
+    );
+    const quiet = [card("a", "alpha", "working"), card("b", "beta", "working")];
+    const betaWaits = [card("a", "alpha", "working"), card("b", "beta", "needs")];
+    board.cards = quiet;
+    await using screen = await render(view("beside"));
+    const order = () =>
+      [...screen.container.querySelectorAll("[data-board-scroll] section[aria-label]")].map(
+        (swimlane) => swimlane.getAttribute("aria-label"),
+      );
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    expect(order()).toEqual(["Alpha", "Beta"]);
+
+    // The pointer is over the board.
+    await userEvent.hover(openButton("a"));
+    board.cards = betaWaits;
+    await screen.rerender(view("beside"));
+    expect(order()).toEqual(["Alpha", "Beta"]);
+    await userEvent.hover(elsewhere);
+    await expect.poll(order).toEqual(["Beta", "Alpha"]);
+
+    // A card has focus, also once it has left the board (settled, say).
+    board.cards = quiet;
+    await screen.rerender(view("beside"));
+    expect(order()).toEqual(["Alpha", "Beta"]);
+    (openButton("a").element() as HTMLElement).focus();
+    board.cards = [card("c", "alpha", "working"), card("b", "beta", "needs")];
+    await screen.rerender(view("beside"));
+    expect(order()).toEqual(["Alpha", "Beta"]);
+    (elsewhere.element() as HTMLElement).focus();
+    await expect.poll(order).toEqual(["Beta", "Alpha"]);
+
+    // The board changing level sorts them whatever you are doing.
+    board.cards = quiet;
+    await screen.rerender(view("beside"));
+    await userEvent.hover(openButton("a"));
+    board.cards = betaWaits;
+    await screen.rerender(view("beside"));
+    expect(order()).toEqual(["Alpha", "Beta"]);
+    await screen.rerender(view("full"));
+    expect(order()).toEqual(["Beta", "Alpha"]);
+  });
+
+  it("holds the swimlanes while a card's menu is open", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    using _menu = {
+      [Symbol.dispose]: () => useBoardCardMenu.setState({ request: null, rename: null }),
+    };
+    useBoardCardMenu.setState({ request: { id: 1 } as never });
+    board.cards = [card("a", "alpha", "working"), card("b", "beta", "working")];
+    const view = () => <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />;
+    await using screen = await render(view());
+    const order = () =>
+      [...screen.container.querySelectorAll("[data-board-scroll] section[aria-label]")].map(
+        (swimlane) => swimlane.getAttribute("aria-label"),
+      );
+    board.cards = [card("a", "alpha", "working"), card("b", "beta", "needs")];
+    await screen.rerender(view());
+    expect(order()).toEqual(["Alpha", "Beta"]);
+    useBoardCardMenu.setState({ request: null });
+    await expect.poll(order).toEqual(["Beta", "Alpha"]);
   });
 
   it("shows everything when none of the stored projects exists", async () => {
