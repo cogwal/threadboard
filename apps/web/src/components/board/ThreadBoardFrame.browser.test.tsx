@@ -27,6 +27,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { registerCommands } from "../../shortcuts/dispatcher";
+import { useTerminalUiStateStore } from "../../terminalUiStateStore";
 import { setBoardFlyoutOpen, setThreadFocus, useBoardLevels } from "./boardLevels";
 
 const boardRender = vi.hoisted(() => vi.fn());
@@ -47,10 +48,15 @@ vi.mock(import("./ThreadBoardPage"), () => ({
     return (
       <>
         {props.strip ? (
-          <nav aria-label="Folded board" data-stage-card={props.stageCardKey ?? ""} />
+          <nav
+            aria-label="Folded board"
+            data-board-strip=""
+            data-stage-card={props.stageCardKey ?? ""}
+          />
         ) : null}
         <section
           aria-label="Board"
+          data-board-surface=""
           data-placement={props.placement}
           data-stage-card={props.stageCardKey ?? ""}
           inert={props.inert}
@@ -1061,6 +1067,19 @@ describe("N for a new thread", () => {
     expect(startBoardThread).not.toHaveBeenCalled();
   });
 
+  it("starts from the board or nowhere, never from inside the stage", async () => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    await using screen = await renderFrame(THREAD_PATH);
+    // Typing "no, …" with focus on the transcript or a chat control is not a new thread.
+    (screen.getByRole("button", { name: "Plain" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("n");
+    expect(startBoardThread).not.toHaveBeenCalled();
+    (screen.getByRole("button", { name: "Card of thread 2" }).element() as HTMLElement).focus();
+    await userEvent.keyboard("n");
+    expect(startBoardThread).toHaveBeenCalledOnce();
+  });
+
   it("opens one, not upstream's project picker, with the new-thread shortcut", async () => {
     await page.viewport(1280, 800);
     using _started = started();
@@ -1069,6 +1088,36 @@ describe("N for a new thread", () => {
     blurFocus();
     press({ key: "n", code: "KeyN", ctrlKey: true });
     expect(startBoardThread).toHaveBeenCalledExactlyOnceWith(screen.router);
+  });
+
+  it("leaves the new-thread shortcut to the terminal's binding on it, Settings and the palette", async () => {
+    await page.viewport(1280, 800);
+    using _started = started();
+    using _bindings = useKeybindings([
+      { key: "ctrl+n", command: "chat.new" },
+      { key: "ctrl+n", command: "terminal.new", when: "terminalOpen" },
+    ]);
+    const terminals = useTerminalUiStateStore.getState();
+    terminals.setTerminalOpen(THREAD_REF, true);
+    using _terminal = {
+      [Symbol.dispose]: () => useTerminalUiStateStore.getState().setTerminalOpen(THREAD_REF, false),
+    };
+    await using screen = await renderFrame(THREAD_PATH);
+    blurFocus();
+    press({ key: "n", code: "KeyN", ctrlKey: true });
+    expect(startBoardThread).not.toHaveBeenCalled();
+
+    useTerminalUiStateStore.getState().setTerminalOpen(THREAD_REF, false);
+    {
+      using _palette = inject("<div data-command-palette><button>Palette</button></div>");
+      press({ key: "n", code: "KeyN", ctrlKey: true });
+    }
+    expect(startBoardThread).not.toHaveBeenCalled();
+    await screen.router.navigate({ to: "/settings/general" });
+    await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));
+    blurFocus();
+    press({ key: "n", code: "KeyN", ctrlKey: true });
+    expect(startBoardThread).not.toHaveBeenCalled();
   });
 
   it("leaves N to Settings, the palette and popups", async () => {

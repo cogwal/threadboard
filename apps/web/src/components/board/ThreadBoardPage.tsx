@@ -384,6 +384,8 @@ export function ThreadBoardPage(props: {
         {...workspaceAreaProps("board", 0, gt("Board", { $context: "the thread board" }))}
         // Over the work it is modal: the stage behind it is inert (ThreadBoardFrame).
         role={flyout ? "dialog" : "region"}
+        // N starts a thread from here (ThreadBoardFrame), not from inside the stage.
+        data-board-surface=""
         aria-modal={flyout ? true : undefined}
         data-board-flyout={flyout ? "" : undefined}
         style={flyout ? FLYOUT_HEADER_INSET : undefined}

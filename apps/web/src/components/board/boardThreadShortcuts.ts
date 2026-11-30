@@ -28,6 +28,8 @@ export function registerBoardThreadShortcuts(read: () => BoardThreadShortcutStat
   const go =
     (pick: (state: BoardThreadShortcutState) => string | null): CommandHandler =>
     (event) => {
+      // A held key would race through threads, marking each Unread one read on the way.
+      if (event.repeat) return false;
       const state = read();
       const target = pick(state);
       if (target === null) return false;

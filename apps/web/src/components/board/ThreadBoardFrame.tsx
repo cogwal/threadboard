@@ -20,6 +20,7 @@ import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { registerCommands } from "../../shortcuts/dispatcher";
+import { threadShortcutContext } from "../Sidebar.logic";
 import { isAppModalPage } from "../sidebar/mainAppLocation";
 import { useProjects } from "../../state/entities";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
@@ -471,8 +472,9 @@ function registerBoardFlyoutKey(router: AnyRouter): () => void {
 
 /**
  * N (by its key, on any layout) and upstream's "chat.new" open a draft at once (startBoardThread).
- * N is captured so the chat's type-to-focus does not take it, and gives way like B does. This
- * "chat.new" scope is newer than upstream's (chatRouteCommands), so it wins.
+ * N works from the board, the strip or nowhere (never from inside the stage), is captured so the
+ * chat's type-to-focus does not take it, and gives way like B. This "chat.new" scope is newer
+ * than upstream's (chatRouteCommands), so it wins.
  */
 function registerNewThreadKey(router: AnyRouter): () => void {
   const onModalPage = () => router.state.matches.some((match) => isAppModalPage(match.pathname));
@@ -484,6 +486,7 @@ function registerNewThreadKey(router: AnyRouter): () => void {
         onKeyDown: (event) => {
           if (event.repeat || composing(event) || surfaceShortcutKey(event) !== "n") return false;
           if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+          if (!onBoardOrNowhere(event.target)) return false;
           if (isEditableFocused(event.target) || keyBelongsElsewhere(event)) return false;
           if (keybindingClaims(event) || surfaceLauncherClaims("n")) return false;
           if (onModalPage()) return false;
@@ -501,12 +504,26 @@ function registerNewThreadKey(router: AnyRouter): () => void {
           startBoardThread(router);
         },
       },
-      { when: () => !onModalPage() && !isCommandPaletteOpen() },
+      {
+        when: () => !onModalPage() && !isCommandPaletteOpen(),
+        // Upstream's when-clause context, so a binding shared with the terminal still yields.
+        context: () => threadShortcutContext(readStageThreadRef(router)),
+      },
     ),
   ];
   return () => {
     for (const dispose of disposers) dispose();
   };
+}
+
+function onBoardOrNowhere(target: EventTarget | null): boolean {
+  if (!(target instanceof Element) || target === document.body) return true;
+  return target.closest("[data-board-surface], [data-board-strip]") !== null;
+}
+
+function readStageThreadRef(router: AnyRouter): ScopedThreadRef | null {
+  const target = readStageTarget(router);
+  return target === null ? null : readStagePanelThreadRef(target);
 }
 
 /** The board is folded away: to the strip, or off a narrow window. */

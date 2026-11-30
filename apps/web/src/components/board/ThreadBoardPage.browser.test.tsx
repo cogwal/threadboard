@@ -66,6 +66,7 @@ vi.mock(import("./ThreadBoardUtilities"), () => ({
 import { ThreadBoardPage } from "./ThreadBoardPage";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useBoardLevels } from "./boardLevels";
 import { markArriving } from "./boardStage";
@@ -311,6 +312,89 @@ describe("ThreadBoardPage", () => {
     expect(shown()).toBe(`/env/${order[2]}`);
   });
 
+  it("leaves held, palette and model picker thread shortcuts alone, and lets go on unmount", async () => {
+    await page.viewport(1440, 900);
+    using _bindings = useKeybindings([{ key: "ctrl+j", command: "thread.next" }]);
+    board.cards = [card("a", "alpha", "needs", 1), card("b", "alpha", "needs", 2)];
+    const screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const shown = () => screen.router!.history.location.pathname;
+    const next = (init: KeyboardEventInit = {}) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "j",
+          code: "KeyJ",
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
+      );
+    next({ repeat: true });
+    {
+      using _palette = inject("<div data-command-palette></div>");
+      next();
+    }
+    {
+      const unregister = registerModelPickerContent();
+      using _picker = { [Symbol.dispose]: unregister };
+      next();
+    }
+    expect(shown()).toBe("/");
+    next();
+    await vi.waitFor(() => expect(shown()).toBe("/env/a"));
+
+    await screen.unmount();
+    await screen.router!.navigate({ to: "/" });
+    next();
+    expect(shown()).toBe("/");
+    await screen[Symbol.asyncDispose]();
+  });
+
+  it("walks only the board you see: search, the project filter and collapsed swimlanes leave threads out", async () => {
+    await page.viewport(1440, 900);
+    using _bindings = useKeybindings([{ key: "ctrl+j", command: "thread.next" }]);
+    board.cards = [
+      card("alpha-1", "alpha", "needs", 1),
+      card("beta-1", "beta", "needs", 2),
+      card("alpha-2", "alpha", "needs", 3),
+    ];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const shown = () => screen.router!.history.location.pathname;
+    await userEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
+    blurAll();
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await vi.waitFor(() => expect(shown()).toBe("/env/beta-1"));
+    await userEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
+
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search threads on the board" }),
+      "alpha-2",
+    );
+    blurAll();
+    await screen.rerender(
+      <ThreadBoardPage placement="beside" stageCardKey="env:beta-1" inert={false} />,
+    );
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await vi.waitFor(() => expect(shown()).toBe("/env/alpha-2"));
+  });
+
+  it("walks only the projects the filter shows", async () => {
+    await page.viewport(1440, 900);
+    using _view = freshBoardView();
+    useBoardView.setState({ projectFilter: ["beta"] });
+    using _bindings = useKeybindings([{ key: "ctrl+j", command: "thread.next" }]);
+    board.cards = [card("alpha-1", "alpha", "needs", 1), card("beta-1", "beta", "needs", 2)];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    await userEvent.keyboard("{Control>}j{/Control}");
+    await vi.waitFor(() => expect(screen.router!.history.location.pathname).toBe("/env/beta-1"));
+  });
+
   it("comes back where the full board was scrolled after a narrow window's stage, ringing a new card", async () => {
     await page.viewport(800, 600);
     board.cards = Array.from({ length: 24 }, (_, index) =>
@@ -547,6 +631,16 @@ describe("ThreadBoardPage", () => {
     expect(readStoredBoardView()).toEqual({ projectFilter: [], collapsedProjects: [] });
   });
 });
+
+const blurAll = () => (document.activeElement as HTMLElement | null)?.blur();
+
+/** Puts `html` in the page until disposed. */
+function inject(html: string): Disposable {
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  document.body.append(host);
+  return { [Symbol.dispose]: () => host.remove() };
+}
 
 function useKeybindings(rules: Parameters<typeof compileResolvedKeybindingsConfig>[0]): Disposable {
   // Writable here: the mock above replaces the derived atom with a plain one.
