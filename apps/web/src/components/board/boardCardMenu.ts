@@ -11,6 +11,8 @@ export interface BoardCardMenuRequest {
   readonly threadRef: ScopedThreadRef;
   /** The visit "Mark read" records; null on a card that is not unread. */
   readonly markReadAt: string | null;
+  /** The menu also offers the pending approval's other options. */
+  readonly awaitingApproval: boolean;
   readonly position: { readonly x: number; readonly y: number };
   readonly source: ContextMenuSource;
 }
@@ -44,6 +46,7 @@ export function openBoardCardMenu(
       cardKey: boardCardKey(card),
       threadRef: scopeThreadRef(card.thread.environmentId, card.thread.id),
       markReadAt: card.lane === "unread" ? resolveBoardSeenAt(card) : null,
+      awaitingApproval: card.status === "approval",
       position,
       source,
     },
