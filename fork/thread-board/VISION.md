@@ -121,18 +121,27 @@ board, a thread and its tools share the window, 2026-11-28);
 - **New thread** opens the draft composer on the stage right away, the same from every way in:
   the board's New thread, the strip's +, the + on a swimlane's header (on hover or focus), **N**,
   upstream's new-thread shortcut (⌘N) and the command palette. The project is preselected: the
-  swimlane's for its +, else the project of the thread or draft on stage, else the last one
-  used, else the first. Upstream's project picker in the draft ("What should we build in …?")
-  changes it before sending, text and all. Model, worktree and `t3.json` defaults are upstream's
-  draft flow. Sending keeps you in the new thread; its card appears in the board beside it,
-  scrolls into view and rings once.
+  swimlane's for its + (the group's member nearest the project on stage, like upstream's folder
+  +), else the project of the thread or draft on stage, else the last one used, else the first;
+  never an archived one (with nothing open, the palette asks). Upstream's project picker in the
+  draft ("What should we build in …?") changes it before sending, text and all. Model, worktree
+  and `t3.json` defaults are upstream's draft flow. New thread on the empty draft already open
+  focuses its composer. Sending keeps you in the new thread; its card appears in the board beside
+  it, scrolls into view and rings once.
+- **Drafts:** an unsent draft with text (the ones upstream keeps for its sidebar rows) is a
+  dashed card in its project's _Working_ lane, titled with its first words (or "New thread").
+  It opens the draft on the stage; Discard (hover, or its menu) is upstream's, with Undo. Draft
+  cards follow the project filter (the draft on stage stays), step aside while searching, and
+  stay out of the thread shortcuts and the strip. Moving a draft into a project that has one
+  keeps both.
 - **Read state while open:** an Unread card you open stays in _Unread_ (without its dot) while
   it is on the stage, and moves to _Done_ when you leave it. More generally, the card on stage
   keeps the lane it had when you opened it until you leave it, so lanes never jump under you.
 - **Pages:** Pull requests, Issues and Workflows open on the stage beside the board, from every
   way in (the board's header and menu, the command palette, links in a thread); the close button
-  and Esc go back to the board. Settings and Usage stay upstream's modal over the board and the
-  stage, which keep their place behind it.
+  and Esc go back to the board (a focused field lets go of the first Esc, an open issue panel
+  closes first). Settings and Usage stay upstream's modal over the board and the stage, which keep
+  their place behind it.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
   sidebar order; collapsible, remembered per device; hidden when empty), crossed with four
   **lanes** (columns): _Needs you_ → _Working_ → _Unread_ → _Done_.
@@ -168,12 +177,14 @@ board, a thread and its tools share the window, 2026-11-28);
   Unread card), copy path, archive, delete and the rest. Stop lives in the thread view.
 - **Keyboard:** arrows move between cards on the board (up/down walk a lane across projects),
   Enter opens, Esc steps back a level, B toggles the board over the work while it is folded,
-  N starts a new thread. Letter shortcuts are ignored while typing and give way to any
-  keybinding on the key. Upstream's next/previous thread and jump-to-thread shortcuts (⌘⇧] ⌘⇧[,
-  ⌘1–9 on desktop, or the user's own bindings) walk the board in **attention order**: Needs you
-  (oldest wait first), then Unread, Working and Done (newest first), each across projects;
-  snoozed and settled threads are skipped. From a draft, a page or the board, next starts at the
-  top and previous at the bottom.
+  N starts a new thread (only with focus on the board, the strip or nothing; never from inside
+  the stage, so typing "no, …" on the transcript stays a letter). Letter shortcuts are ignored
+  while typing and give way to any keybinding on the key. Upstream's next/previous thread and
+  jump-to-thread shortcuts (⌘⇧] ⌘⇧[, ⌘1–9 on desktop, or the user's own bindings) walk the board
+  you see in **attention order**: Needs you (oldest wait first), then Unread, Working and Done
+  (newest first), each across projects; snoozed, settled, filtered-out and searched-out threads
+  and collapsed swimlanes are skipped, and a held key does not repeat. From a draft, a page or
+  the board, next starts at the top and previous at the bottom.
 - **Live:** cards slide to their new lane once (short FLIP transition) and flash once.
   Nothing animates continuously.
 
@@ -471,10 +482,21 @@ Add new entries at the bottom: date, decision, reason.
   Done. Unread comes before Working, unlike the lanes, because a finished turn wants you and a
   running one does not. Reason: the commands lived in the sidebar, so they did nothing with the
   board on.
-- **2026-11-29** (S3) Esc from Issues and Workflows goes back to the board, as upstream's Pull
-  requests page already did, after a field with text lets go. Overturns "pages keep their own
-  Esc" for those two; Settings and Usage keep theirs. Reason: Esc and the back arrow must work
-  from pages on a narrow window, and one rule at every width is less surprising.
+- **2026-11-29** (S3) Esc from Issues and Workflows goes back to the board, after a focused field
+  lets go. Overturns "pages keep their own Esc" for those two; Settings and Usage keep theirs.
+  Reason: Esc and the back arrow must work from pages on a narrow window, and one rule at every
+  width is less surprising.
+- **2026-11-30** (PO) With the board on, Esc on Pull requests also goes back to the board, not
+  back in history as upstream's does. Done by a board scope that consumes the key, so
+  `AppSidebarLayout.tsx` stays untouched. On every page a focused field takes the first Esc,
+  empty or not, and an open issue panel closes before the page does.
+- **2026-11-30** (PO) Unsent drafts show on the board as dashed cards in _Working_ (see
+  "Drafts"); clicking one opens it on the stage; Discard is upstream's. The strip has no draft
+  marks.
+- **2026-11-30** (PO) N starts a thread only with focus on the board, the strip or nothing, never
+  from inside the stage. The thread shortcuts walk the visible board (the filter, the search and
+  collapsed swimlanes leave threads out); "previous" not returning to an Unread thread you just
+  left (now in _Done_) is accepted.
 - **2026-11-29** (PO) Board cards don't follow upstream's customizable sidebar thread rows (new
   in the 2026-11-29 sync). Reason: the card has its own anatomy (see "Card"), and mirroring
   sidebar row settings would couple the board to fast-moving upstream code.

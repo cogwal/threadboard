@@ -96,6 +96,14 @@ apps/web/src/components/Sidebar.snooze.ts
 apps/web/src/components/threadActionMenu.logic.ts
 apps/web/src/hooks/useHandleNewThread.ts
 apps/web/src/components/chat/DraftHeroHeadline.tsx
+apps/web/src/components/Sidebar.tsx
+apps/web/src/components/sidebar/SidebarDraftBlock.tsx
+apps/web/src/sidebarProjectGrouping.ts
+apps/web/src/lib/moveDraftToProject.ts
+apps/web/src/lib/discardComposerDraft.ts
+apps/web/src/components/workflows/WorkflowDefinitionEditor.tsx
+apps/web/src/components/issue/IssueDetailPanel.tsx
+packages/shared/src/keybindings.ts
 apps/web/src/shortcuts/chatRouteCommands.ts
 apps/web/src/components/AppSidebarLayout.tsx
 packages/contracts/src/keybindings.ts
