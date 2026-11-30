@@ -1,25 +1,39 @@
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+// The approval row's layout depends on real styles.
+import "~/index.css";
+
+import {
+  EnvironmentId,
+  ProjectId,
+  ThreadId,
+  type ProviderApprovalOption,
+} from "@t3tools/contracts";
 import type { ReactNode } from "react";
+import { page } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 import type { BoardCard } from "./threadBoard.logic";
 
-// The card reads the thread's pending approval from its detail; this one hands it over.
-const pending = vi.hoisted(() => ({
-  approvals: [
-    {
-      requestId: "request-1",
-      requestKind: "command",
-      detail: "rm -rf build",
-      responseCapability: "live",
-    },
-  ],
-  userInputs: [],
-}));
+// The card reads the thread's pending approval from its detail; this one hands it over, the same
+// object until a test swaps it, like an atom.
+const pending = vi.hoisted(() => {
+  const requests = (options?: ReadonlyArray<ProviderApprovalOption>) => ({
+    approvals: [
+      {
+        requestId: "request-1",
+        requestKind: "command",
+        detail: "rm -rf build",
+        responseCapability: "live",
+        options,
+      },
+    ],
+    userInputs: [],
+  });
+  return { requests, value: requests() };
+});
 vi.mock(import("@effect/atom-react"), async (original) => ({
   ...(await original()),
-  useAtomValue: (() => pending) as never,
+  useAtomValue: (() => pending.value) as never,
 }));
 vi.mock(import("../../state/session"), async (original) => ({
   ...(await original()),
@@ -69,6 +83,61 @@ describe("ThreadBoardCard", () => {
       expect.arrayContaining(["Open Thread a", "Decline", "Approve"]),
     );
   });
+
+  // The longest pairs of the app's languages, and the longest a provider sends.
+  it.each([
+    ["Decline", "Approve"],
+    ["Ablehnen", "Genehmigen"],
+    ["Отклонить", "Разрешить"],
+    ["Deny", "Allow once"],
+  ])(
+    "on a narrow card, shows %s and %s whole on one row and leaves the ⋯ to the card menu",
+    async (decline, approve) => {
+      await page.viewport(1440, 900);
+      pending.value = pending.requests([
+        { decision: "cancel", label: "Cancel" },
+        { decision: "decline", label: decline },
+        { decision: "accept", label: approve },
+      ]);
+      using _options = { [Symbol.dispose]: () => void (pending.value = pending.requests()) };
+      const container = document.body.appendChild(document.createElement("div"));
+      // The card in the board's flyout; beside the stage it is a little wider.
+      container.style.width = "188px";
+      await using screen = await render(
+        <ThreadBoardCard
+          card={approvalCard}
+          cardKey="env:a"
+          lane="needs"
+          onStage={false}
+          tabStop
+          onOpen={() => {}}
+          onFocus={() => {}}
+        />,
+        { container },
+      );
+      const buttons = [decline, approve].map(
+        (name) => screen.getByRole("button", { name, exact: true }).element() as HTMLElement,
+      );
+      for (const button of buttons) {
+        for (const element of [button, button.querySelector("span")!]) {
+          expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+        }
+      }
+      const [first, second] = buttons.map((button) => button.getBoundingClientRect());
+      expect(second!.top).toBe(first!.top);
+      const card = container.querySelector("article")!.getBoundingClientRect();
+      expect(second!.right).toBeLessThanOrEqual(card.right);
+      const more = screen.getByRole("button", { name: "More approval options" });
+      expect(more.query()).toBeNull();
+
+      // A wide card keeps the ⋯, on the same row.
+      container.style.width = "300px";
+      await expect.element(more).toBeVisible();
+      expect(more.element().getBoundingClientRect().top).toBe(
+        buttons[0]!.getBoundingClientRect().top,
+      );
+    },
+  );
 
   it("shows Queued while a follow-up waits behind the running turn", async () => {
     const working = {

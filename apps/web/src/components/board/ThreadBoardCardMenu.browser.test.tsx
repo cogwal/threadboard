@@ -11,13 +11,49 @@ const menu = vi.hoisted(() => ({
   run: vi.fn(),
   visit: vi.fn(),
   updateMetadata: vi.fn(),
+  respond: vi.fn(),
+  confirm: vi.fn(),
   canOperate: true,
   running: false,
 }));
 
 vi.mock(import("../../localApi"), async (original) => ({
   ...(await original()),
-  readLocalApi: (() => ({ contextMenu: { show: menu.show, close: () => {} } })) as never,
+  readLocalApi: (() => ({
+    contextMenu: { show: menu.show, close: () => {} },
+    dialogs: { confirm: menu.confirm },
+  })) as never,
+}));
+// An approval card and its menu read the pending request from the thread's detail.
+vi.mock(import("../../state/threads"), async (original) => {
+  const actual = await original();
+  const requests = Atom.make({
+    approvals: [
+      {
+        requestId: "request-1",
+        requestKind: "command",
+        detail: "rm -rf build",
+        responseCapability: "live",
+        options: [
+          { decision: "decline", label: "Deny" },
+          { decision: "acceptForSession", label: "Allow for this thread", warning: "Careful" },
+          { decision: "cancel", label: "Cancel" },
+          { decision: "accept", label: "Allow once" },
+        ],
+      },
+    ],
+    userInputs: [],
+  });
+  return {
+    ...actual,
+    environmentThreadDetails: {
+      ...actual.environmentThreadDetails,
+      pendingRequestsAtom: (() => requests) as never,
+    },
+  };
+});
+vi.mock(import("../../state/use-atom-command"), () => ({
+  useAtomCommand: (() => menu.respond) as never,
 }));
 // Upstream's hook builds and runs the menu; this stand-in lists its real items.
 vi.mock(import("../../hooks/useThreadActionMenu"), async () => {
@@ -88,10 +124,10 @@ import { ThreadBoardCardMenu } from "./ThreadBoardCardMenu";
 
 const COMPLETED_AT = "2026-11-29T10:00:00.000Z";
 
-function card(lane: BoardLane): BoardCard {
+function card(lane: BoardLane, status: BoardCard["status"] = "ready"): BoardCard {
   return {
     lane,
-    status: "ready",
+    status,
     activityAt: COMPLETED_AT,
     thread: {
       id: ThreadId.make("a"),
@@ -107,13 +143,17 @@ function card(lane: BoardLane): BoardCard {
 }
 
 /** The board's card in a lane (keyed by it, so a lane change remounts it) with the one menu. */
-function Board(props: { lane: BoardLane | null; onOpen?: () => void }) {
+function Board(props: {
+  lane: BoardLane | null;
+  status?: BoardCard["status"];
+  onOpen?: () => void;
+}) {
   return (
     <>
       {props.lane === null ? null : (
         <ThreadBoardCard
           key={props.lane}
-          card={card(props.lane)}
+          card={card(props.lane, props.status)}
           cardKey="env:a"
           lane={props.lane}
           onStage={false}
@@ -145,6 +185,8 @@ function freshMenu(): Disposable {
     menu.run.mockReset();
     menu.visit.mockReset();
     menu.updateMetadata.mockReset().mockResolvedValue(AsyncResult.success(undefined));
+    menu.respond.mockReset().mockResolvedValue(AsyncResult.success(undefined));
+    menu.confirm.mockReset().mockResolvedValue(true);
     menu.canOperate = true;
     menu.running = false;
     useBoardCardMenu.setState({ request: null, rename: null });
@@ -180,6 +222,43 @@ describe("ThreadBoardCard menu", () => {
     expect(shownIds()).toContain("mark-read");
     expect(shownIds()).not.toContain("mark-unread");
     expect(menu.run).not.toHaveBeenCalled();
+  });
+
+  it("answers an approval with its other options, asking first about a warned one", async () => {
+    using _menu = freshMenu();
+    await using _screen = await render(<Board lane="needs" status="approval" />);
+    menu.show.mockResolvedValueOnce("approval:cancel");
+    await userEvent.click(openButton(), { button: "right" });
+
+    await expect
+      .poll(() => menu.respond.mock.calls)
+      .toEqual([
+        [
+          {
+            environmentId: "env",
+            input: { threadId: "a", requestId: "request-1", decision: "cancel" },
+          },
+        ],
+      ]);
+    // Decline and Approve stay on the card.
+    expect((menu.show.mock.lastCall![0] as ReadonlyArray<ContextMenuItem>)[0]).toMatchObject({
+      id: "approval-options",
+      label: "More approval options",
+      children: [
+        { id: "approval:acceptForSession", label: "Allow for this thread" },
+        { id: "approval:cancel", label: "Cancel" },
+      ],
+    });
+    expect(menu.confirm).not.toHaveBeenCalled();
+    await expect.poll(() => useBoardCardMenu.getState().request).toBeNull();
+
+    menu.respond.mockClear();
+    menu.confirm.mockResolvedValueOnce(false);
+    menu.show.mockResolvedValueOnce("approval:acceptForSession");
+    await userEvent.click(openButton(), { button: "right" });
+    await expect.poll(() => menu.confirm.mock.calls).toEqual([["Allow for this thread\nCareful"]]);
+    await expect.poll(() => useBoardCardMenu.getState().request).toBeNull();
+    expect(menu.respond).not.toHaveBeenCalled();
   });
 
   it("says why a running thread cannot be archived", async () => {
