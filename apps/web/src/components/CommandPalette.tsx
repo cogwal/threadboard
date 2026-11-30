@@ -306,6 +306,7 @@ import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
 const NEW_THREAD_IN_GROUP = "projects";
+const NEW_THREAD_IN_ADD_GROUP = "projects:add";
 const latestDraftProjectOpen = new Map<DraftId, symbol>();
 
 /** The submenu an open intent starts in; its groups resolve while rendering. */
@@ -1984,13 +1985,30 @@ function OpenCommandPaletteDialog(props: {
         ? addProjectEntryGroups()
         : currentView?.groups[0]?.value === NEW_THREAD_IN_GROUP
           ? [
+              // Fork: with the board on, a thread can start in a new project from here.
+              ...(threadBoardEnabled
+                ? [
+                    {
+                      value: NEW_THREAD_IN_ADD_GROUP,
+                      label: "",
+                      items: actionItems.filter(
+                        (item) =>
+                          item.value === "action:new-project" ||
+                          item.value === addProjectAction.value,
+                      ),
+                    },
+                  ]
+                : []),
               {
                 value: NEW_THREAD_IN_GROUP,
                 label: gt("Projects"),
                 // Every project archived and no "No project" home leaves only adding one.
-                items: projectThreadItems.length > 0 ? projectThreadItems : [addProjectAction],
+                items:
+                  projectThreadItems.length > 0 || threadBoardEnabled
+                    ? projectThreadItems
+                    : [addProjectAction],
               },
-            ]
+            ].filter((group) => group.items.length > 0)
           : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem
             ? portForwardItem.groups
             : currentView?.groups[0]?.value === "themes"

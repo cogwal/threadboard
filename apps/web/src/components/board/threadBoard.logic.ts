@@ -187,13 +187,14 @@ export interface BoardSwimlane<G, C> {
 }
 
 /**
- * One swimlane per project group that has cards. Projects with a card in Needs you come first,
- * the rest keep the given (sidebar) order. Woken cards top their lane, the latest wake first.
- * Below them Needs you is a queue, oldest first; the other lanes show the newest first.
+ * One swimlane per project group that has cards or a project in `keep`. Needs-you projects first,
+ * then sidebar order. Woken cards top their lane, latest wake first; below them Needs you is a
+ * queue, oldest first, and the other lanes show the newest first.
  */
 export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends BoardSwimlaneCard>(
   groups: ReadonlyArray<G>,
   cards: ReadonlyArray<C>,
+  keep: ReadonlySet<string> = new Set(),
 ): ReadonlyArray<BoardSwimlane<G, C>> {
   const groupKeyByProject = new Map<string, string>();
   for (const group of groups) {
@@ -214,7 +215,11 @@ export function buildBoardSwimlanes<G extends BoardProjectGroup, C extends Board
   }
   const swimlanes: BoardSwimlane<G, C>[] = [];
   for (const group of groups) {
-    const lanes = lanesByGroup.get(group.projectKey);
+    const lanes =
+      lanesByGroup.get(group.projectKey) ??
+      (group.memberProjectRefs.some((ref) => keep.has(boardProjectRefKey(ref)))
+        ? { needs: [], working: [], unread: [], done: [] }
+        : undefined);
     if (lanes === undefined) continue;
     sortLanes(lanes);
     swimlanes.push({ group, lanes });

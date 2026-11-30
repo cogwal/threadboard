@@ -131,6 +131,10 @@ board, a thread and its tools share the window, 2026-11-28);
   and `t3.json` defaults are upstream's draft flow. New thread on the empty draft already open
   focuses its composer. Sending keeps you in the new thread; its card appears in the board beside
   it, scrolls into view and rings once.
+- **New thread in…:** the board's New thread is a split button. The button opens a draft as above;
+  its ▾ opens the palette's "New thread in…", which with the board on lists **New project** and
+  **Add project** (folder, new or clone) above the projects. Both end in a draft in the new
+  project. The draft's own picker lists "Add project" first.
 - **Drafts:** an unsent draft with text (the ones upstream keeps for its sidebar rows) is a
   dashed card in its project's _Working_ lane, titled with its first words (or "New thread").
   It opens the draft on the stage; Discard (hover, or its menu) is upstream's, with Undo. Draft
@@ -149,7 +153,8 @@ board, a thread and its tools share the window, 2026-11-28);
   their place and layout behind it. The window title follows the stage: on the board it is the
   app's name, not the last thread's.
 - **Layout:** one **swimlane per project** (rows; projects with Needs-you cards first, then
-  sidebar order; collapsible, remembered per device; hidden when empty), crossed with four
+  sidebar order; collapsible, remembered per device; hidden when empty, except the project of the
+  draft on stage, so a project without threads shows where the draft lands), crossed with four
   **lanes** (columns): _Needs you_ → _Working_ → _Unread_ → _Done_.
   A project filter and a text filter sit in the header. Swimlanes don't move while you work: with
   the pointer over the board, focus on a card or a card menu open, rows keep their places (new
@@ -592,6 +597,13 @@ Add new entries at the bottom: date, decision, reason.
   2026-11-29 naming decision: the installed profile and the macOS keychain entry are both
   named `threadboard`, so the rename moves neither. The stage label stays `Beta` internally, so
   upstream's contract is untouched.
+- **2026-11-30** Starting a thread in a new project: New thread becomes a split button whose ▾
+  opens the palette's "New thread in…", with New project and Add project on top (⌘K's list too,
+  with the board on); the draft picker lists Add project first. Setup stays in the palette's own
+  steps, not a new window. Reason: the board had no visible way to add a project; a chevron the
+  user opens on purpose does not bring back the "New thread in…" step dropped on 2026-11-29.
+- **2026-11-30** The draft on stage keeps its project's swimlane even when the project has no
+  threads. Reason: otherwise a draft in a new project has no place on the board.
 
 ## Prior art (upstream, all closed)
 

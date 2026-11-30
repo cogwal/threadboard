@@ -15,6 +15,7 @@ import {
 
 import { isElectron } from "~/env";
 import { openCommandPalette } from "../../commandPaletteBus";
+import { useComposerDraftStore } from "../../composerDraftStore";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -24,6 +25,7 @@ import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPane
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
+import { Group, GroupSeparator } from "../ui/group";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadBoardCard } from "./ThreadBoardCard";
@@ -96,7 +98,14 @@ export function ThreadBoardPage(props: {
   const [newKeyHint, setNewKeyHint] = useState(() => boardKeyFree("n"));
   const readNewKey = () => setNewKeyHint(boardKeyFree("n"));
   const { cards: boardCards, snoozed, settled } = useBoardThreads();
-  const boardDrafts = useBoardDrafts(props.stageDraftId ?? null);
+  const stageDraftId = props.stageDraftId ?? null;
+  const boardDrafts = useBoardDrafts(stageDraftId);
+  // The draft on stage keeps its project's swimlane, even an empty draft in a project with no
+  // threads yet (one just added), so you can see where it lands.
+  const stageDraftProjectKey = useComposerDraftStore((store) => {
+    const session = stageDraftId === null ? undefined : store.draftThreadsByThreadKey[stageDraftId];
+    return session === undefined ? null : boardProjectRefKey(session);
+  });
   const groups = useSidebarProjectGroups();
   const projectLabels = useBoardProjectLabels();
   const [query, setQuery] = useState("");
@@ -170,7 +179,6 @@ export function ThreadBoardPage(props: {
   const cards = needle
     ? scopedCards.filter((entry) => entry.thread.title.toLowerCase().includes(needle))
     : scopedCards;
-  const stageDraftId = props.stageDraftId ?? null;
   // Unsent drafts follow the filter (the one on stage stays) and step aside while searching,
   // like the sidebar's draft rows.
   const drafts = needle
@@ -182,7 +190,11 @@ export function ThreadBoardPage(props: {
           draft.draftId === stageDraftId,
       );
   const swimlanes = useSteadySwimlanes(
-    buildBoardSwimlanes<(typeof groups)[number], BoardEntry>(groups, [...cards, ...drafts]),
+    buildBoardSwimlanes<(typeof groups)[number], BoardEntry>(
+      groups,
+      [...cards, ...drafts],
+      new Set(needle || stageDraftProjectKey === null ? [] : [stageDraftProjectKey]),
+    ),
     {
       view: [props.placement, needle, ...(projectScope ?? [])].join("|"),
       visible: props.placement !== "hidden",
@@ -473,22 +485,26 @@ export function ThreadBoardPage(props: {
         >
           {compactHeader ? (
             <>
-              <SharedTooltipTrigger
-                render={
-                  <Button
-                    size="sm"
-                    onClick={() => startNewThread()}
-                    onPointerEnter={readNewKey}
-                    onFocus={readNewKey}
-                    aria-label={gt("New thread")}
-                  />
-                }
-                label={newKeyHint ? gt("New thread (N)") : gt("New thread")}
-                side="bottom"
-              >
-                <SquarePenIcon aria-hidden />
-                <T context="start a new thread">New</T>
-              </SharedTooltipTrigger>
+              <Group>
+                <SharedTooltipTrigger
+                  render={
+                    <Button
+                      size="sm"
+                      onClick={() => startNewThread()}
+                      onPointerEnter={readNewKey}
+                      onFocus={readNewKey}
+                      aria-label={gt("New thread")}
+                    />
+                  }
+                  label={newKeyHint ? gt("New thread (N)") : gt("New thread")}
+                  side="bottom"
+                >
+                  <SquarePenIcon aria-hidden />
+                  <T context="start a new thread">New</T>
+                </SharedTooltipTrigger>
+                <GroupSeparator />
+                <NewThreadInButton />
+              </Group>
               {compact ? null : <ResumeStage />}
               {search}
               <ThreadBoardProjectFilter groups={projectChoices} compact />
@@ -521,10 +537,14 @@ export function ThreadBoardPage(props: {
             </>
           ) : (
             <>
-              <Button size="sm" onClick={() => startNewThread()}>
-                <SquarePenIcon aria-hidden />
-                <T>New thread</T>
-              </Button>
+              <Group>
+                <Button size="sm" onClick={() => startNewThread()}>
+                  <SquarePenIcon aria-hidden />
+                  <T>New thread</T>
+                </Button>
+                <GroupSeparator />
+                <NewThreadInButton />
+              </Group>
               <ResumeStage />
               <span className="flex-1" />
               <ThreadBoardUndoNotice />
@@ -831,4 +851,24 @@ function findCardElement(scroller: HTMLElement | null, key: string) {
 function subscribeToViewportWidth(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
   return () => window.removeEventListener("resize", onChange);
+}
+
+/** Beside New thread: pick the project, or add or create one, in the palette's "New thread in…". */
+function NewThreadInButton() {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          size="icon-sm"
+          aria-label={gt("New thread in...")}
+          onClick={() => openCommandPalette({ open: "new-thread-in" })}
+        />
+      }
+      label={gt("New thread in a project, or a new one")}
+      side="bottom"
+    >
+      <ChevronDownIcon aria-hidden />
+    </SharedTooltipTrigger>
+  );
 }

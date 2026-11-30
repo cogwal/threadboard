@@ -124,6 +124,20 @@ describe("buildBoardSwimlanes", () => {
     expect(ids(swimlane!.lanes.done)).toEqual(["alpha-2", "alpha-7"]);
   });
 
+  it("keeps an empty swimlane for a kept project, in sidebar order", () => {
+    const swimlanes = buildBoardSwimlanes(
+      [group("alpha"), group("fresh"), group("beta")],
+      [card("alpha", "done", 1), card("beta", "needs", 2)],
+      new Set([`${environmentId}:fresh`]),
+    );
+    expect(swimlanes.map((swimlane) => swimlane.group.projectKey)).toEqual([
+      "beta",
+      "alpha",
+      "fresh",
+    ]);
+    expect(swimlanes[2]!.lanes).toEqual({ needs: [], working: [], unread: [], done: [] });
+  });
+
   it("drops cards whose project is not in any group", () => {
     expect(buildBoardSwimlanes([group("alpha")], [card("stray", "done", 1)])).toEqual([]);
   });

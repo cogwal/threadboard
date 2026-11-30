@@ -16,6 +16,7 @@ import { useOrderWhileOpen } from "~/hooks/useOrderWhileOpen";
 import { moveDraftToProject } from "~/lib/moveDraftToProject";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useScratchProject } from "~/hooks/useScratchProject";
+import { useClientSettings } from "~/hooks/useSettings";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
 import {
   groupIconFallbacks,
@@ -83,6 +84,7 @@ export function DraftHeroHeadline({
   const pickerFilter = useComboboxFilter();
   const highlightedPickerValueRef = useRef<string | null>(null);
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
+  const threadBoardEnabled = useClientSettings((settings) => settings.threadBoardEnabled);
 
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
@@ -135,12 +137,15 @@ export function DraftHeroHeadline({
     activeProject !== null &&
     isScratchProject(activeProject, scratchWorkspaceRootFor(activeProject.environmentId));
 
+  const projectItems = menuEntries.map(({ group }) => ({
+    value: group.projectKey,
+    label: group.displayName,
+  }));
+  const addProjectItem = { value: ADD_PROJECT_VALUE, label: gt("Add project") };
   // Pinning from a row keeps rows in place while the picker is open.
   const pickerItems: readonly PickerItem[] = useOrderWhileOpen(
-    [
-      ...menuEntries.map(({ group }) => ({ value: group.projectKey, label: group.displayName })),
-      { value: ADD_PROJECT_VALUE, label: gt("Add project") },
-    ],
+    // Fork: with the board on, a new project is how a thread starts somewhere new; keep it in sight.
+    threadBoardEnabled ? [addProjectItem, ...projectItems] : [...projectItems, addProjectItem],
     (item) => item.value,
     pickerOpen,
   );
