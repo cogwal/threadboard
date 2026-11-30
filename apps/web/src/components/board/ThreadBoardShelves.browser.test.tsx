@@ -1,3 +1,4 @@
+import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -92,6 +93,40 @@ describe("ThreadBoardShelves", () => {
 
     await userEvent.click(page.getByRole("menuitem", { name: "Show 25 more" }));
     expect(server.wanted.at(-1)).toBe(35);
+  });
+
+  it("says when a snoozed thread wakes and when a settled one was settled", async () => {
+    using _server = freshServer(0);
+    // This device's clock, like the labels.
+    vi.setSystemTime(new Date(2026, 10, 25, 9, 0));
+    using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
+    const at = (day: number, hour: number, minute = 0) =>
+      new Date(2026, 10, day, hour, minute).toISOString();
+    const row = (id: number, fields: object) => ({ ...(thread(id) as object), ...fields }) as never;
+    await using screen = await render(
+      <ThreadBoardShelves
+        snoozed={[
+          row(1, { snoozedUntil: at(25, 10) }),
+          row(2, { snoozedUntil: at(28, 9) }),
+          row(3, { snoozedUntil: INDEFINITE_SNOOZE_UNTIL }),
+        ]}
+        settled={[row(4, { settledAt: at(25, 6, 30) })]}
+        projectScope={null}
+        projectLabels={new Map()}
+        onOpen={() => {}}
+      />,
+    );
+    const rows = () =>
+      [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+    await userEvent.click(screen.getByRole("button", { name: /^Snoozed/ }));
+    // The clock today (or in the next hours), the weekday within a week.
+    await expect.poll(() => rows()[0]).toMatch(/^Settled 1until \d{1,2}:\d{2}/);
+    expect(rows()[1]).toMatch(/^Settled 2until [A-Z][a-z]{2}$/);
+    expect(rows()[2]).toBe("Settled 3until you wake it");
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: "Settled" }));
+    await expect.poll(() => rows()[0]).toBe("Settled 42h ago");
   });
 
   it("starts over at ten the next time it opens", async () => {

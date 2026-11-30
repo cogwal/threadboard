@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { T, useGT } from "gt-react";
+import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import { T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockIcon,
   CheckCheckIcon,
@@ -10,6 +11,10 @@ import {
 import type { ReactNode } from "react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { useClientSettings } from "../../hooks/useSettings";
+import { getFormattingLocale } from "../../i18n/runtime";
+import { formatRelativeTimeLabel, formatShortTimestamp } from "../../timestampFormat";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import {
@@ -25,7 +30,7 @@ import {
 } from "../ui/menu";
 import { BoardIconMenu } from "./BoardIconMenu";
 import { useBoardPageLinks } from "./ThreadBoardUtilities";
-import { boardProjectRefKey } from "./threadBoard.logic";
+import { boardProjectRefKey, resolveWakeStyle } from "./threadBoard.logic";
 import { useBoardSettledShelf } from "./useBoardSettledShelf";
 import type { BoardProjectLabel } from "./useBoardProjectLabels";
 
@@ -56,7 +61,7 @@ export function ThreadBoardShelves(shelves: ShelvesProps) {
             <ChevronDownIcon aria-hidden className="text-muted-foreground" />
           </MenuTrigger>
           <MenuPopup side="bottom" align="start" className="max-w-80">
-            <ShelfItems {...props} threads={props.snoozed} />
+            <ShelfItems {...props} shelf="snoozed" threads={props.snoozed} />
           </MenuPopup>
         </Menu>
       )}
@@ -93,7 +98,7 @@ export function ThreadBoardMenu(shelves: ShelvesProps) {
               <MenuItemDetail>{props.snoozed.length}</MenuItemDetail>
             </MenuSubTrigger>
             <MenuSubPopup className="max-w-80">
-              <ShelfItems {...props} threads={props.snoozed} />
+              <ShelfItems {...props} shelf="snoozed" threads={props.snoozed} />
             </MenuSubPopup>
           </MenuSub>
         )}
@@ -131,6 +136,7 @@ function SettledShelfItems(props: ShelvesProps) {
   const shelf = useBoardSettledShelf(props.settled, props.projectScope);
   return (
     <ShelfItems
+      shelf="settled"
       threads={shelf.rows}
       projectLabels={props.projectLabels}
       onOpen={props.onOpen}
@@ -153,15 +159,43 @@ function SettledShelfItems(props: ShelvesProps) {
 }
 
 function ShelfItems(props: {
+  /** Which shelf, so each row says when it wakes or when it was settled. */
+  shelf: "snoozed" | "settled";
   threads: ReadonlyArray<EnvironmentThreadShell>;
   projectLabels: ReadonlyMap<string, BoardProjectLabel>;
   onOpen: (thread: EnvironmentThreadShell) => void;
   more?: ReactNode;
 }): ReactNode {
+  const gt = useGT();
+  const m = useMessages();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const nowMs = Date.parse(`${useNowMinute()}:00.000Z`);
+  const shelfTime = (thread: EnvironmentThreadShell) => {
+    if (props.shelf === "settled") {
+      const settledAt = resolveSettledThreadTimestamp(thread);
+      return settledAt === null ? null : formatRelativeTimeLabel(settledAt, nowMs, m);
+    }
+    const until = thread.snoozedUntil;
+    if (until == null) return null;
+    const style = resolveWakeStyle(until, new Date(nowMs));
+    if (style === "never") {
+      return gt("until you wake it", { $context: "when a snoozed thread wakes: only by hand" });
+    }
+    const locale = getFormattingLocale();
+    const time =
+      style === "time"
+        ? formatShortTimestamp(until, timestampFormat, locale)
+        : new Date(until).toLocaleDateString(
+            locale,
+            style === "weekday" ? { weekday: "short" } : { month: "short", day: "numeric" },
+          );
+    return gt("until {time}", { time, $context: "when a snoozed thread wakes" });
+  };
   return (
     <>
       {props.threads.map((thread) => {
         const project = props.projectLabels.get(boardProjectRefKey(thread));
+        const time = shelfTime(thread);
         return (
           <MenuItem
             key={`${thread.environmentId}:${thread.id}`}
@@ -170,8 +204,13 @@ function ShelfItems(props: {
             {project ? (
               <ProjectFavicon project={project.favicon} className="size-3.5 shrink-0" />
             ) : null}
-            <span className="min-w-0 truncate">{thread.title}</span>
-            {project ? <MenuItemDetail>{project.displayName}</MenuItemDetail> : null}
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{thread.title}</span>
+              {project ? (
+                <span className="truncate text-xs text-secondary-label">{project.displayName}</span>
+              ) : null}
+            </span>
+            {time === null ? null : <MenuItemDetail>{time}</MenuItemDetail>}
           </MenuItem>
         );
       })}

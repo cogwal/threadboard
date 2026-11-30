@@ -94,6 +94,78 @@ describe("ThreadBoardCard", () => {
     await expect.element(screen.getByText("Queued")).toBeVisible();
   });
 
+  it("shows one time on a working card: how long it has been working", async () => {
+    vi.setSystemTime(new Date("2026-11-29T12:00:00.000Z"));
+    using _clock = { [Symbol.dispose]: () => void vi.useRealTimers() };
+    const startedAt = "2026-11-29T11:45:00.000Z";
+    const working = {
+      ...approvalCard,
+      lane: "working",
+      status: "working",
+      // A last activity two days old, which reads "2d".
+      activityAt: "2026-11-27T11:00:00.000Z",
+      thread: {
+        ...(approvalCard.thread as object),
+        runtime: { status: "running", activityStartedAt: startedAt },
+        latestRun: { status: "running", startedAt, completedAt: null },
+      } as never,
+    } satisfies BoardCard;
+    const props = { cardKey: "env:a", onStage: false, tabStop: true } as const;
+    await using screen = await render(
+      <ThreadBoardCard
+        {...props}
+        card={working}
+        lane="working"
+        onOpen={() => {}}
+        onFocus={() => {}}
+      />,
+    );
+    await expect.element(screen.getByText(/^15m/)).toBeVisible();
+    expect(screen.getByText("2d").query()).toBeNull();
+
+    // Without a running clock the card says when it was last active.
+    const offline = { ...working, status: "offline" } satisfies BoardCard;
+    await screen.rerender(
+      <ThreadBoardCard
+        {...props}
+        card={offline}
+        lane="working"
+        onOpen={() => {}}
+        onFocus={() => {}}
+      />,
+    );
+    await expect.element(screen.getByText("2d")).toBeVisible();
+    expect(screen.getByText(/^15m/).query()).toBeNull();
+  });
+
+  it("shows a failure as one line without internal ids", async () => {
+    const failed = {
+      ...approvalCard,
+      status: "failed",
+      thread: {
+        ...(approvalCard.thread as object),
+        runtime: {
+          status: "failed",
+          lastError:
+            "Failed to close provider session provider-session:provider-instance:codex.\n    at close",
+        },
+      } as never,
+    } satisfies BoardCard;
+    await using screen = await render(
+      <ThreadBoardCard
+        card={failed}
+        cardKey="env:a"
+        lane="needs"
+        onStage={false}
+        tabStop
+        onOpen={() => {}}
+        onFocus={() => {}}
+      />,
+    );
+    await expect.element(screen.getByText("Failed to close provider session.")).toBeVisible();
+    expect(screen.getByText(/provider-instance/).query()).toBeNull();
+  });
+
   it("says Finished for a finished turn outside the Done lane, Done only in it", async () => {
     const finished = { ...approvalCard, lane: "done", status: "ready" } satisfies BoardCard;
     const props = { card: finished, cardKey: "env:a", onStage: true, tabStop: true } as const;
