@@ -26,6 +26,8 @@ const board = vi.hoisted(() => ({
 const openPalette = vi.hoisted(() => vi.fn());
 const newThread = vi.hoisted(() => vi.fn());
 const visitThread = vi.hoisted(() => vi.fn());
+// A card calls its lane-change hook on every render, so this lists which cards rendered.
+const renderedCards = vi.hoisted(() => [] as string[]);
 
 // Cards and projects come from the shells; these tests hand the board its cards directly.
 vi.mock(import("./useBoardCards"), () => ({
@@ -65,6 +67,16 @@ vi.mock(import("../../hooks/useThreadActions"), async (original) => ({
 vi.mock(import("./ThreadBoardCardActions"), () => ({
   ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
 }));
+vi.mock(import("./useLaneChangeAnimation"), async (original) => {
+  const animation = await original();
+  return {
+    ...animation,
+    useLaneChangeAnimation: (ref, key, lane) => {
+      renderedCards.push(key);
+      animation.useLaneChangeAnimation(ref, key, lane);
+    },
+  };
+});
 // The card menu is upstream's (ThreadBoardCardMenu.browser.test.tsx).
 vi.mock(import("./ThreadBoardCardMenu"), () => ({ ThreadBoardCardMenu: () => null }));
 vi.mock(import("./ThreadBoardShelves"), () => ({
@@ -152,6 +164,52 @@ describe("ThreadBoardPage", () => {
 
     await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
     expect(laneOf("a")).toBe("done");
+  });
+
+  it("re-renders only the card that changed", async () => {
+    await page.viewport(1440, 900);
+    // "a" is newest, so it keeps the board's tab stop while "b" moves.
+    const a = card("a", "alpha", "unread", 1);
+    const b = card("b", "alpha", "unread");
+    const c = card("c", "beta", "done");
+    board.cards = [a, b, c];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    renderedCards.length = 0;
+    // Another render of the board with nothing new, then one thread's change.
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(renderedCards).toEqual([]);
+    board.cards = [a, { ...b, lane: "done" }, c];
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(laneOf("b")).toBe("done");
+    expect(new Set(renderedCards)).toEqual(new Set(["env:b"]));
+  });
+
+  it("measures leaving cards before any of them is removed", async () => {
+    await page.viewport(1440, 900);
+    board.cards = ["a", "b", "c", "d"].map((id) => card(id, "alpha", "unread"));
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    // Measuring a card after its neighbours are gone lays the page out once per removed card.
+    const measure = Element.prototype.getBoundingClientRect;
+    const onBoard: number[] = [];
+    using _spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.tagName === "ARTICLE") {
+        onBoard.push(document.querySelectorAll("article").length);
+      }
+      return measure.call(this);
+    });
+    await userEvent.fill(
+      screen.getByRole("searchbox", { name: "Search threads on the board" }),
+      "Thread a",
+    );
+    expect(document.querySelectorAll("article")).toHaveLength(1);
+    expect(onBoard.length).toBeGreaterThan(0);
+    expect(new Set(onBoard)).toEqual(new Set([4]));
   });
 
   it("gives the Resume chip the header's free space before cutting its title off", async () => {

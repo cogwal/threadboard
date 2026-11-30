@@ -1,7 +1,7 @@
 import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { useLocation, useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
+import { useMatches, useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ArrowLeftIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -58,14 +58,13 @@ export function ThreadBoardFrame(props: { children: ReactNode }) {
 function BoardAndStage(props: { children: ReactNode }) {
   const router = useRouter();
   const { shownTarget: target, modalOpen } = useShownThreadRouteTarget();
-  const pathname = useLocation({ select: (location) => location.pathname });
+  // From the matches, like the target and the modal: the location moves first, and for that one
+  // render the stage would have no thread (the board would swap lanes and back, remounting
+  // hundreds of cards), or a modal's own path would count as a page on the stage.
+  const pathname = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? "/" });
   // Settings and Usage open as a modal over the page or thread behind them, which keeps its place.
   const [stagePathname, setStagePathname] = useState(() => (modalOpen ? "/" : pathname));
-  // The address changes before the matches that open the modal, so both are checked: the modal's
-  // own path must never count as a page on the stage.
-  if (!modalOpen && !isAppModalPage(pathname) && stagePathname !== pathname) {
-    setStagePathname(pathname);
-  }
+  if (!modalOpen && stagePathname !== pathname) setStagePathname(pathname);
   const hasProjects = useProjects().length > 0;
   const narrow = useMediaQuery({ max: NARROW_WINDOW });
   // Upstream shows the right panel as a sheet over the chat up to here, its backdrop over the strip.

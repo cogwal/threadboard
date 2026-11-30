@@ -319,6 +319,21 @@ describe("ThreadBoardFrame layout", () => {
     expect(page.getByRole("region", { name: "Board" }).query()).toBeNull();
   });
 
+  it("hands the board a card's thread and its place beside it in the same render", async () => {
+    await page.viewport(1280, 800);
+    await using screen = await renderFrame("/");
+    boardRender.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Card of thread 2" }));
+    await vi.waitFor(() => expect(board().dataset.placement).toBe("beside"));
+    // A render beside the stage without the thread swaps lanes and back, remounting every card.
+    expect(
+      boardRender.mock.calls
+        .map(([props]) => `${props.placement} ${props.stageCardKey}`)
+        .filter((state) => state === "beside null"),
+    ).toEqual([]);
+    expect(board().dataset.stageCard).toBe("environment-1:thread-2");
+  });
+
   it("lets the board fill the window at home, with the stage still mounted for overlays", async () => {
     await page.viewport(1280, 800);
     await using screen = await renderFrame("/");
@@ -366,10 +381,9 @@ describe("ThreadBoardFrame layout", () => {
     settingsLoad.gate = loading.promise;
     using _gate = { [Symbol.dispose]: () => void (settingsLoad.gate = Promise.resolve()) };
     boardRender.mockClear();
-    frameRender.mockClear();
     const opening = screen.router.navigate({ to: "/settings/general" });
-    // The frame has seen the new address, and Settings is still loading.
-    await vi.waitFor(() => expect(frameRender).toHaveBeenCalled());
+    // The address has changed, and Settings is still loading.
+    await vi.waitFor(() => expect(screen.router.state.location.pathname).toBe("/settings/general"));
     loading.resolve();
     await opening;
     await vi.waitFor(() => expect(board().hasAttribute("inert")).toBe(true));

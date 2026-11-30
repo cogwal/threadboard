@@ -232,7 +232,7 @@ Tracked in the epic issue on cogwal/threadboard ("Threadboard 1.0"). In order:
 4. Upstream: instructions and a check that keep merging upstream cheap.
 
 Quality gaps: browser tests for the board and the stage; a check of the Electron app (macOS
-window buttons vs the board header); a remote environment; a profile with a few hundred threads.
+window buttons vs the board header); a remote environment.
 
 ## Phases
 
@@ -269,7 +269,10 @@ lanes and most of the card cost no new subscriptions.
 | (Former peek) summary, files, activity                                | Thread detail (`createEnvironmentThreadDetailAtoms`, `threadDetail.ts`), checkpoints (`threadCheckpoints.ts`)                                                                                                                                                                              | Not needed since the peek is gone.                                                                |
 
 **Performance rule:** the board subscribes to nothing per card beyond the shells it already
-has. Thread detail is fetched only for Needs-you cards (few, bounded). No per-card PR status queries: the shell's PR snapshot is enough.
+has. Thread detail is read only by approval and question cards in or near the visible part of the
+board (none while it is hidden); a card that leaves it keeps what it showed. No per-card PR status
+queries: the shell's PR snapshot is enough. A thread's change re-renders its own card only, so
+card objects and the callbacks handed to cards stay the same until what they show changes.
 
 ## Decision log
 
@@ -539,6 +542,11 @@ Add new entries at the bottom: date, decision, reason.
   `hasQueuedTurnStart`, which also covers setup and forgets a send after two minutes.
 - **2026-11-29** (gaps) Older settled threads load into the Settled menu itself ("Show more",
   25 at a time, like the sidebar's shelf). No settled page: upstream has none to link to.
+- **2026-11-30** (perf) Checked with 423 threads in 10 projects (324 cards, 41 in Needs you,
+  126 in the longest lane). Needs-you cards read thread detail only near the visible part of the
+  board: with 28 approval and question cards a fresh device went from 28 subscriptions to 6, at
+  the cost of a request sometimes arriving as you jump or fling to it. Lanes are not virtualized:
+  scrolling holds 60 fps, and reopening or closing a thread takes under 90 ms on the test Mac.
 
 - **2026-11-30** (PO) A failure, a usage limit and failing checks stay in _Needs you_ until the
   thread is retried or another turn starts, or it is settled or snoozed. Opening is not handling.

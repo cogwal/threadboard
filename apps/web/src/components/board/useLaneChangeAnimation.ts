@@ -24,6 +24,19 @@ function measure(element: HTMLElement) {
   };
 }
 
+// Where every card was when the current commit began removing cards. Measuring each card as React
+// removes it would lay the whole page out once per card (a fold or a search removes hundreds).
+let leaving: Map<Element, ReturnType<typeof measure>> | null = null;
+
+function measureLeaving(element: HTMLElement) {
+  if (leaving === null) {
+    const cards = element.closest("[data-board-scroll]")?.querySelectorAll<HTMLElement>("article");
+    leaving = new Map(Array.from(cards ?? [], (card) => [card, measure(card)]));
+    queueMicrotask(() => (leaving = null));
+  }
+  return leaving.get(element) ?? measure(element);
+}
+
 /** Slides a card from its old lane to its new one, once, when its thread changes state. */
 export function useLaneChangeAnimation(
   ref: RefObject<HTMLElement | null>,
@@ -34,6 +47,8 @@ export function useLaneChangeAnimation(
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return;
+    // The commit has made its removals: the next one measures afresh.
+    leaving = null;
     const previous = lastPlacement.get(key);
     if (
       previous !== undefined &&
@@ -52,7 +67,7 @@ export function useLaneChangeAnimation(
     }
     // Runs before React detaches the card, so the element can still be measured.
     return () => {
-      lastPlacement.set(key, { lane, ...measure(element), at: performance.now() });
+      lastPlacement.set(key, { lane, ...measureLeaving(element), at: performance.now() });
     };
   }, [ref, key, lane]);
 }

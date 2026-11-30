@@ -14,25 +14,26 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import type { BoardCard } from "./threadBoard.logic";
 
-const pending = vi.hoisted(() => ({
-  options: undefined as ReadonlyArray<ProviderApprovalOption> | undefined,
-}));
-
-// The card reads the thread's pending approval from its detail; this one hands it over.
-vi.mock(import("@effect/atom-react"), async (original) => ({
-  ...(await original()),
-  useAtomValue: (() => ({
+// The card reads the thread's pending approval from its detail; this one hands it over, the same
+// object until a test swaps it, like an atom.
+const pending = vi.hoisted(() => {
+  const requests = (options?: ReadonlyArray<ProviderApprovalOption>) => ({
     approvals: [
       {
         requestId: "request-1",
         requestKind: "command",
         detail: "rm -rf build",
         responseCapability: "live",
-        options: pending.options,
+        options,
       },
     ],
     userInputs: [],
-  })) as never,
+  });
+  return { requests, value: requests() };
+});
+vi.mock(import("@effect/atom-react"), async (original) => ({
+  ...(await original()),
+  useAtomValue: (() => pending.value) as never,
 }));
 vi.mock(import("../../state/session"), async (original) => ({
   ...(await original()),
@@ -93,12 +94,12 @@ describe("ThreadBoardCard", () => {
     "on a narrow card, shows %s and %s whole on one row and leaves the ⋯ to the card menu",
     async (decline, approve) => {
       await page.viewport(1440, 900);
-      pending.options = [
+      pending.value = pending.requests([
         { decision: "cancel", label: "Cancel" },
         { decision: "decline", label: decline },
         { decision: "accept", label: approve },
-      ];
-      using _options = { [Symbol.dispose]: () => void (pending.options = undefined) };
+      ]);
+      using _options = { [Symbol.dispose]: () => void (pending.value = pending.requests()) };
       const container = document.body.appendChild(document.createElement("div"));
       // The card in the board's flyout; beside the stage it is a little wider.
       container.style.width = "188px";
