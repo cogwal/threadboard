@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { ORCHESTRATION_V2_WS_METHODS, ProjectId } from "@t3tools/contracts";
+import { ORCHESTRATION_V2_WS_METHODS, ProjectId, WS_METHODS } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -75,6 +75,16 @@ it("New thread, N, ⌘N and a swimlane's + open a draft on the stage in the righ
     launches.push(input);
     return Effect.never;
   });
+  // A moved draft's first send waits for the new project's t3.json: none here.
+  using _projectFile = answerRpc(WS_METHODS.projectsReadFile, () =>
+    Effect.succeed({
+      relativePath: "t3.json",
+      contents: "",
+      byteLength: 0,
+      truncated: false,
+      exists: false,
+    }),
+  );
   const router = getRouter(createMemoryHistory({ initialEntries: ["/"] }));
   await router.load();
   await using _app = await render(<AppRoot router={router} />, {
@@ -113,8 +123,7 @@ it("New thread, N, ⌘N and a swimlane's + open a draft on the stage in the righ
   await expect.element(editor).toHaveTextContent("new thread for beta");
   await userEvent.click(editor);
   await userEvent.keyboard("{Enter}");
-  // The send waits for the moved draft's workspace, which this fake host never answers (5s).
-  await vi.waitFor(() => expect(JSON.stringify(launches)).toContain(BETA), { timeout: 8000 });
+  await vi.waitFor(() => expect(JSON.stringify(launches)).toContain(BETA));
 
   // N from a thread opens a draft in that thread's project.
   await userEvent.click(card);
