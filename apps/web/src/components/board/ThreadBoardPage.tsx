@@ -196,6 +196,8 @@ export function ThreadBoardPage(props: {
   useLayoutEffect(() => {
     // Hidden too (a narrow window), so coming back scrolls to the card you left.
     if (props.stageCardKey !== null) lastStageCardKeyRef.current = props.stageCardKey;
+    // Cards move while the board is hidden, so coming back always counts as a new layout.
+    if (!visible) scrolledLayoutRef.current = null;
     const layout = [props.placement, props.stageCardKey, fullLanesKey, settledPlacement].join("|");
     if (!visible || scrolledLayoutRef.current === layout) return;
     scrolledLayoutRef.current = layout;

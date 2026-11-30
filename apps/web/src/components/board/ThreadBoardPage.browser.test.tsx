@@ -395,6 +395,39 @@ describe("ThreadBoardPage", () => {
     await vi.waitFor(() => expect(screen.router!.history.location.pathname).toBe("/env/beta-1"));
   });
 
+  it("comes back to the card you left on a narrow window, even when it moved but the lanes did not", async () => {
+    await page.viewport(800, 600);
+    // Opened from the full board: on a narrow window it is on stage only while the board hides.
+    board.cards = [
+      card("left", "alpha", "done", 30),
+      ...Array.from({ length: 24 }, (_, index) => card(`d${index}`, "alpha", "done", index + 1)),
+    ];
+    await using screen = await render(
+      <ThreadBoardPage placement="full" stageCardKey={null} inert={false} />,
+    );
+    const scroller = screen.container.querySelector<HTMLElement>("[data-board-scroll]")!;
+    const inView = (key: string) => {
+      const box = screen.container
+        .querySelector<HTMLElement>(`[data-board-card="${key}"]`)!
+        .getBoundingClientRect();
+      const frame = scroller.getBoundingClientRect();
+      return box.top >= frame.top && box.bottom <= frame.bottom;
+    };
+    expect(inView("env:left")).toBe(true);
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" stageCardKey="env:left" inert={false} />,
+    );
+    // Meanwhile newer threads finish: it drops to the bottom of Done, the lanes shown stay.
+    board.cards = board.cards.map((entry) =>
+      entry.thread.id === "left" ? card("left", "alpha", "done", 0) : entry,
+    );
+    await screen.rerender(
+      <ThreadBoardPage placement="hidden" stageCardKey="env:left" inert={false} />,
+    );
+    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
+    expect(inView("env:left")).toBe(true);
+  });
+
   it("comes back where the full board was scrolled after a narrow window's stage, ringing a new card", async () => {
     await page.viewport(800, 600);
     board.cards = Array.from({ length: 24 }, (_, index) =>
