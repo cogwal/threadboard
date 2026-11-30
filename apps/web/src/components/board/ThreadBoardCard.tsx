@@ -1,12 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
 import { toServerClock } from "@t3tools/client-runtime/clock";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models";
 import { buildPendingUserInputAnswers } from "@t3tools/client-runtime/state/pending-user-input";
+import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import {
   AuthOrchestrationOperateScope,
@@ -14,6 +15,7 @@ import {
   type RuntimeRequestId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   AlarmClockIcon,
@@ -30,7 +32,15 @@ import {
   UserRoundIcon,
   type LucideIcon,
 } from "lucide-react";
-import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type RefObject,
+} from "react";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -43,7 +53,11 @@ import { environmentThreadDetails, threadEnvironment } from "../../state/threads
 import { useAtomCommand } from "../../state/use-atom-command";
 import { formatRelativeTime, formatUpcomingTimestamp } from "../../timestampFormat";
 import { ComposerPendingApprovalActions } from "../chat/ComposerPendingApprovalActions";
-import { resolveWorkingStartedAt, type SidebarThreadStatus } from "../Sidebar.logic";
+import {
+  resolveWorkingStartedAt,
+  useRetainedValue,
+  type SidebarThreadStatus,
+} from "../Sidebar.logic";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
@@ -262,6 +276,7 @@ export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
           threadRef={threadRef}
           pullRequestUrl={pullRequest?.url ?? null}
           tabbable={props.tabStop}
+          cardRef={articleRef}
         />
       ) : null}
       {pullRequest === null && !woke && !queued ? null : (
@@ -330,13 +345,19 @@ function BoardCardRequest(props: {
   threadRef: ScopedThreadRef;
   pullRequestUrl: string | null;
   tabbable: boolean;
+  cardRef: RefObject<HTMLElement | null>;
 }) {
   const { card, threadRef } = props;
   switch (card.status) {
     case "approval":
     case "input":
       return (
-        <BoardCardPendingRequest card={card} threadRef={threadRef} tabbable={props.tabbable} />
+        <BoardCardPendingRequest
+          card={card}
+          threadRef={threadRef}
+          tabbable={props.tabbable}
+          cardRef={props.cardRef}
+        />
       );
     case "failed":
       return card.thread.runtime?.lastError ? (
@@ -373,10 +394,16 @@ function BoardCardPendingRequest(props: {
   card: BoardCard;
   threadRef: ScopedThreadRef;
   tabbable: boolean;
+  cardRef: RefObject<HTMLElement | null>;
 }) {
   const { card, threadRef } = props;
   const gt = useGT();
-  const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(threadRef));
+  const near = useNearBoardView(props.cardRef);
+  const live = useAtomValue(
+    near ? environmentThreadDetails.pendingRequestsAtom(threadRef) : NOT_READ_ATOM,
+  );
+  // Kept while the card is out of reach, so it does not shrink and shift the cards under it.
+  const requests = useRetainedValue(scopedThreadKey(threadRef), live);
   const canRespond = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const respondToApproval = useAtomCommand(threadEnvironment.respondToApproval, {
     reportFailure: false,
@@ -489,6 +516,28 @@ function BoardCardPendingRequest(props: {
       ) : null}
     </RequestBox>
   );
+}
+
+const NOT_READ_ATOM = Atom.make<PendingThreadRequests | null>(null);
+
+/**
+ * Whether the card is in the board's visible part, or close enough to be read before it scrolls
+ * into it. Never while the board is hidden (a narrow window, or folded to the strip).
+ */
+function useNearBoardView(ref: RefObject<Element | null>): boolean {
+  const [near, setNear] = useState(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes where the card sits in the board's scroller
+  useEffect(() => {
+    const element = ref.current;
+    if (element === null) return;
+    const observer = new IntersectionObserver(
+      (entries) => setNear(entries.at(-1)?.isIntersecting ?? false),
+      { root: element.closest("[data-board-scroll]"), rootMargin: "400px 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return near;
 }
 
 function UsageLimitRequest(props: { card: BoardCard }) {

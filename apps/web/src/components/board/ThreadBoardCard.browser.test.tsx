@@ -6,19 +6,20 @@ import { render } from "../../../test/render";
 import type { BoardCard } from "./threadBoard.logic";
 
 // The card reads the thread's pending approval from its detail; this one hands it over.
+const pending = vi.hoisted(() => ({
+  approvals: [
+    {
+      requestId: "request-1",
+      requestKind: "command",
+      detail: "rm -rf build",
+      responseCapability: "live",
+    },
+  ],
+  userInputs: [],
+}));
 vi.mock(import("@effect/atom-react"), async (original) => ({
   ...(await original()),
-  useAtomValue: (() => ({
-    approvals: [
-      {
-        requestId: "request-1",
-        requestKind: "command",
-        detail: "rm -rf build",
-        responseCapability: "live",
-      },
-    ],
-    userInputs: [],
-  })) as never,
+  useAtomValue: (() => pending) as never,
 }));
 vi.mock(import("../../state/session"), async (original) => ({
   ...(await original()),
