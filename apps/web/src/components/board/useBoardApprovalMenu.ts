@@ -17,6 +17,7 @@ import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
 
 import { m } from "../../i18n/messages";
+import type { Unresolved } from "~/i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { useEnvironmentScope } from "../../state/session";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
@@ -29,10 +30,10 @@ export type BoardApprovalMenuId = "approval-options" | `approval:${ProviderAppro
 const DEFAULT_MORE_OPTIONS = [
   {
     decision: "cancel",
-    label: msg("Cancel", { $context: "verb, response to an approval request" }),
+    label: msg({ context: "verb, response to an approval request" })`Cancel`,
   },
   { decision: "acceptForSession", label: msg("Always allow this session") },
-] satisfies ReadonlyArray<ProviderApprovalOption>;
+] satisfies ReadonlyArray<Unresolved<ProviderApprovalOption>>;
 
 const NO_REQUESTS = Atom.make<PendingThreadRequests | null>(null);
 

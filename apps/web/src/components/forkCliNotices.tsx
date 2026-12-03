@@ -24,10 +24,7 @@ export function ForkServerUpdateNote({
   readonly appearance?: "button" | "icon";
 }) {
   const gt = useGT();
-  const explanation = gt(
-    "Threadboard doesn't publish a CLI. Update {serverLabel} by installing the latest release from github.com/cogwal/threadboard/releases.",
-    { serverLabel },
-  );
+  const explanation = gt`Threadboard doesn't publish a CLI. Update ${{ serverLabel }} by installing the latest release from github.com/cogwal/threadboard/releases.`;
   const link = <a href={FORK_RELEASES_URL} target="_blank" rel="noreferrer noopener" />;
   return appearance === "icon" ? (
     <SharedTooltipTrigger

@@ -30,7 +30,7 @@ export function useBoardPageLinks(): ReadonlyArray<BoardPageLink> {
   if (pullRequestsSupported) {
     links.push({
       key: "pull-requests",
-      label: gt("Pull requests"),
+      label: gt`Pull requests`,
       icon: <PullRequestGlyph.pullRequest />,
       open: () => void navigate({ to: "/pull-requests", search: readPullRequestListPreferences() }),
     });
@@ -38,7 +38,7 @@ export function useBoardPageLinks(): ReadonlyArray<BoardPageLink> {
   if (issuesSupported) {
     links.push({
       key: "issues",
-      label: gt("Issues", { $context: "sidebar link to the list of issues" }),
+      label: gt({ context: "sidebar link to the list of issues" })`Issues`,
       icon: <IssueGlyph.issue />,
       open: () => void navigate({ to: "/issues", search: readIssueListPreferences() }),
     });
@@ -46,13 +46,13 @@ export function useBoardPageLinks(): ReadonlyArray<BoardPageLink> {
   links.push(
     {
       key: "usage",
-      label: gt("Usage"),
+      label: gt`Usage`,
       icon: <ChartNoAxesColumnIcon />,
       open: () => void navigate({ to: "/usage" }),
     },
     {
       key: "settings",
-      label: gt("Settings"),
+      label: gt`Settings`,
       icon: <SettingsIcon />,
       open: () => void navigate({ to: "/settings" }),
     },

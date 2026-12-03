@@ -12,17 +12,15 @@ import { SettingsSection } from "./components/SettingsSection";
 export function ForkNoCliSection() {
   const gt = useGT();
   return (
-    <SettingsSection title={gt("Updates")}>
+    <SettingsSection title={gt`Updates`}>
       <View className="p-4">
         <Text className="text-sm text-foreground-muted">
-          {gt(
-            "Threadboard doesn't publish a CLI. Update by installing the latest release on that machine.",
-          )}
+          {gt`Threadboard doesn't publish a CLI. Update by installing the latest release on that machine.`}
         </Text>
       </View>
       <SettingsActionRow
         icon="arrow.up.circle"
-        label={gt("Open releases")}
+        label={gt`Open releases`}
         onPress={() => void tryOpenExternalUrl(FORK_RELEASES_URL)}
       />
     </SettingsSection>

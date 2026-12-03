@@ -238,16 +238,16 @@ function StageControls(props: {
   const quiet = quietLevel === props.level;
   const speak = () => setQuietLevel(null);
   const closeLabel = props.narrow
-    ? gt("Back to the board")
+    ? gt`Back to the board`
     : props.escapeGoesBack
-      ? gt("Close, back to the board (Esc)", {
-          $context: "closes the thread or page beside the board",
-        })
-      : gt("Close, back to the board", { $context: "closes the page beside the board" });
+      ? gt({
+          context: "closes the thread or page beside the board",
+        })`Close, back to the board (Esc)`
+      : gt({ context: "closes the page beside the board" })`Close, back to the board`;
   const focusLabel =
     props.focusControl === "unfocus"
-      ? gt("Show the board beside the thread (Esc)")
-      : gt("Give the thread the window");
+      ? gt`Show the board beside the thread (Esc)`
+      : gt`Give the thread the window`;
   return (
     <div className="absolute top-(--workspace-controls-top) left-(--board-stage-controls-left) z-20 flex h-(--workspace-topbar-height) items-center gap-1 [-webkit-app-region:no-drag]">
       {props.closeControl ? (

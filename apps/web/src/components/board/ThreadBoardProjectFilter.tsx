@@ -1,4 +1,4 @@
-import { T, useGT } from "gt-react";
+import { part, plural, T, useGT } from "gt-react";
 import { ChevronDownIcon, ListFilterIcon, XIcon } from "lucide-react";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
@@ -46,7 +46,7 @@ export function ThreadBoardProjectFilter(props: { groups: Groups; compact: boole
   if (props.compact) {
     return (
       <BoardIconMenu
-        label={gt("Filter projects")}
+        label={gt`Filter projects`}
         variant={variant}
         icon={<ListFilterIcon aria-hidden />}
       >
@@ -56,12 +56,9 @@ export function ThreadBoardProjectFilter(props: { groups: Groups; compact: boole
   }
   return (
     <Menu>
-      <MenuTrigger
-        render={<Button size="sm" variant={variant} />}
-        aria-label={gt("Filter projects")}
-      >
+      <MenuTrigger render={<Button size="sm" variant={variant} />} aria-label={gt`Filter projects`}>
         <ListFilterIcon aria-hidden />
-        {gt("Projects", { $context: "board header menu that filters by project" })}
+        {gt({ context: "board header menu that filters by project" })`Projects`}
         {count > 0 ? <span className="text-muted-foreground tabular-nums">{count}</span> : null}
         <ChevronDownIcon aria-hidden className="text-muted-foreground" />
       </MenuTrigger>
@@ -90,9 +87,7 @@ export function ThreadBoardFilterBar(props: {
     >
       <ListFilterIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       <div role="status" className="flex min-w-0 flex-1 items-center gap-2">
-        <span className="min-w-0 truncate">
-          {gt("Showing {projects}", { projects: names.join(", ") })}
-        </span>
+        <span className="min-w-0 truncate">{gt`Showing ${{ projects: names.join(", ") }}`}</span>
         {props.hiddenNeedsYou === 0 ? null : (
           <button
             type="button"
@@ -100,10 +95,13 @@ export function ThreadBoardFilterBar(props: {
             onClick={clearBoardProjectFilter}
             className="shrink-0 cursor-pointer rounded-sm font-medium text-warning-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
-            {gt(
-              "{count, plural, one {{count} needs you elsewhere} other {{count} need you elsewhere}}",
+            {gt`${plural(
               { count: props.hiddenNeedsYou },
-            )}
+              {
+                one: part`${{ count: props.hiddenNeedsYou }} needs you elsewhere`,
+                other: part`${{ count: props.hiddenNeedsYou }} need you elsewhere`,
+              },
+            )}`}
           </button>
         )}
       </div>

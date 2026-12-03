@@ -16,7 +16,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { type Msg, msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   AlarmClockIcon,
   CircleAlertIcon,
@@ -75,7 +75,7 @@ import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 // Labels and colors match the sidebar's thread status (SidebarThreadRow).
 const STATUS_PRESENTATION: Record<
   SidebarThreadStatus,
-  { label: string; icon: LucideIcon; className: string }
+  { label: string | Msg; icon: LucideIcon; className: string }
 > = {
   connecting: {
     label: msg("Connecting"),
@@ -98,49 +98,49 @@ const STATUS_PRESENTATION: Record<
     className: "text-info-foreground",
   },
   working: {
-    label: msg("Working", { $context: "thread status" }),
+    label: msg({ context: "thread status" })`Working`,
     icon: CircleDashedIcon,
     className: "text-info-foreground",
   },
   waiting: {
-    label: msg("Waiting", { $context: "thread status" }),
+    label: msg({ context: "thread status" })`Waiting`,
     icon: CircleDotDashedIcon,
     className: "text-muted-foreground",
   },
   approval: {
-    label: msg("Approval", { $context: "thread status: needs approval" }),
+    label: msg({ context: "thread status: needs approval" })`Approval`,
     icon: ShieldQuestionIcon,
     className: "text-warning-foreground",
   },
   input: {
-    label: msg("Input", { $context: "thread status: needs user input" }),
+    label: msg({ context: "thread status: needs user input" })`Input`,
     icon: MessageCircleQuestionIcon,
     className: "text-indigo-600 dark:text-indigo-300",
   },
   request: {
-    label: msg("Request", { $context: "thread status: guest request" }),
+    label: msg({ context: "thread status: guest request" })`Request`,
     icon: UserRoundIcon,
     className: "text-guest-foreground",
   },
   limited: {
-    label: msg("Limited", { $context: "thread status: usage limited" }),
+    label: msg({ context: "thread status: usage limited" })`Limited`,
     icon: CircleAlertIcon,
     className: "text-warning-foreground",
   },
   failed: {
-    label: msg("Failed", { $context: "thread status" }),
+    label: msg({ context: "thread status" })`Failed`,
     icon: CircleAlertIcon,
     className: "text-error-foreground",
   },
   ready: {
-    label: msg("Done", { $context: "thread status" }),
+    label: msg({ context: "thread status" })`Done`,
     icon: CircleCheckIcon,
     className: "text-success-foreground",
   },
 };
 
 const CHECKS_FAILING_PRESENTATION = {
-  label: msg("Checks failing", { $context: "thread status: pull request checks failing" }),
+  label: msg({ context: "thread status: pull request checks failing" })`Checks failing`,
   icon: CircleXIcon,
   className: "text-error-foreground",
 };
@@ -149,7 +149,7 @@ const CHECKS_FAILING_PRESENTATION = {
 // while on stage) has not been seen there yet.
 const FINISHED_PRESENTATION = {
   ...STATUS_PRESENTATION.ready,
-  label: msg("Finished", { $context: "thread status: the turn finished, outside the Done lane" }),
+  label: msg({ context: "thread status: the turn finished, outside the Done lane" })`Finished`,
 };
 
 function resolveStatusPresentation(card: BoardCard, lane: BoardLane) {
@@ -159,7 +159,7 @@ function resolveStatusPresentation(card: BoardCard, lane: BoardLane) {
 }
 
 /** The card's status label in the lane it is shown in, untranslated (a `msg`). */
-export function resolveBoardStatusLabel(card: BoardCard, lane: BoardLane): string {
+export function resolveBoardStatusLabel(card: BoardCard, lane: BoardLane): string | Msg {
   return resolveStatusPresentation(card, lane).label;
 }
 
@@ -259,7 +259,7 @@ export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
       <button
         type="button"
         onClick={() => props.onOpen(thread)}
-        aria-label={gt("Open {title}", { title: thread.title })}
+        aria-label={gt`Open ${{ title: thread.title }}`}
         aria-current={props.onStage ? "page" : undefined}
         tabIndex={props.tabStop ? 0 : -1}
         data-board-card={props.cardKey}
@@ -273,7 +273,7 @@ export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
         <BoardStatusLabel card={card} lane={props.lane} workingStartedAt={workingStartedAt} />
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {thread.pinnedAt == null ? null : (
-            <PinIcon aria-label={gt("Pinned")} className="size-3 shrink-0 text-muted-foreground" />
+            <PinIcon aria-label={gt`Pinned`} className="size-3 shrink-0 text-muted-foreground" />
           )}
           <ThreadBoardCardActions card={card} tabbable={props.tabStop} surfaceClassName="bg-card">
             {/* One time per card: a running clock replaces the last activity. */}
@@ -322,14 +322,14 @@ export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
               {pullRequest.snapshot?.state === "open" &&
               pullRequest.snapshot.checksState === "pending" ? (
                 <CircleDashedIcon
-                  aria-label={gt("Checks running")}
+                  aria-label={gt`Checks running`}
                   className="size-3 text-info-foreground"
                 />
               ) : null}
               {pullRequest.snapshot?.state === "open" &&
               pullRequest.snapshot.checksState === "passing" ? (
                 <CircleCheckIcon
-                  aria-label={gt("Checks passed")}
+                  aria-label={gt`Checks passed`}
                   className="size-3 text-success-foreground"
                 />
               ) : null}
@@ -447,7 +447,7 @@ function BoardCardPendingRequest(props: {
   const finish = (result: Awaited<ReturnType<typeof respondToApproval>>) => {
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const failure = squashAtomCommandFailure(result);
-      setError(failure instanceof Error ? failure.message : gt("Could not send your answer."));
+      setError(failure instanceof Error ? failure.message : gt`Could not send your answer.`);
     }
     setResponding(false);
     return result;
@@ -675,5 +675,5 @@ function BoardRelativeTime(props: { timestamp: string }) {
   const m = useMessages();
   const parts = formatRelativeTime(props.timestamp, Date.parse(`${nowMinute}:00.000Z`), m);
   if (parts === null) return null;
-  return parts.suffix === null ? m(msg("now", { $context: "relative time" })) : parts.value;
+  return parts.suffix === null ? m(msg({ context: "relative time" })`now`) : parts.value;
 }

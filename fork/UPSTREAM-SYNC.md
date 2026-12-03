@@ -161,7 +161,11 @@ UI copy that says "T3 Code" stays as upstream wrote it, in source and in the cat
 app's `gt-react` imports resolve to `apps/web/src/i18n/forkBrand.ts` (wired in
 `apps/web/vite/forkBrand.ts`) and the desktop `m()` brands its output, so new upstream strings
 render "Threadboard" in every language with no edit. Both brand only the message template, never
-a variable's value (`packages/shared/src/forkBrand.ts`). Hard-coded English outside i18n (server
+a variable's value (`packages/shared/src/forkBrand.ts`). The web shim wraps what GT hands back
+(`useGT`, `useMessages`, `mFallback`, `getCurrentMessages`, `T`) and brands catalogs in
+`initializeGT`; if a GT upgrade renames one of those, `forkBrand.browser.test.tsx` fails. A
+production build compiles `` gt`…` `` into `gt({ $_hash, $_tree }, values)`, which the test also
+covers. Hard-coded English outside i18n (server
 pages, labels, error strings) does not pass through it; rename those by hand, with a `// Fork:`
 comment, when they show up in a surface users see.
 
@@ -336,6 +340,8 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `connection/platform.ts`: no analytics device id
 - `packages/ssh/src/tunnel.ts`: remote servers run with telemetry off
 - `packages/ssh/src/tunnel.ts`, `apps/desktop/src/ssh/DesktopSshEnvironment.ts`: no SSH download
+- `apps/server/src/preview/ServerBrowserStream.ts` and its test: the browser setup command
+  without `npx`
 - `apps/server/src/cloud/selfUpdate.ts`, `bootService.ts`, `pinnedRuntime.ts`, `cli/update.ts`:
   no release download without a configured source
 - `apps/server/src/cloud/servicePreflight.ts` and its test, `cli/install.ts`, `cli/pair.ts` and its
@@ -343,7 +349,7 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   `packages/client-runtime/src/preview/serverBrowserStream.ts`: no official install or `npx t3` hints
 - `components/ServerUpdateAction.tsx` and its browser test, `components/InstallT3Commands.tsx`,
   `components/sidebar/useUpdateEverything.ts`, `components/settings/SettingsPanels.tsx`: no server
-  updates, install scripts or update tracks
+  updates, install scripts, update tracks or npm release lookup
 - `apps/mobile/src/features/settings/OutdatedServerUpdateSection.tsx`,
   `SettingsEnvironmentDetailRouteScreen.tsx`: no release check
 - `packages/shared/package.json`: export for the fork's CLI switch
