@@ -50,7 +50,7 @@ function RenameInput(props: { rename: BoardRename; threadRef: ScopedThreadRef })
     if (!readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope)) return;
     const title = value.trim();
     if (title.length === 0) {
-      toastManager.add({ type: "warning", title: gt("Thread title cannot be empty") });
+      toastManager.add({ type: "warning", title: gt`Thread title cannot be empty` });
       return;
     }
     if (title === rename.originalTitle) return;
@@ -62,8 +62,8 @@ function RenameInput(props: { rename: BoardRename; threadRef: ScopedThreadRef })
         const error = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: gt("Failed to rename thread"),
-          description: error instanceof Error ? error.message : gt("An error occurred."),
+          title: gt`Failed to rename thread`,
+          description: error instanceof Error ? error.message : gt`An error occurred.`,
         });
       }
     });
@@ -97,7 +97,7 @@ function RenameInput(props: { rename: BoardRename; threadRef: ScopedThreadRef })
       data-board-rename={cardKey}
       autoFocus
       dir="auto"
-      aria-label={gt("Thread title")}
+      aria-label={gt`Thread title`}
       value={rename.title}
       onChange={(event) => editBoardRename(cardKey, event.currentTarget.value)}
       onFocus={(event) => {

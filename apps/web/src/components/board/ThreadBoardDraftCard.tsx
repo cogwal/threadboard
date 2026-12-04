@@ -23,7 +23,7 @@ export function ThreadBoardDraftCard(props: {
   onFocus: () => void;
 }) {
   const gt = useGT();
-  const title = props.draft.title ?? gt("New thread");
+  const title = props.draft.title ?? gt`New thread`;
   const discard = () => discardComposerDraft(props.draft.draftId);
   return (
     <article
@@ -35,7 +35,7 @@ export function ThreadBoardDraftCard(props: {
         const position = { x: event.clientX, y: event.clientY };
         const source = contextMenuSourceOf(event);
         void settlePromise(() =>
-          api.contextMenu.show([{ id: "discard", label: gt("Discard draft") }], position, source),
+          api.contextMenu.show([{ id: "discard", label: gt`Discard draft` }], position, source),
         ).then((clicked) => {
           if (clicked._tag === "Success" && clicked.value === "discard") discard();
         });
@@ -51,7 +51,7 @@ export function ThreadBoardDraftCard(props: {
       <button
         type="button"
         onClick={props.onOpen}
-        aria-label={gt("Open draft {title}", { title })}
+        aria-label={gt`Open draft ${{ title }}`}
         aria-current={props.onStage ? "page" : undefined}
         tabIndex={props.tabStop ? 0 : -1}
         data-board-card={props.cardKey}
@@ -67,12 +67,12 @@ export function ThreadBoardDraftCard(props: {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt("Discard draft")}
+                aria-label={gt`Discard draft`}
                 tabIndex={props.tabStop ? 0 : -1}
                 onClick={discard}
               />
             }
-            label={gt("Discard draft")}
+            label={gt`Discard draft`}
             side="bottom"
           >
             <XIcon aria-hidden />

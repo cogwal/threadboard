@@ -141,7 +141,7 @@ export function DraftHeroHeadline({
     value: group.projectKey,
     label: group.displayName,
   }));
-  const addProjectItem = { value: ADD_PROJECT_VALUE, label: gt("Add project") };
+  const addProjectItem = { value: ADD_PROJECT_VALUE, label: gt`Add project` };
   // Pinning from a row keeps rows in place while the picker is open.
   const pickerItems: readonly PickerItem[] = useOrderWhileOpen(
     // Fork: with the board on, a new project is how a thread starts somewhere new; keep it in sight.
@@ -237,9 +237,7 @@ export function DraftHeroHeadline({
           }
         >
           <DraftProjectName
-            value={
-              isScratchDraft ? gt("No project") : (activeProjectTitle ?? gt("Choose a project"))
-            }
+            value={isScratchDraft ? gt`No project` : (activeProjectTitle ?? gt`Choose a project`)}
             singleLine
           />
         </TooltipTrigger>
@@ -253,8 +251,8 @@ export function DraftHeroHeadline({
         render={<TooltipScrollDismissArea holdPositionOnExit />}
       >
         <ComboboxSearchInput
-          aria-label={gt("Search projects")}
-          placeholder={gt("Search projects...")}
+          aria-label={gt`Search projects`}
+          placeholder={gt`Search projects...`}
           value={pickerQuery}
           onChange={(event) => setPickerQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -318,7 +316,7 @@ export function DraftHeroHeadline({
       onClick={openAddProject}
       className="pointer-events-auto inline min-w-0 max-w-full cursor-pointer border-muted-foreground/35 border-b border-dotted text-muted-foreground/60 transition-colors hover:border-muted-foreground/60 hover:text-muted-foreground/80 focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <DraftProjectName value={activeProjectTitle ?? gt("Add a project")} singleLine />
+      <DraftProjectName value={activeProjectTitle ?? gt`Add a project`} singleLine />
     </button>
   );
 
@@ -362,7 +360,7 @@ export function DraftHeroHeadline({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
       {hasResolvedProject && !isScratchDraft ? (
-        <DraftHeroProjectHeading projectName={activeProjectTitle ?? gt("Choose a project")}>
+        <DraftHeroProjectHeading projectName={activeProjectTitle ?? gt`Choose a project`}>
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (

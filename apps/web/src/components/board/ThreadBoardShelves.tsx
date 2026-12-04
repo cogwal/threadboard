@@ -1,6 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import { T, useGT, useMessages } from "gt-react";
+import { part, plural, T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockIcon,
   CheckCheckIcon,
@@ -56,7 +56,7 @@ export function ThreadBoardShelves(shelves: ShelvesProps) {
         <Menu>
           <MenuTrigger render={<Button size="sm" variant="ghost" />}>
             <AlarmClockIcon aria-hidden />
-            {gt("Snoozed", { $context: "board shelf of threads that left the board" })}
+            {gt({ context: "board shelf of threads that left the board" })`Snoozed`}
             <span className="text-muted-foreground tabular-nums">{props.snoozed.length}</span>
             <ChevronDownIcon aria-hidden className="text-muted-foreground" />
           </MenuTrigger>
@@ -68,7 +68,7 @@ export function ThreadBoardShelves(shelves: ShelvesProps) {
       <Menu>
         <MenuTrigger render={<Button size="sm" variant="ghost" />}>
           <CheckCheckIcon aria-hidden />
-          {gt("Settled", { $context: "board shelf of threads that left the board" })}
+          {gt({ context: "board shelf of threads that left the board" })`Settled`}
           <ChevronDownIcon aria-hidden className="text-muted-foreground" />
         </MenuTrigger>
         <MenuPopup side="bottom" align="start" className="max-w-80">
@@ -86,7 +86,7 @@ export function ThreadBoardMenu(shelves: ShelvesProps) {
   const links = useBoardPageLinks();
   return (
     <BoardIconMenu
-      label={gt("More", { $context: "board menu with snoozed, settled threads and pages" })}
+      label={gt({ context: "board menu with snoozed, settled threads and pages" })`More`}
       icon={<EllipsisIcon aria-hidden />}
     >
       <MenuPopup side="bottom" align="end">
@@ -94,7 +94,7 @@ export function ThreadBoardMenu(shelves: ShelvesProps) {
           <MenuSub>
             <MenuSubTrigger>
               <AlarmClockIcon aria-hidden />
-              {gt("Snoozed", { $context: "board shelf of threads that left the board" })}
+              {gt({ context: "board shelf of threads that left the board" })`Snoozed`}
               <MenuItemDetail>{props.snoozed.length}</MenuItemDetail>
             </MenuSubTrigger>
             <MenuSubPopup className="max-w-80">
@@ -105,7 +105,7 @@ export function ThreadBoardMenu(shelves: ShelvesProps) {
         <MenuSub>
           <MenuSubTrigger>
             <CheckCheckIcon aria-hidden />
-            {gt("Settled", { $context: "board shelf of threads that left the board" })}
+            {gt({ context: "board shelf of threads that left the board" })`Settled`}
           </MenuSubTrigger>
           <MenuSubPopup className="max-w-80">
             <SettledShelfItems {...props} />
@@ -145,12 +145,16 @@ function SettledShelfItems(props: ShelvesProps) {
           <MenuItem closeOnClick={false} aria-busy={shelf.loading} onClick={shelf.showMore}>
             <ChevronDownIcon aria-hidden />
             {shelf.loading
-              ? gt("Loading")
+              ? gt`Loading`
               : shelf.failed
-                ? gt("Could not load older threads. Retry")
-                : gt("{count, plural, one {Show {count} more} other {Show {count} more}}", {
-                    count: shelf.moreCount,
-                  })}
+                ? gt`Could not load older threads. Retry`
+                : gt`${plural(
+                    { count: shelf.moreCount },
+                    {
+                      one: part`Show ${{ count: shelf.moreCount }} more`,
+                      other: part`Show ${{ count: shelf.moreCount }} more`,
+                    },
+                  )}`}
           </MenuItem>
         )
       }
@@ -179,7 +183,7 @@ function ShelfItems(props: {
     if (until == null) return null;
     const style = resolveWakeStyle(until, new Date(nowMs));
     if (style === "never") {
-      return gt("until you wake it", { $context: "when a snoozed thread wakes: only by hand" });
+      return gt({ context: "when a snoozed thread wakes: only by hand" })`until you wake it`;
     }
     const locale = getFormattingLocale();
     const time =
@@ -189,7 +193,7 @@ function ShelfItems(props: {
             locale,
             style === "weekday" ? { weekday: "short" } : { month: "short", day: "numeric" },
           );
-    return gt("until {time}", { time, $context: "when a snoozed thread wakes" });
+    return gt({ context: "when a snoozed thread wakes" })`until ${{ time }}`;
   };
   return (
     <>

@@ -54,52 +54,80 @@ export function T({ children, ...props }: TProps) {
   const branded = isSourceLocale ? brandNode(children) : children;
   return createElement(GT.T, { ...props, children: branded } as TProps);
 }
-T._gtt = GT.T._gtt;
 
-type Options = Record<string, unknown> | undefined;
-type Resolve = (message: string, options?: Options) => string;
+type Values = Record<string, unknown>;
 
-// msg() strings carry their variables encoded; shielded ones are re-encoded under the same hash.
-function resolveBranded(resolve: Resolve, message: string, options: Options): string {
-  const values: string[] = [];
-  const decoded = GT.decodeOptions(message) as Options | null;
-  let input = message;
-  if (decoded && typeof decoded.$_source === "string") {
-    const shielded = shieldVariables(decoded, values);
-    if (shielded !== decoded) input = GT.msg(decoded.$_source, shielded);
+function isPlainValues(value: unknown): value is Values {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function shield(value: unknown, values: string[]): unknown {
+  return isPlainValues(value) ? shieldVariables(value, values) : value;
+}
+
+// A Msg carries its own values; its hash covers only the text, so shielding keeps the lookup.
+function shieldMessage(message: unknown, values: string[]): unknown {
+  return GT.isMsg(message)
+    ? { ...message, values: shieldVariables(message.values, values) }
+    : message;
+}
+
+const branded = new WeakMap<object, unknown>();
+
+function memo<F extends object>(source: F, make: () => F): F {
+  let wrapped = branded.get(source) as F | undefined;
+  if (!wrapped) {
+    wrapped = make();
+    branded.set(source, wrapped);
   }
-  return brandResolved(resolve(input, shieldVariables(options, values)), values);
+  return wrapped;
 }
 
-const brandedResolvers = new WeakMap<object, unknown>();
-
-// Keeps the resolver's identity stable per GT resolver, so memoized callers don't re-render.
-function brandResolver<F extends object>(resolver: F): F {
-  let branded = brandedResolvers.get(resolver) as F | undefined;
-  if (!branded) {
-    const resolve = resolver as unknown as (message: unknown, options?: Options) => unknown;
-    branded = ((message: unknown, options?: Options) =>
-      typeof message === "string"
-        ? resolveBranded(resolve as Resolve, message, options)
-        : resolve(message, options)) as unknown as F;
-    brandedResolvers.set(resolver, branded);
-  }
-  return branded;
+// gt`…`, gt(options)`…`, and the build's compiled gt({ $_hash, $_tree }, values) all pass here.
+function brandGT(gt: GT.GT): GT.GT {
+  return memo(gt, () => {
+    const call = gt as unknown as (...args: unknown[]) => unknown;
+    return ((first: unknown, ...rest: unknown[]) => {
+      const values: string[] = [];
+      const result = call(first, ...rest.map((value) => shield(value, values)));
+      if (typeof result === "string") return brandResolved(result, values);
+      if (typeof result === "function") return brandGT(result as GT.GT);
+      return result;
+    }) as unknown as GT.GT;
+  });
 }
 
-export function useGT(messages?: Parameters<typeof GT.useGT>[0]) {
-  return brandResolver(GT.useGT(messages));
+function brandM(resolve: GT.M): GT.M {
+  return memo(resolve, () => {
+    const call = resolve as unknown as (message: unknown, values?: Values) => unknown;
+    return ((message: unknown, options?: Values) => {
+      const values: string[] = [];
+      const result = call(shieldMessage(message, values), shieldVariables(options, values));
+      return typeof result === "string" ? brandResolved(result, values) : result;
+    }) as GT.M;
+  });
 }
 
-export function useMessages(messages?: Parameters<typeof GT.useMessages>[0]) {
-  return brandResolver(GT.useMessages(messages));
+export function useGT() {
+  return brandGT(GT.useGT());
 }
 
-export const gtFallback = brandResolver(GT.gtFallback);
+export function useMessages() {
+  return brandM(GT.useMessages());
+}
 
-export const initializeGTSPA: typeof GT.initializeGTSPA = (config) => {
+export const mFallback = brandM(GT.mFallback);
+
+export const getCurrentMessages: typeof GT.getCurrentMessages = () => {
+  const current = GT.getCurrentMessages();
+  return current ? brandM(current) : current;
+};
+
+export const initializeGT: typeof GT.initializeGT = (config) => {
   const { loadTranslations } = config;
-  return GT.initializeGTSPA(
+  return GT.initializeGT(
     loadTranslations
       ? {
           ...config,

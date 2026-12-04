@@ -64,7 +64,7 @@ export function ThreadBoardResizeHandle(props: { onDragWidth: (width: number | n
     const max = resolveBesideMaxWidth(window.innerWidth);
     setBoardBesideWidth(Math.min(max, Math.max(BOARD_STAGE_WIDTH.min, current + step)));
   };
-  const label = gt("Resize the board");
+  const label = gt`Resize the board`;
   return (
     <div
       role="separator"

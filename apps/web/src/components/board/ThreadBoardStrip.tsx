@@ -66,13 +66,13 @@ export function ThreadBoardStrip(props: {
   const [newKeyHint, setNewKeyHint] = useState(() => boardKeyFree("n"));
   const readNewKey = () => setNewKeyHint(boardKeyFree("n"));
   const boardLabel = boardKeyHint
-    ? gt("Board (B)", { $context: "slides the thread board over the work" })
-    : gt("Board", { $context: "slides the thread board over the work" });
+    ? gt({ context: "slides the thread board over the work" })`Board (B)`
+    : gt({ context: "slides the thread board over the work" })`Board`;
   const toggleFlyout = () => setBoardFlyoutOpen(!flyoutOpen);
 
   return (
     <nav
-      aria-label={gt("Folded board")}
+      aria-label={gt`Folded board`}
       data-board-strip=""
       inert={props.inert}
       // The border starts below the title bar: the macOS window controls reach past the strip.
@@ -102,11 +102,9 @@ export function ThreadBoardStrip(props: {
         ) : null}
       </StripButton>
       {STRIP_LANES.map((lane) => {
-        const label = gt("{lane}: {count}", {
-          lane: m(LANE_PRESENTATION[lane].label),
-          count: counts[lane],
-          $context: "a board lane's name and how many threads it holds",
-        });
+        const label = gt({
+          context: "a board lane's name and how many threads it holds",
+        })`${{ lane: m(LANE_PRESENTATION[lane].label) }}: ${{ count: counts[lane] }}`;
         return (
           <StripButton key={lane} label={label} onClick={toggleFlyout}>
             <LaneIcon lane={lane} />
@@ -125,12 +123,11 @@ export function ThreadBoardStrip(props: {
           const project = props.projectLabels.get(
             `${card.thread.environmentId}:${card.thread.projectId}`,
           );
-          const label = gt("{title} · {status}", {
-            title: card.thread.title,
-            // The unpinned card: a finished thread held in Needs you has no failing checks.
-            status: m(resolveBoardStatusLabel(card, lane)),
-            $context: "a thread's title and its status",
-          });
+          // The unpinned card: a finished thread held in Needs you has no failing checks.
+          const status = m(resolveBoardStatusLabel(card, lane));
+          const label = gt({
+            context: "a thread's title and its status",
+          })`${{ title: card.thread.title }} · ${{ status }}`;
           const groupStarts = index > 0 && marks[index - 1]!.lane === "needs" && lane !== "needs";
           return (
             <div key={key} className="contents">
@@ -168,7 +165,7 @@ export function ThreadBoardStrip(props: {
         })}
         {hidden > 0 ? (
           <StripButton
-            label={gt("{count} more on the board", { count: hidden })}
+            label={gt`${{ count: hidden }} more on the board`}
             onClick={() => setBoardFlyoutOpen(true)}
           >
             <span className="text-2xs font-semibold tabular-nums">+{hidden}</span>
@@ -176,7 +173,7 @@ export function ThreadBoardStrip(props: {
         ) : null}
       </div>
       <StripButton
-        label={newKeyHint ? gt("New thread (N)") : gt("New thread")}
+        label={newKeyHint ? gt`New thread (N)` : gt`New thread`}
         onClick={() => props.onNewThread()}
         onPointerEnter={readNewKey}
         onFocus={readNewKey}

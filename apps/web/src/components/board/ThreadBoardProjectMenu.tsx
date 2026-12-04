@@ -31,7 +31,7 @@ export function ThreadBoardProjectMenu(props: { group: SidebarProjectSnapshot })
     const result = await updateProjectGroup(
       group.memberProjects,
       { archived },
-      archived ? gt("Failed to archive project") : gt("Failed to unarchive project"),
+      archived ? gt`Failed to archive project` : gt`Failed to unarchive project`,
     );
     if (result._tag !== "Success" || !archived) return;
     toastManager.add(
@@ -39,9 +39,9 @@ export function ThreadBoardProjectMenu(props: { group: SidebarProjectSnapshot })
         type: "success",
         // Long enough to reach Undo; the board's undo notices wanted about this much.
         timeout: 8_000,
-        title: gt("Archived {project}", { project: name }),
-        description: gt("Its threads and files are kept. Unarchive it in its settings."),
-        actionProps: { children: gt("Undo"), onClick: () => void setArchived(false) },
+        title: gt`Archived ${{ project: name }}`,
+        description: gt`Its threads and files are kept. Unarchive it in its settings.`,
+        actionProps: { children: gt`Undo`, onClick: () => void setArchived(false) },
       }),
     );
   };
@@ -50,7 +50,7 @@ export function ThreadBoardProjectMenu(props: { group: SidebarProjectSnapshot })
     <Menu>
       <MenuTrigger
         render={<Button size="icon-xs" variant="ghost" />}
-        aria-label={gt("Project actions for {project}", { project: name })}
+        aria-label={gt`Project actions for ${{ project: name }}`}
       >
         <EllipsisIcon aria-hidden />
       </MenuTrigger>
@@ -60,12 +60,12 @@ export function ThreadBoardProjectMenu(props: { group: SidebarProjectSnapshot })
             {group.archived ? (
               <>
                 <ArchiveRestoreIcon aria-hidden />
-                {gt("Unarchive project")}
+                {gt`Unarchive project`}
               </>
             ) : (
               <>
                 <ArchiveIcon aria-hidden />
-                {gt("Archive project")}
+                {gt`Archive project`}
               </>
             )}
           </MenuItem>
@@ -81,7 +81,7 @@ export function ThreadBoardProjectMenu(props: { group: SidebarProjectSnapshot })
           }
         >
           <SettingsIcon aria-hidden />
-          {gt("Project settings")}
+          {gt`Project settings`}
         </MenuItem>
       </MenuPopup>
     </Menu>

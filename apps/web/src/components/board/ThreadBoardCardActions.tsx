@@ -59,13 +59,13 @@ export function ThreadBoardCardActions(props: {
     ? null
     : props.card.lane === "unread" && seenAt !== null
       ? {
-          label: gt("Mark read"),
+          label: gt`Mark read`,
           Icon: MailCheckIcon,
           onClick: () => visitThread(threadRef, seenAt),
         }
       : props.card.lane === "done" && canMarkLatestRunUnread(thread.latestRun)
         ? {
-            label: gt("Mark unread"),
+            label: gt`Mark unread`,
             Icon: MailOpenIcon,
             onClick: () => markThreadUnread(threadRef),
           }
@@ -106,14 +106,14 @@ export function ThreadBoardCardActions(props: {
                   render={
                     <button
                       type="button"
-                      aria-label={gt("Snooze thread")}
+                      aria-label={gt`Snooze thread`}
                       tabIndex={props.tabbable ? 0 : -1}
                       className={buttonClassName}
                     />
                   }
                 />
               }
-              label={gt("Snooze thread")}
+              label={gt`Snooze thread`}
             >
               <ClockIcon aria-hidden className="size-3" />
             </SharedTooltipTrigger>
@@ -152,13 +152,13 @@ export function ThreadBoardCardActions(props: {
             render={
               <button
                 type="button"
-                aria-label={gt("Settle thread")}
+                aria-label={gt`Settle thread`}
                 tabIndex={props.tabbable ? 0 : -1}
                 onClick={() => void settleThread(threadRef)}
                 className={buttonClassName}
               />
             }
-            label={gt("Settle thread")}
+            label={gt`Settle thread`}
           >
             <CheckIcon aria-hidden className="size-3.5" />
             <T>Settle</T>
@@ -168,7 +168,7 @@ export function ThreadBoardCardActions(props: {
           render={
             <button
               type="button"
-              aria-label={gt("Thread actions for {title}", { title: thread.title })}
+              aria-label={gt`Thread actions for ${{ title: thread.title }}`}
               aria-haspopup="menu"
               tabIndex={props.tabbable ? 0 : -1}
               onClick={(event) => {
@@ -182,7 +182,7 @@ export function ThreadBoardCardActions(props: {
               className={buttonClassName}
             />
           }
-          label={gt("More", { $context: "menu that holds more thread actions" })}
+          label={gt({ context: "menu that holds more thread actions" })`More`}
         >
           <EllipsisIcon aria-hidden className="size-3.5" />
         </SharedTooltipTrigger>

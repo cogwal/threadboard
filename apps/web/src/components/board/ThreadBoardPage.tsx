@@ -463,7 +463,7 @@ export function ThreadBoardPage(props: {
     event.currentTarget.querySelector<HTMLElement>(`[data-board-card="${target}"]`)?.focus();
   };
   const showLaneLabel = (lane: BoardLane, count: number) =>
-    gt("Show {lane} ({count})", { lane: m(LANE_PRESENTATION[lane].label), count });
+    gt`Show ${{ lane: m(LANE_PRESENTATION[lane].label) }} (${{ count }})`;
 
   const search = (
     <InputGroup className={compactHeader ? "max-w-56 min-w-24 flex-1" : "w-60 min-w-28 shrink"}>
@@ -472,8 +472,8 @@ export function ThreadBoardPage(props: {
       </InputGroupAddon>
       <InputGroupInput
         type="search"
-        aria-label={gt("Search threads on the board")}
-        placeholder={compactHeader ? gt("Search") : gt("Search threads")}
+        aria-label={gt`Search threads on the board`}
+        placeholder={compactHeader ? gt`Search` : gt`Search threads`}
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
       />
@@ -495,7 +495,7 @@ export function ThreadBoardPage(props: {
       ) : null}
       <section
         ref={sectionRef}
-        {...workspaceAreaProps("board", 0, gt("Board", { $context: "the thread board" }))}
+        {...workspaceAreaProps("board", 0, gt({ context: "the thread board" })`Board`)}
         // Over the work it is modal: the stage behind it is inert (ThreadBoardFrame).
         role={flyout ? "dialog" : "region"}
         // N starts a thread from here (ThreadBoardFrame), not from inside the stage.
@@ -553,10 +553,10 @@ export function ThreadBoardPage(props: {
                       onClick={() => startNewThread()}
                       onPointerEnter={readNewKey}
                       onFocus={readNewKey}
-                      aria-label={gt("New thread")}
+                      aria-label={gt`New thread`}
                     />
                   }
-                  label={newKeyHint ? gt("New thread (N)") : gt("New thread")}
+                  label={newKeyHint ? gt`New thread (N)` : gt`New thread`}
                   side="bottom"
                 >
                   <SquarePenIcon aria-hidden />
@@ -584,11 +584,11 @@ export function ThreadBoardPage(props: {
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={gt("Close the board (Esc)")}
+                      aria-label={gt`Close the board (Esc)`}
                       onClick={closeBoardFlyout}
                     />
                   }
-                  label={gt("Close the board (Esc)")}
+                  label={gt`Close the board (Esc)`}
                   side="bottom"
                 >
                   <XIcon aria-hidden />
@@ -642,7 +642,7 @@ export function ThreadBoardPage(props: {
             // No project to put a thread in (none yet, or all archived): upstream's way to add one.
             <div className="mx-auto mt-16 flex max-w-sm flex-col items-center gap-3 text-center">
               <p className="text-sm text-muted-foreground">
-                {gt("Add a project to start your first thread.")}
+                {gt`Add a project to start your first thread.`}
               </p>
               <Button size="sm" onClick={() => openCommandPalette({ open: "add-project" })}>
                 <PlusIcon aria-hidden />
@@ -736,7 +736,7 @@ export function ThreadBoardPage(props: {
                           <span className="truncate">{group.displayName}</span>
                           {group.archived ? (
                             <span className="shrink-0 rounded-sm border px-1 text-2xs font-normal text-muted-foreground">
-                              {gt("Archived", { $context: "project state" })}
+                              {gt({ context: "project state" })`Archived`}
                             </span>
                           ) : null}
                           <span className="ml-1 flex items-center gap-2.5 text-xs font-normal text-muted-foreground">
@@ -927,11 +927,11 @@ function NewThreadInButton() {
       render={
         <Button
           size="icon-sm"
-          aria-label={gt("New thread in...")}
+          aria-label={gt`New thread in...`}
           onClick={() => openCommandPalette({ open: "new-thread-in" })}
         />
       }
-      label={gt("New thread in a project, or a new one")}
+      label={gt`New thread in a project, or a new one`}
       side="bottom"
     >
       <ChevronDownIcon aria-hidden />
@@ -946,7 +946,7 @@ function SwimlaneActions(props: {
   onNewThread: () => void;
 }) {
   const gt = useGT();
-  const label = gt("New thread in {project}", { project: props.group.displayName });
+  const label = gt`New thread in ${{ project: props.group.displayName }}`;
   return (
     <span className="flex shrink-0 items-center opacity-50 transition-opacity group-focus-within/swimlane-head:opacity-100 group-hover/swimlane-head:opacity-100 has-[[data-popup-open]]:opacity-100 [@media(hover:none)]:opacity-100">
       <SharedTooltipTrigger

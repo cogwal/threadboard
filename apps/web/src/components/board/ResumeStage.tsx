@@ -33,10 +33,10 @@ export function ResumeStage() {
       ? draft === null
         ? null
         : projectLabels.has(draft)
-          ? gt("Resume draft in {project}", { project: projectLabels.get(draft)!.displayName })
-          : gt("Resume draft")
+          ? gt`Resume draft in ${{ project: projectLabels.get(draft)!.displayName }}`
+          : gt`Resume draft`
       : thread !== null && thread.archivedAt === null
-        ? gt("Resume {title}", { title: thread.title })
+        ? gt`Resume ${{ title: thread.title }}`
         : null;
   if (label === null) return null;
   const text = stage.kind === "draft" ? label : (thread?.title ?? label);
