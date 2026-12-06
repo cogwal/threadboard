@@ -4,22 +4,22 @@ import {
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import {
+  hasUnseenCompletion,
+  resolveThreadListStatus,
+  type ThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import type { ScopedProjectRef } from "@t3tools/contracts";
 
 import type { SidebarThreadSummary } from "../../types";
-import {
-  hasUnseenCompletion,
-  resolveSidebarThreadStatus,
-  resolveThreadLastVisitedAt,
-  type SidebarThreadStatus,
-} from "../Sidebar.logic";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 
 export type BoardLane = "needs" | "working" | "unread" | "done";
 export const BOARD_LANES: ReadonlyArray<BoardLane> = ["needs", "working", "unread", "done"];
 
 export interface BoardLaneInput {
-  readonly status: SidebarThreadStatus;
+  readonly status: ThreadListStatus;
   readonly pullRequestChecksFailing: boolean;
   /** The latest run finished after the user last opened the thread. */
   readonly unread: boolean;
@@ -52,7 +52,7 @@ export function resolveBoardLane(input: BoardLaneInput): BoardLane {
 
 export interface BoardCard {
   readonly thread: SidebarThreadSummary;
-  readonly status: SidebarThreadStatus;
+  readonly status: ThreadListStatus;
   readonly lane: BoardLane;
   readonly activityAt: string;
   /** When it came back from a snooze, until the thread is opened. */
@@ -72,7 +72,7 @@ export function resolveBoardCard(
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
   // Not the sidebar's row status, which reads a failure as done once you have seen it: opening
   // is not handling, so a failure waits until it is retried, settled or snoozed.
-  const status = resolveSidebarThreadStatus(thread);
+  const status = resolveThreadListStatus(thread);
   const pullRequest = resolveThreadCurrentPullRequestLink(thread.pullRequests)?.snapshot ?? null;
   const wokeAt = threadWokeAt(thread, { now });
   return {

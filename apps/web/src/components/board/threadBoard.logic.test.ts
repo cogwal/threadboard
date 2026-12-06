@@ -1,8 +1,7 @@
-import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
+import type { ThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { SidebarThreadStatus } from "../Sidebar.logic";
 import {
   BOARD_STAGE_WIDTH,
   buildBoardSwimlanes,
@@ -27,7 +26,7 @@ import {
 } from "./threadBoard.logic";
 
 describe("resolveBoardLane", () => {
-  it.each<[SidebarThreadStatus, BoardLane]>([
+  it.each<[ThreadListStatus, BoardLane]>([
     ["approval", "needs"],
     ["input", "needs"],
     ["request", "needs"],
@@ -173,7 +172,7 @@ describe("resolveWakeStyle", () => {
     { until: at(26, 13), style: "weekday" },
     { until: at(30, 9), style: "weekday" },
     { until: at(32, 9), style: "date" },
-    { until: INDEFINITE_SNOOZE_UNTIL, style: "never" },
+    { until: "9999-12-31T23:59:59.000Z", style: "never" },
   ])("tells a wake at $until by $style", ({ until, style }) => {
     expect(resolveWakeStyle(until, now)).toBe(style);
   });

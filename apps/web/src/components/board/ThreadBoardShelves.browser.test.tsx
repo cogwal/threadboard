@@ -1,4 +1,3 @@
-import { INDEFINITE_SNOOZE_UNTIL } from "@t3tools/client-runtime/state/thread-settled";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -108,7 +107,7 @@ describe("ThreadBoardShelves", () => {
         snoozed={[
           row(1, { snoozedUntil: at(25, 10) }),
           row(2, { snoozedUntil: at(28, 9) }),
-          row(3, { snoozedUntil: INDEFINITE_SNOOZE_UNTIL }),
+          row(3, { snoozedUntil: "9999-12-31T23:59:59.000Z" }),
         ]}
         settled={[row(4, { settledAt: at(25, 6, 30) })]}
         projectScope={null}

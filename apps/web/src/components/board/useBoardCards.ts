@@ -1,3 +1,4 @@
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -5,7 +6,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 
 import { useDelegatedUnderParent, useQuietThreadShells } from "../../state/entities";
 import { useUiStateStore } from "../../uiStateStore";
-import { filterSidebarV2VisibleThreads, useSnoozeWakeClock } from "../Sidebar.logic";
+import { useSnoozeWakeClock } from "../Sidebar.logic";
 import { resolveBoardCard, type BoardCard } from "./threadBoard.logic";
 
 export interface BoardThreads {
@@ -49,7 +50,7 @@ export function useBoardThreads(): BoardThreads {
   const cards: BoardCard[] = [];
   const snoozed: EnvironmentThreadShell[] = [];
   const settled: EnvironmentThreadShell[] = [];
-  for (const thread of filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent)) {
+  for (const thread of filterVisibleThreadListThreads(threads, { delegatedUnderParent })) {
     const card = resolveBoardCard(
       thread,
       now,
