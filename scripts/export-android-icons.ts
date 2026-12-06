@@ -14,7 +14,6 @@ import sharp from "sharp";
 type IconVariant = "dev" | "nightly" | "prod";
 
 const ADAPTIVE_CANVAS = 432;
-const SPLASH_CANVAS = 1152;
 const NOTIFICATION_CANVAS = 96;
 // Bounds of the bars in the 128-unit text.svg layer.
 const MARK = { x: 23.76, y: 28.71, width: 80.48, height: 70.59 };
@@ -22,7 +21,6 @@ const MARK_FRACTION = 0.48;
 const NOTIFICATION_MARK_FRACTION = 0.66;
 const SVG_DENSITY = 300;
 const OUTPUT_DIRECTORY = "apps/mobile/assets";
-const PRODUCTION_BACKGROUND_COLOR = "#0E0F12";
 
 export class AndroidIconRenderError extends Schema.TaggedError<AndroidIconRenderError>()(
   "AndroidIconRenderError",
@@ -47,29 +45,6 @@ const rasterize = (layer: string, svg: string, width: number, height = width) =>
   Effect.tryPromise({
     try: () =>
       sharp(Buffer.from(svg), { density: SVG_DENSITY }).resize(width, height).png().toBuffer(),
-    catch: (cause) => new AndroidIconRenderError({ layer, cause }),
-  });
-
-const composite = (
-  layer: string,
-  base: Buffer,
-  overlays: ReadonlyArray<{ input: Buffer; left?: number; top?: number }>,
-) =>
-  Effect.tryPromise({
-    try: () =>
-      sharp(base)
-        .composite([...overlays])
-        .png()
-        .toBuffer(),
-    catch: (cause) => new AndroidIconRenderError({ layer, cause }),
-  });
-
-const solidCanvas = (layer: string, size: number, background: string) =>
-  Effect.tryPromise({
-    try: () =>
-      sharp({ create: { width: size, height: size, channels: 4, background } })
-        .png()
-        .toBuffer(),
     catch: (cause) => new AndroidIconRenderError({ layer, cause }),
   });
 
@@ -118,23 +93,11 @@ const renderForeground = (repositoryRoot: string, size: number) =>
 
 const renderBackground = Effect.fn("androidIcons.renderBackground")(function* (
   repositoryRoot: string,
-  variant: IconVariant,
+  variant: Exclude<IconVariant, "prod">,
   size: number,
 ) {
-  if (variant === "prod") {
-    return yield* solidCanvas("prod-background", size, PRODUCTION_BACKGROUND_COLOR);
-  }
   const source = yield* readLayerSource(repositoryRoot, variant, "background.svg");
   return yield* rasterize(`${variant}-background`, fullBleed(source), size);
-});
-
-const renderSplashIcon = Effect.fn("androidIcons.renderSplashIcon")(function* (
-  repositoryRoot: string,
-  variant: IconVariant,
-) {
-  const background = yield* renderBackground(repositoryRoot, variant, SPLASH_CANVAS);
-  const foreground = yield* renderForeground(repositoryRoot, SPLASH_CANVAS);
-  return yield* composite(`${variant}-splash`, background, [{ input: foreground }]);
 });
 
 const exportAndroidIcons = Effect.gen(function* () {
@@ -171,9 +134,6 @@ const exportAndroidIcons = Effect.gen(function* () {
       "android-icon-background-nightly.png",
       yield* renderBackground(repositoryRoot, "nightly", ADAPTIVE_CANVAS),
     ],
-    ["android-splash-icon-dev.png", yield* renderSplashIcon(repositoryRoot, "dev")],
-    ["android-splash-icon-nightly.png", yield* renderSplashIcon(repositoryRoot, "nightly")],
-    ["android-splash-icon-prod.png", yield* renderSplashIcon(repositoryRoot, "prod")],
   ] as const;
   for (const [name, contents] of outputs) {
     yield* fs.writeFile(path.join(repositoryRoot, OUTPUT_DIRECTORY, name), contents);

@@ -49,12 +49,11 @@ Verify every result is 1024×1024 and has the classic macOS safe area: an 824×8
 
 Do not edit the generated PNG or ICO files directly.
 
-## Android launcher and splash artwork
+## Android launcher artwork
 
-Android masks the central 72dp of a 108dp adaptive canvas, and the Android 12+ splash screen masks
-the central two thirds of a 288dp canvas, so the Icon Composer exports cannot be used directly:
-their rounded-square silhouette gets framed again and the mark is cropped. The Android artwork
-is instead rendered from the same Icon Composer SVG sources by `vp run icons:export:android`:
+Android masks the central 72dp of a 108dp adaptive canvas, so the Icon Composer exports cannot be
+used directly: their rounded-square silhouette gets framed again and the mark is cropped. The
+Android artwork is instead rendered from the same Icon Composer SVG sources by `vp run icons:export:android`:
 
 - `apps/mobile/assets/android-icon-foreground.png`: the shared transparent mark, sized to stay
   inside the safe zone
@@ -62,8 +61,6 @@ is instead rendered from the same Icon Composer SVG sources by `vp run icons:exp
   silhouettes of the mark for the monochrome themed icon and the notification icon
 - `apps/mobile/assets/android-icon-background-dev.png` and `-nightly.png`: the variant's
   `background.svg`, full bleed. Production uses a solid color.
-- `apps/mobile/assets/android-splash-icon-*.png`: the two layers composed into one 288dp image, so
-  the splash mask reproduces the launcher icon's framing.
 
 Rerun the export after changing a layer SVG. If the bars move, update `MARK` in
 `scripts/export-android-icons.ts`.

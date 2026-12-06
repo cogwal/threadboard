@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { toServerClock } from "@t3tools/client-runtime/clock";
+import type { ThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
@@ -53,11 +54,7 @@ import { environmentThreadDetails, threadEnvironment } from "../../state/threads
 import { useAtomCommand } from "../../state/use-atom-command";
 import { formatRelativeTime, formatUpcomingTimestamp } from "../../timestampFormat";
 import { ComposerPendingApprovalActions } from "../chat/ComposerPendingApprovalActions";
-import {
-  resolveWorkingStartedAt,
-  useRetainedValue,
-  type SidebarThreadStatus,
-} from "../Sidebar.logic";
+import { resolveWorkingStartedAt, useRetainedValue } from "../Sidebar.logic";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
 import { Button } from "../ui/button";
@@ -74,7 +71,7 @@ import { useLaneChangeAnimation } from "./useLaneChangeAnimation";
 
 // Labels and colors match the sidebar's thread status (SidebarThreadRow).
 const STATUS_PRESENTATION: Record<
-  SidebarThreadStatus,
+  ThreadListStatus,
   { label: string | Msg; icon: LucideIcon; className: string }
 > = {
   connecting: {
