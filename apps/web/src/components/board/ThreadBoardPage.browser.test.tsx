@@ -121,6 +121,7 @@ import { toastManager } from "../ui/toast";
 import { useBoardLevels } from "./boardLevels";
 import { markArriving, rememberStage } from "./boardStage";
 import { BOARD_VIEW_KEY, readStoredBoardView, useBoardView } from "./boardViewStore";
+import { openPalettePopup } from "./boardTestPalette";
 
 function projectRef(project: string) {
   return { environmentId: EnvironmentId.make("env"), projectId: ProjectId.make(project) };
@@ -505,7 +506,7 @@ describe("ThreadBoardPage", () => {
       );
     next({ repeat: true });
     {
-      using _palette = inject("<div data-command-palette></div>");
+      using _palette = openPalettePopup();
       next();
     }
     {
@@ -1169,14 +1170,6 @@ describe("ThreadBoardPage", () => {
 });
 
 const blurAll = () => (document.activeElement as HTMLElement | null)?.blur();
-
-/** Puts `html` in the page until disposed. */
-function inject(html: string): Disposable {
-  const host = document.createElement("div");
-  host.innerHTML = html;
-  document.body.append(host);
-  return { [Symbol.dispose]: () => host.remove() };
-}
 
 /** Starts with no drafts and restores the draft store after the test. */
 function freshDrafts(): Disposable {
