@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 import { parseScopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import {
@@ -113,6 +114,7 @@ vi.mock(import("../../hooks/useSettings"), async (original) => ({
 }));
 
 import { ThreadBoardFrame } from "./ThreadBoardFrame";
+import { openPalettePopup } from "./boardTestPalette";
 
 const THREAD_PATH = "/environment-1/thread-1";
 const DRAFT_PATH = "/draft/draft-1";
@@ -918,7 +920,6 @@ describe("Esc and B guards", () => {
     const owners = [
       '<div data-terminal-owner="drawer"><button>Terminal</button></div>',
       '<div data-preview-panel-mode="inline"><div data-preview-view></div><button>Page</button></div>',
-      "<div data-command-palette><button>Palette</button></div>",
     ];
     // Both keys act synchronously, so the levels show at once whether they were taken.
     const pressBoth = (owner: string) => {
@@ -931,6 +932,10 @@ describe("Esc and B guards", () => {
     for (const html of owners) {
       using _owner = inject(html);
       pressBoth(html);
+    }
+    {
+      using _palette = openPalettePopup();
+      pressBoth("palette");
     }
     const unregister = registerModelPickerContent();
     using _picker = { [Symbol.dispose]: unregister };
@@ -1152,7 +1157,7 @@ describe("N for a new thread", () => {
 
     useTerminalUiStateStore.getState().setTerminalOpen(THREAD_REF, false);
     {
-      using _palette = inject("<div data-command-palette><button>Palette</button></div>");
+      using _palette = openPalettePopup();
       press({ key: "n", code: "KeyN", ctrlKey: true });
     }
     expect(startBoardThread).not.toHaveBeenCalled();
@@ -1175,7 +1180,7 @@ describe("N for a new thread", () => {
     });
     await vi.waitFor(() => expect(screen.pathname()).toBe(THREAD_PATH));
     {
-      using _palette = inject("<div data-command-palette><button>Palette</button></div>");
+      using _palette = openPalettePopup();
       press({ key: "n", code: "KeyN" });
     }
     (screen.getByRole("menu", { name: "Open menu" }).element() as HTMLElement).focus();

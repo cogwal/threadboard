@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 // Which Needs-you cards read their thread's detail depends on real layout.
 import "~/index.css";
 

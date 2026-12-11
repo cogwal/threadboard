@@ -10,7 +10,7 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { useAcknowledgeThreadWoke, useThreadActions } from "../../hooks/useThreadActions";
 import { cn } from "../../lib/utils";
 import { useEnvironmentScope } from "../../state/session";
-import { requestCustomSnooze } from "../CustomSnoozeDialog";
+import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { canMarkLatestRunUnread } from "../threadActionMenu.logic";
 import { pickSnoozePreset, resolveSnoozePresets } from "../Sidebar.snooze";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";

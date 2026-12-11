@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 // Fork-only (cogwal/threadboard). With nothing configured, no server or `t3` flow may fetch a
 // release: upstream's default source is official T3 Code.
 import * as NodeServices from "@effect/platform-node/NodeServices";
