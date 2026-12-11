@@ -179,6 +179,25 @@ describe("ThreadBoardPage", () => {
     expect(laneOf("a")).toBe("done");
   });
 
+  it("moves an Unread card on stage to Working when you prompt it", async () => {
+    await page.viewport(1440, 900);
+    const rest = [card("b", "alpha", "working"), card("c", "alpha", "unread")];
+    board.cards = [card("a", "alpha", "unread"), ...rest];
+    await using screen = await render(
+      <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+    );
+    for (const [lane, shown] of [
+      ["done", "unread"],
+      ["working", "working"],
+    ] as const) {
+      board.cards = [card("a", "alpha", lane), ...rest];
+      await screen.rerender(
+        <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
+      );
+      expect(laneOf("a")).toBe(shown);
+    }
+  });
+
   it("re-renders only the card that changed", async () => {
     await page.viewport(1440, 900);
     // "a" is newest, so it keeps the board's tab stop while "b" moves.
@@ -900,7 +919,7 @@ describe("ThreadBoardPage", () => {
     expect(screen.getByText("Showing Alpha").query()).toBeNull();
   });
 
-  it("moves the card on stage into Needs you as soon as it waits on you", async () => {
+  it("moves the card on stage into Needs you as soon as it waits on you, and back once answered", async () => {
     await page.viewport(1440, 900);
     board.cards = [card("a", "alpha", "working"), card("b", "alpha", "working")];
     await using screen = await render(
@@ -917,13 +936,11 @@ describe("ThreadBoardPage", () => {
     const laneHeads = screen.container.querySelector("[data-board-scroll] .sticky");
     expect(laneHeads!.textContent).toContain("Needs you1");
 
-    // Answered from the stage: it stays until you leave, so nothing moves under your eyes.
+    // Answered from the stage: the agent resumes, so the card is in Working again.
     board.cards = [card("a", "alpha", "working"), card("b", "alpha", "working")];
     await screen.rerender(
       <ThreadBoardPage placement="beside" stageCardKey="env:a" inert={false} />,
     );
-    expect(laneOf("a")).toBe("needs");
-    await screen.rerender(<ThreadBoardPage placement="full" stageCardKey={null} inert={false} />);
     expect(laneOf("a")).toBe("working");
   });
 

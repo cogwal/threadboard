@@ -103,14 +103,17 @@ export interface StagePin {
   readonly wokeAt: string | null;
 }
 
-/** The lanes the card on stage is not moved out of while it is there. */
-const STAGE_HELD_LANES: ReadonlySet<BoardLane> = new Set(["needs", "unread"]);
+/** The moves the card on stage does not make while it is there, by the lane it is shown in. */
+const STAGE_HELD_MOVES: Partial<Record<BoardLane, ReadonlyArray<BoardLane>>> = {
+  needs: ["unread", "done"],
+  unread: ["done"],
+};
 
 /**
  * Where the card on stage is shown, given where it was shown last (`pin`) and what its thread
- * says now (`card`). It stays in Needs you or Unread, so opening or answering it never moves it
- * from under your eyes, and takes its real place once you leave. Every other move happens at
- * once, a move into Needs you above all.
+ * says now (`card`). A card in Needs you or Unread with nothing left to do, such as one you just
+ * read, stays under your eyes and takes its real place once you leave. Every other move happens
+ * at once: into Needs you above all, and into Working when the agent starts or resumes.
  */
 export function resolveStagePin(
   pin: StagePin | null,
@@ -122,7 +125,7 @@ export function resolveStagePin(
   if (card === undefined) return same;
   if (same !== null) {
     if (card.lane === same.lane) return same;
-    if (card.lane !== "needs" && STAGE_HELD_LANES.has(same.lane)) return same;
+    if (STAGE_HELD_MOVES[same.lane]?.includes(card.lane)) return same;
   }
   return { key: stageCardKey, lane: card.lane, wokeAt: card.wokeAt ?? null };
 }

@@ -145,10 +145,11 @@ board, a thread and its tools share the window, 2026-11-28);
   stay out of the thread shortcuts and the strip. Moving a draft into a project that has one
   keeps both.
 - **The card on stage:** an Unread card you open stays in _Unread_ (without its dot) while it
-  is on the stage, and moves to _Done_ when you leave it. More generally, the card on stage is not
-  moved out of _Needs you_ or _Unread_ until you leave it, so lanes never jump under you. Every
-  other move happens at once: an approval or question arriving on the open thread puts its card
-  in _Needs you_ right away, and the counts include it.
+  is on the stage, and moves to _Done_ when you leave it. A card in _Needs you_ that
+  would move to _Unread_ or _Done_ likewise stays until you leave it. Every other move happens at
+  once: prompting, retrying or answering the open thread moves its card to _Working_ as the agent
+  starts or resumes, and an approval or question arriving on it puts its card in _Needs you_
+  right away, and the counts include it.
 - **Pages:** Pull requests, Issues and Workflows open on the stage beside the board, from every
   way in (the board's header and menu, the command palette, links in a thread); the close button
   and Esc go back to the board (a focused field lets go of the first Esc, an open issue panel
@@ -628,6 +629,11 @@ Add new entries at the bottom: date, decision, reason.
   keys too); lanes fold and unfold as it moves. The width is kept per device until a double-click
   on the edge returns to the 40% share. Reason: a draft or thread beside the board could only get
   more room by folding the board away (#27).
+- **2026-12-11** (PO) The card on stage moves from _Needs you_ or _Unread_ to _Working_ as soon
+  as the agent starts or resumes (a prompt, a retry, an answered request); only moves to _Unread_
+  or _Done_ wait until you leave. Supersedes the 2026-11-30 rule that it stays in those lanes,
+  also when you retry from there. Reason: in use it was odd to see a thread in _Needs you_ or
+  _Unread_ while its agent worked.
 
 ## Prior art (upstream, all closed)
 

@@ -202,7 +202,7 @@ function BoardStatusLabel(props: {
 export const ThreadBoardCard = memo(function ThreadBoardCard(props: {
   card: BoardCard;
   cardKey: string;
-  /** The lane it is shown in; the card on stage keeps its lane until you leave it. */
+  /** The lane it is shown in; the card on stage can be held in one (resolveStagePin). */
   lane: BoardCard["lane"];
   /** Its thread is on the stage beside the board. */
   onStage: boolean;

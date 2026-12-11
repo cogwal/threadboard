@@ -342,8 +342,6 @@ describe("resolveStagePin", () => {
 
   it.each<[BoardLane, BoardLane]>([
     ["unread", "done"],
-    ["unread", "working"],
-    ["needs", "working"],
     ["needs", "unread"],
     ["needs", "done"],
   ])("holds a card in %s that would move to %s", (from, to) => {
@@ -353,6 +351,8 @@ describe("resolveStagePin", () => {
   it.each<[BoardLane, BoardLane]>([
     ["working", "needs"],
     ["unread", "needs"],
+    ["unread", "working"],
+    ["needs", "working"],
     ["done", "needs"],
     ["working", "unread"],
     ["working", "done"],
@@ -363,7 +363,14 @@ describe("resolveStagePin", () => {
 
   it("holds a card that moved into Needs you while on stage", () => {
     const waiting = resolveStagePin(opened("working"), "a", card("needs"));
-    expect(resolveStagePin(waiting, "a", card("working"))?.lane).toBe("needs");
+    expect(resolveStagePin(waiting, "a", card("done"))?.lane).toBe("needs");
+  });
+
+  it("moves an Unread card to Working when it is prompted after being read", () => {
+    const read = resolveStagePin(opened("unread"), "a", card("done"));
+    const prompted = resolveStagePin(read, "a", card("working"));
+    expect(prompted?.lane).toBe("working");
+    expect(resolveStagePin(prompted, "a", card("done"))?.lane).toBe("done");
   });
 
   it("starts afresh for another card, and ends with the stage", () => {

@@ -87,7 +87,7 @@ export type BoardPlacement = "full" | "beside" | "hidden" | "flyout";
  */
 export function ThreadBoardPage(props: {
   placement: BoardPlacement;
-  /** The card whose thread is on the stage: it keeps its lane until you leave it, and is marked. */
+  /** The card whose thread is on the stage: its lane follows resolveStagePin, and it is marked. */
   stageCardKey: string | null;
   /** The draft on the stage, whose card is marked. */
   stageDraftId?: string | null;
