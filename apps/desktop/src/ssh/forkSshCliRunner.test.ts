@@ -1,6 +1,6 @@
 // Fork-only (cogwal/threadboard). Runs the real SSH scripts the packaged desktop app sends, in a
 // throwaway home with `curl` and `wget` recorded.
-// @effect-diagnostics nodeBuiltinImport:off - Runs the generated shell scripts.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs the generated shell scripts.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

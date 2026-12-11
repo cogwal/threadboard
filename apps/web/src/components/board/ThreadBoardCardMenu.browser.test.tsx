@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 import { EnvironmentId, ProjectId, ThreadId, type ContextMenuItem } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -64,7 +65,6 @@ vi.mock(import("../../hooks/useThreadActionMenu"), async () => {
         items: buildThreadActionMenuItems({
           canOperate: true,
           branch: null,
-          projectFilter: null,
           isPinned: false,
           isSettled: false,
           autoSettleEnabled: true,

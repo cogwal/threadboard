@@ -37,7 +37,7 @@ git merge upstream/main
 # take upstream's pnpm-lock.yaml if it conflicts, then:
 vp i                             # the recipes below need the installed tools
 # resolve each group below, then:
-vp run typecheck                 # board adaptations belong in the merge commit
+vp run check                     # format, lint, types; board adaptations belong in the merge commit
 git diff --check HEAD -- . ':!patches'   # no conflict markers left
 git commit                       # "Merge upstream/main into the fork (<date>)"
 ```
@@ -286,7 +286,9 @@ had conflicts to resolve, follow it with
    `node fork/scripts/merge-i18n-catalogs.ts --keep-order origin/main`, translate the new keys, and
    `vp fmt`.
 7. Leave upstream workflows, upstream docs and dependencies alone; each is recurring conflicts.
-8. Before opening a PR that touches upstream files, run the check with `--ours HEAD`, and keep the
+8. **New tests use no mocks.** Upstream bans `vi.mock` and `Layer.mock`; the fork's older tests carry
+   a file-level `oxlint-disable`. Don't add it to new ones.
+9. Before opening a PR that touches upstream files, run the check with `--ours HEAD`, and keep the
    list below current.
 
 ## Upstream files the fork changes
@@ -303,6 +305,7 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
 - `branding.logic.ts`: no "(Beta)" after the name
 - `components/ui/button.tsx`: the `picker` tone keeps a dotted underline, so the draft's project
   name reads as a picker
+- `components/chat/DraftHeroHeadline.tsx`: with the board on, "Add project" leads the project picker
 - `components/chat/DraftHeroProjectHeading.tsx`: "What should we build in …?" stays one line
   whenever it fits, not only on `lg` windows
 - `apps/web/vite.config.ts`: brand plugin and page title (the plugin and the shim it points at,

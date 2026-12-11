@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 // Fork-only (cogwal/threadboard). With the shipped switch, no surface asks a server to install a
 // release or tells the user to install official T3 Code.
 import { RegistryContext } from "@effect/atom-react";
@@ -111,7 +112,7 @@ describe("server update prompts", () => {
     await using screen = await renderSignedIn(
       <>
         <ServerUpdateAction {...target} appearance="icon" />
-        <OutdatedServerUpdateAction {...target} fromVersion="0.0.30" />
+        <OutdatedServerUpdateAction {...target} fromVersion="0.0.30" switchedOn />
       </>,
     );
 
