@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot merge helper.
+/// <reference types="node" />
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot merge helper.
 // Fork-only. Keeps translation catalogs close to upstream's. It writes files and stages nothing.
 //
 //   merge-i18n-catalogs.ts                     during `git merge upstream/main`: resolve the
