@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { useClientSettings } from "../../hooks/useSettings";
-import { useAcknowledgeThreadWoke, useThreadActions } from "../../hooks/useThreadActions";
+import { useMarkThreadVisited, useThreadActions } from "../../hooks/useThreadActions";
 import { cn } from "../../lib/utils";
 import { useEnvironmentScope } from "../../state/session";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
@@ -41,7 +41,7 @@ export function ThreadBoardCardActions(props: {
   const m = useMessages();
   const { settleThread, snoozeThread, markThreadUnread } = useThreadActions();
   // A visit dated at the run's completion (or the later wake) marks it read, like opening would.
-  const visitThread = useAcknowledgeThreadWoke();
+  const visitThread = useMarkThreadVisited();
   const canOperate = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const [snoozeOpen, setSnoozeOpen] = useState(false);

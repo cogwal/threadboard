@@ -1,6 +1,7 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 // Fork-only (cogwal/threadboard). With nothing configured, no server or `t3` flow may fetch a
 // release: upstream's default source is official T3 Code.
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { FORK_NO_CLI_MESSAGE } from "@t3tools/shared/forkCli";
@@ -15,6 +16,7 @@ import { Command } from "effect/cli";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 
 import packageJson from "../../package.json" with { type: "json" };
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import { updateCommand } from "../cli/update.ts";
 import * as ServerConfig from "../config.ts";
 import * as DesktopAppUpdate from "../desktopUpdate/DesktopAppUpdate.ts";
@@ -58,6 +60,10 @@ const remoteUpdate = (env: Record<string, string>) =>
           Layer.provide(
             Layer.mergeAll(
               ServerConfig.layer({ ...serverConfig, mode: "web" }),
+              ServerSecretStore.layer.pipe(
+                Layer.provide(ServerConfig.layer({ ...serverConfig, mode: "web" })),
+                Layer.provide(NodeCrypto.layer),
+              ),
               ManagedPolicy.layerTest(),
               Layer.succeed(HttpClient.HttpClient, recordingHttpClient(urls)),
               Layer.succeed(DesktopAppUpdate.DesktopAppUpdate, {
@@ -102,6 +108,7 @@ const t3Update = (args: ReadonlyArray<string>, env: Record<string, string>) =>
       baseDir,
     ]).pipe(
       Effect.flip,
+      Effect.provide(FetchHttpClient.layer),
       Effect.provideService(FetchHttpClient.Fetch, fetch),
       Effect.provide(config({ HOME: baseDir, ...env })),
     );

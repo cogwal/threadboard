@@ -1,4 +1,5 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import { part, plural, T, useGT, useMessages } from "gt-react";
 import {
@@ -14,7 +15,7 @@ import { openCommandPalette } from "../../commandPaletteBus";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useClientSettings } from "../../hooks/useSettings";
 import { getFormattingLocale } from "../../i18n/runtime";
-import { formatRelativeTimeLabel, formatShortTimestamp } from "../../timestampFormat";
+import { formatShortTimestamp } from "../../timestampFormat";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import {
@@ -177,7 +178,7 @@ function ShelfItems(props: {
   const shelfTime = (thread: EnvironmentThreadShell) => {
     if (props.shelf === "settled") {
       const settledAt = resolveSettledThreadTimestamp(thread);
-      return settledAt === null ? null : formatRelativeTimeLabel(settledAt, nowMs, m);
+      return settledAt === null ? null : formatRelativeTimeLabel(settledAt, m, nowMs);
     }
     const until = thread.snoozedUntil;
     if (until == null) return null;

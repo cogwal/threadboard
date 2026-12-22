@@ -5,7 +5,7 @@ import { msg, T, useGT } from "gt-react";
 import { CircleArrowUpIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 
 import { CommandBlock } from "./CommandBlock";
@@ -59,7 +59,7 @@ export function forkServerUpdatePlan<
     readonly label: string;
     readonly reason: string;
   },
->(plan: { readonly targets: Target[]; readonly skipped: Skipped[] }, resolve: MessageResolver = m) {
+>(plan: { readonly targets: Target[]; readonly skipped: Skipped[] }, resolve: MessageResolver) {
   if (FORK_PUBLISHES_CLI) return plan;
   return {
     targets: [] as Target[],
@@ -75,7 +75,7 @@ export function forkServerUpdatePlan<
 }
 
 /** Why a server update request is not sent. */
-export const forkServerUpdateRefusal = (resolve: MessageResolver = m): string | undefined =>
+export const forkServerUpdateRefusal = (resolve: MessageResolver): string | undefined =>
   FORK_PUBLISHES_CLI
     ? undefined
     : resolve(
@@ -117,7 +117,7 @@ export function ForkInstallCommands({
 }
 
 /** Overrides the "Update track" row: there is no feed or CLI release to switch tracks with. */
-export function forkUpdateTrackRow(resolve: MessageResolver = m) {
+export function forkUpdateTrackRow(resolve: MessageResolver) {
   if (FORK_PUBLISHES_CLI) return {};
   const reason = resolve(
     msg(

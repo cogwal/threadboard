@@ -2,7 +2,7 @@ import { getTranslationsSnapshot, GTProvider, msg, Var } from "gt-react";
 import { expect, it } from "vite-plus/test";
 
 import { render } from "../../test/render";
-import { mFallback, T, useGT, useMessages } from "./forkBrand";
+import { getMessages, mSource, T, useGT, useMessages } from "./forkBrand";
 
 const host = "T3 Code box";
 
@@ -49,15 +49,20 @@ it("renders upstream's T3 Code copy as Threadboard, leaving variables alone", as
   }
 });
 
-it("leaves variable values alone in the fallback formatter", () => {
+it("leaves variable values alone in the source-text formatter", () => {
   const title = "Fix T3 Code crash";
   const path = "/Users/me/T3 Code/app.ts";
-  expect(mFallback(msg`Delete thread "${{ title }}" from T3 Code?`)).toBe(
+  expect(mSource(msg`Delete thread "${{ title }}" from T3 Code?`)).toBe(
     'Delete thread "Fix T3 Code crash" from Threadboard?',
   );
-  expect(mFallback(msg`Open ${{ path }} in T3 Code`)).toBe(
+  expect(mSource(msg`Open ${{ path }} in T3 Code`)).toBe(
     "Open /Users/me/T3 Code/app.ts in Threadboard",
   );
+});
+
+it("brands messages resolved outside React", async () => {
+  const m = await getMessages();
+  expect(m(msg`Update T3 Code on ${{ host }}.`)).toBe("Update Threadboard on T3 Code box.");
 });
 
 it("brands translated strings too", async () => {

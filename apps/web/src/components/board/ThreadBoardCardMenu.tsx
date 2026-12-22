@@ -3,12 +3,11 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { AuthOrchestrationOperateScope, type ContextMenuItem } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useEffect, useRef } from "react";
 
-import { useAcknowledgeThreadWoke } from "../../hooks/useThreadActions";
+import { useMarkThreadVisited } from "../../hooks/useThreadActions";
 import { useThreadActionMenu } from "../../hooks/useThreadActionMenu";
-import { m } from "../../i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { readThreadShell, useProject, useQuietThreadShell } from "../../state/entities";
 import { readEnvironmentScope } from "../../state/session";
@@ -39,13 +38,14 @@ export function ThreadBoardCardMenu() {
 function OpenCardMenu(props: { request: BoardCardMenuRequest }) {
   const { request } = props;
   const { threadRef } = request;
+  const m = useMessages();
   const thread = useQuietThreadShell(threadRef);
   const project = useProject(
     thread === null ? null : scopeProjectRef(thread.environmentId, thread.projectId),
   );
   const canShareWithGuest = useAtomValue(canShareWithGuestAtom(threadRef.environmentId));
   // A visit dated at the run's completion marks it read, like opening the thread would.
-  const visitThread = useAcknowledgeThreadWoke();
+  const visitThread = useMarkThreadVisited();
   const approvalMenu = useBoardApprovalMenu(threadRef, request.awaitingApproval);
   const { readMenu } = useThreadActionMenu({
     threadRef,

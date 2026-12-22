@@ -75,7 +75,7 @@ vi.mock(import("./useBoardNewThread"), () => ({ useBoardNewThread: () => newThre
 vi.mock(import("../ProjectFavicon"), () => ({ ProjectFavicon: (() => null) as never }));
 vi.mock(import("../../hooks/useThreadActions"), async (original) => ({
   ...(await original()),
-  useAcknowledgeThreadWoke: (() => visitThread) as never,
+  useMarkThreadVisited: (() => visitThread) as never,
 }));
 vi.mock(import("./ThreadBoardCardActions"), () => ({
   ThreadBoardCardActions: ((props: { children?: ReactNode }) => props.children ?? null) as never,
@@ -510,7 +510,7 @@ describe("ThreadBoardPage", () => {
       next();
     }
     {
-      const unregister = registerModelPickerContent();
+      const unregister = registerModelPickerContent(document);
       using _picker = { [Symbol.dispose]: unregister };
       next();
     }

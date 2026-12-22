@@ -1,5 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { toServerClock } from "@t3tools/client-runtime/clock";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { splitPendingBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
 import type { ThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -25,6 +27,7 @@ import {
   CircleDashedIcon,
   CircleDotDashedIcon,
   CircleXIcon,
+  HandIcon,
   ListPlusIcon,
   MessageCircleQuestionIcon,
   PinIcon,
@@ -52,7 +55,7 @@ import { cn } from "../../lib/utils";
 import { useEnvironmentScope } from "../../state/session";
 import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { formatRelativeTime, formatUpcomingTimestamp } from "../../timestampFormat";
+import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ComposerPendingApprovalActions } from "../chat/ComposerPendingApprovalActions";
 import { resolveWorkingStartedAt, useRetainedValue } from "../Sidebar.logic";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -112,6 +115,13 @@ const STATUS_PRESENTATION: Record<
   input: {
     label: msg({ context: "thread status: needs user input" })`Input`,
     icon: MessageCircleQuestionIcon,
+    className: "text-indigo-600 dark:text-indigo-300",
+  },
+  action: {
+    label: msg({
+      context: "thread status: the agent waits until the user does something outside the thread",
+    })`Needs you`,
+    icon: HandIcon,
     className: "text-indigo-600 dark:text-indigo-300",
   },
   request: {
@@ -374,6 +384,8 @@ function BoardCardRequest(props: {
           cardRef={props.cardRef}
         />
       );
+    case "action":
+      return <UserActionRequest card={card} />;
     case "failed": {
       // A short account; the thread shows the full text.
       const error = summarizeBoardError(card.thread.runtime?.lastError ?? null);
@@ -405,6 +417,17 @@ function BoardCardRequest(props: {
     default:
       return null;
   }
+}
+
+/** What the user has to do outside the thread before the agent resumes. */
+function UserActionRequest(props: { card: BoardCard }) {
+  const m = useMessages();
+  const { userAction } = splitPendingBackgroundWork(props.card.thread.pendingBackgroundTasks, m);
+  return userAction === null ? null : (
+    <RequestBox tone="input">
+      <p className="line-clamp-3 break-words">{userAction.title}</p>
+    </RequestBox>
+  );
 }
 
 // Decline and Approve are never cut off. Where they no longer fit beside the ⋯ in every language
@@ -478,6 +501,7 @@ function BoardCardPendingRequest(props: {
         <div className="@container mt-2">
           <div ref={approvalActionsRef} className={APPROVAL_ROW_CLASS}>
             <ComposerPendingApprovalActions
+              environmentId={threadRef.environmentId}
               requestId={approval.requestId}
               isResponding={responding}
               canRespond={approval.responseCapability === "live"}
@@ -670,7 +694,5 @@ function WorkingDuration(props: {
 function BoardRelativeTime(props: { timestamp: string }) {
   const nowMinute = useNowMinute();
   const m = useMessages();
-  const parts = formatRelativeTime(props.timestamp, Date.parse(`${nowMinute}:00.000Z`), m);
-  if (parts === null) return null;
-  return parts.suffix === null ? m(msg({ context: "relative time" })`now`) : parts.value;
+  return formatCompactRelativeTime(props.timestamp, m, Date.parse(`${nowMinute}:00.000Z`));
 }

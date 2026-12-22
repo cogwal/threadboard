@@ -5,18 +5,21 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
+import {
+  type PendingThreadRequests,
+  PROJECT_APPROVAL_LABEL,
+} from "@t3tools/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
+  AuthSettingsWriteScope,
   type ContextMenuItem,
   type ProviderApprovalDecision,
   type ProviderApprovalOption,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
-import { m } from "../../i18n/messages";
 import type { Unresolved } from "~/i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { useEnvironmentScope } from "../../state/session";
@@ -42,11 +45,13 @@ const NO_REQUESTS = Atom.make<PendingThreadRequests | null>(null);
  * narrow card has no room for the ⋯ that holds them.
  */
 export function useBoardApprovalMenu(threadRef: ScopedThreadRef, awaitingApproval: boolean) {
+  const m = useMessages();
   // Only an approval card has a request to read; its own request box already holds this detail.
   const requests = useAtomValue(
     awaitingApproval ? environmentThreadDetails.pendingRequestsAtom(threadRef) : NO_REQUESTS,
   );
   const canOperate = useEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope);
+  const canRememberApproval = useEnvironmentScope(threadRef.environmentId, AuthSettingsWriteScope);
   const respondToApproval = useAtomCommand(threadEnvironment.respondToApproval, {
     reportFailure: false,
   });
@@ -57,9 +62,16 @@ export function useBoardApprovalMenu(threadRef: ScopedThreadRef, awaitingApprova
       : approval.options === undefined
         ? // Provider labels are server-authored; only the built-in defaults are translated.
           DEFAULT_MORE_OPTIONS.map((option) => ({ ...option, label: m(option.label) }))
-        : approval.options.filter(
-            (option) => option.decision !== "decline" && option.decision !== "accept",
-          );
+        : approval.options
+            .filter(
+              (option) =>
+                option.decision !== "decline" &&
+                option.decision !== "accept" &&
+                (option.scope !== "project" || canRememberApproval),
+            )
+            .map((option) =>
+              option.scope === "project" ? { ...option, label: m(PROJECT_APPROVAL_LABEL) } : option,
+            );
   const disabled = !canOperate || approval?.responseCapability !== "live";
 
   const item: ContextMenuItem<BoardApprovalMenuId> | null =

@@ -937,7 +937,7 @@ describe("Esc and B guards", () => {
       using _palette = openPalettePopup();
       pressBoth("palette");
     }
-    const unregister = registerModelPickerContent();
+    const unregister = registerModelPickerContent(document);
     using _picker = { [Symbol.dispose]: unregister };
     pressBoth("model picker");
   });
