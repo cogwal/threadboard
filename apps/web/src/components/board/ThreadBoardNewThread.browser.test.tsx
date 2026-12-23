@@ -39,11 +39,6 @@ vi.mock(
   },
 );
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 const ALPHA = ProjectId.make("project-alpha");
 const BETA = ProjectId.make("project-beta");
 

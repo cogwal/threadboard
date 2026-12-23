@@ -162,12 +162,13 @@ app's `gt-react` imports resolve to `apps/web/src/i18n/forkBrand.ts` (wired in
 `apps/web/vite/forkBrand.ts`) and the desktop `m()` brands its output, so new upstream strings
 render "Threadboard" in every language with no edit. Both brand only the message template, never
 a variable's value (`packages/shared/src/forkBrand.ts`). The web shim wraps what GT hands back
-(`useGT`, `useMessages`, `mFallback`, `getCurrentMessages`, `T`) and brands catalogs in
+(`useGT`, `useMessages`, `getGT`, `getMessages`, `mSource`, `T`) and brands catalogs in
 `initializeGT`; if a GT upgrade renames one of those, `forkBrand.browser.test.tsx` fails. A
 production build compiles `` gt`…` `` into `gt({ $_hash, $_tree }, values)`, which the test also
 covers. Hard-coded English outside i18n (server
-pages, labels, error strings) does not pass through it; rename those by hand, with a `// Fork:`
-comment, when they show up in a surface users see.
+pages and their `*.html` templates, labels, error strings) does not pass through it; rename those
+by hand, with a `// Fork:` comment where the file allows one, when they show up in a surface users
+see.
 
 ### Icons and brand art
 
@@ -310,7 +311,8 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   whenever it fits, not only on `lg` windows
 - `apps/web/vite.config.ts`: brand plugin and page title (the plugin and the shim it points at,
   `apps/web/vite/forkBrand.ts` and `i18n/forkBrand.ts`, are fork-only)
-- `lib/bootError.ts`, `components/desktopUpdate.logic.ts`, `components/GitHubStarPrompt.tsx`,
+- `packages/client-runtime/src/githubStarPrompt.ts`, `packages/shared/src/cliRelease.ts` (the
+  desktop download page), `lib/bootError.ts`, `components/desktopUpdate.logic.ts`,
   `components/settings/MultipleAccountsNote.tsx`, `components/workflows/WorkflowInbox.tsx`:
   links to the fork's repository, and the name on the boot error page
 - `components/chat/TimelineAssistantRows.tsx`, `components/chat/turnDetailAnnouncement.ts`,
@@ -373,7 +375,8 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   entry `dev.threadboard.Threadboard`, and the SnapShots extension accepting its D-Bus name
 - `apps/desktop/src/i18n/messages.ts` (and its fork-only test): brands `m()` output
 - `apps/desktop/src/app/DesktopStartupRecovery.ts`, `backend/DesktopLocalEnvironmentAuth.ts`,
-  `permissions/MacPermissionHelper.ts`, `snapShot/KdeSnapShot.ts`, `preview/BrowserSession.test.ts`:
+  `permissions/MacPermissionHelper.ts`, `permissions/macPermissionHelper.html`,
+  `snapShot/KdeSnapShot.ts`, `preview/BrowserSession.test.ts`:
   releases link and product name
 - `scripts/prepare-server-compile-cache.cjs`: a 10-minute timeout when the x64 macOS app runs under
   Rosetta (GitHub's free runners are slower than upstream's). Only a build on Apple Silicon hits
@@ -385,8 +388,10 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   AppStream id and links, DMG text
 - `apps/server/src/peer/PeerLinks.ts`, `PeerClientPairing.ts`, `PeerLinks.test.ts`,
   `PeerLinks.testkit.ts`: link session prefix "Threadboard · " (upstream's is still accepted)
-- `apps/server/src/httpResponseErrorGuard.ts`, `provider/CodexAuthCallbackPage.ts`,
+- `apps/server/src/httpResponseErrorGuard.ts`, `startup.raw.html`,
+  `provider/CodexAuthCallbackPage.ts`, `provider/codexAuthCallback.raw.html`,
   `auth/McpOAuth.ts`, `project/ManagedProjectFolders.ts`, `speech/http.ts`,
+  `speech/signIn.raw.html`,
   `mcp/McpClientOAuth.ts`: product name in server and sign-in pages
 - `apps/mobile/app.config.ts`, `apps/mobile/src/components/BrandMark.tsx`,
   `CompactBrandTitle.tsx`, `T3Wordmark.tsx`: brand colors, name, mark

@@ -118,12 +118,11 @@ export function useMessages() {
   return brandM(GT.useMessages());
 }
 
-export const mFallback = brandM(GT.mFallback);
+export const mSource = brandM(GT.mSource);
 
-export const getCurrentMessages: typeof GT.getCurrentMessages = () => {
-  const current = GT.getCurrentMessages();
-  return current ? brandM(current) : current;
-};
+// Outside React: a resolver bound to the language on screen.
+export const getMessages: typeof GT.getMessages = async () => brandM(await GT.getMessages());
+export const getGT: typeof GT.getGT = async () => brandGT(await GT.getGT());
 
 export const initializeGT: typeof GT.initializeGT = (config) => {
   const { loadTranslations } = config;

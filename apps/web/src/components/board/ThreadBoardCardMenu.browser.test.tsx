@@ -93,7 +93,7 @@ vi.mock(import("../../hooks/useThreadActionMenu"), async () => {
 vi.mock(import("../../hooks/useThreadActions"), async (original) => ({
   ...(await original()),
   useThreadActions: (() => ({})) as never,
-  useAcknowledgeThreadWoke: (() => menu.visit) as never,
+  useMarkThreadVisited: (() => menu.visit) as never,
 }));
 vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),

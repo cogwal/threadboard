@@ -35,11 +35,6 @@ vi.mock(
   },
 );
 
-vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
-  ...(await original()),
-  trackRpcRequestSent: () => {},
-}));
-
 const FRESH = ProjectId.make("project-fresh");
 
 // Its own file, one walk: the app's shell subscription outlives a test.

@@ -1,7 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useEffect, useRef } from "react";
 
-import { useAcknowledgeThreadWoke } from "../../hooks/useThreadActions";
+import { useMarkThreadVisited } from "../../hooks/useThreadActions";
 import { getDocumentActivity, subscribeDocumentActivity } from "../../lib/documentActivity";
 import type { BoardCard } from "./threadBoard.logic";
 import { boardCardKey } from "./useStagePin";
@@ -20,7 +20,7 @@ export function useStageWakeSeen(
   const environmentId = card?.thread.environmentId ?? null;
   const threadId = card?.thread.id ?? null;
   const wokeAt = card?.wokeAt ?? null;
-  const visitThread = useAcknowledgeThreadWoke();
+  const visitThread = useMarkThreadVisited();
   const seenRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records a visit on the server once the woken thread on stage is in front of the user
   useEffect(() => {

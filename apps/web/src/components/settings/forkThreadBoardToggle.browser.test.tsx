@@ -2,12 +2,22 @@ import { expect, it } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 import "../../index.css";
-import { ensureClientSettingsHydrated, getClientSettings } from "../../hooks/useSettings";
+import {
+  ensureClientSettingsHydrated,
+  getClientSettings,
+  persistClientSettingsUpdate,
+} from "../../hooks/useSettings";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { SettingsScopeProvider } from "./SettingsScopeContext";
 
-it("marks the Thread board toggle as the user's choice, so turning it off sticks", async () => {
+// Labs shows its rows only after its one-time warning.
+async function acceptLabsWarning() {
   await ensureClientSettingsHydrated();
+  await persistClientSettingsUpdate((current) => ({ ...current, labsWarningAccepted: true }));
+}
+
+it("marks the Thread board toggle as the user's choice, so turning it off sticks", async () => {
+  await acceptLabsWarning();
   await using screen = await render(
     <SettingsScopeProvider search={{}} onChange={() => {}}>
       <LabsSettingsPanel />
@@ -27,6 +37,7 @@ it("marks the Thread board toggle as the user's choice, so turning it off sticks
 });
 
 it("hides Labs' guest links in a build without T3 Connect", async () => {
+  await acceptLabsWarning();
   await using screen = await render(
     <SettingsScopeProvider search={{}} onChange={() => {}}>
       <LabsSettingsPanel />

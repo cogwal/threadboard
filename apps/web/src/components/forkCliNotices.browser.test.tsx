@@ -51,6 +51,7 @@ vi.mock(import("~/state/use-atom-command"), async (original) => ({
 }));
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { mSource } from "gt-react";
 import { forkServerUpdatePlan } from "./forkCliNotices";
 import { InstallT3Commands } from "./InstallT3Commands";
 import {
@@ -151,12 +152,15 @@ describe("server update prompts", () => {
   });
 
   it("lists every outdated server as skipped in an update run", () => {
-    const plan = forkServerUpdatePlan({
-      targets: [target],
-      skipped: [
-        { environmentId: EnvironmentId.make("env-off"), label: "Office", reason: "turned off" },
-      ],
-    });
+    const plan = forkServerUpdatePlan(
+      {
+        targets: [target],
+        skipped: [
+          { environmentId: EnvironmentId.make("env-off"), label: "Office", reason: "turned off" },
+        ],
+      },
+      mSource,
+    );
     expect(plan.targets).toEqual([]);
     expect(plan.skipped.map(({ label, reason }) => [label, reason])).toEqual([
       ["Office", "turned off"],

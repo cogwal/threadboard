@@ -195,6 +195,7 @@ function stripDotClassName(card: BoardCard, lane: BoardLane): string {
     case "limited":
       return "bg-warning";
     case "input":
+    case "action":
       return "bg-indigo-500";
     case "request":
       return "bg-guest";

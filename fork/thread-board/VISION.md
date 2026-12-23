@@ -176,8 +176,9 @@ board, a thread and its tools share the window, 2026-11-28);
   under the header names them, counts the threads that need you elsewhere and clears it in one
   click (the count is such a button too). Swimlanes, lane counts and the Snoozed and Settled menus follow it. The strip does
   not (it has no room to say something is left out), and the thread on stage keeps its card.
-- **Lanes:** _Needs you_ holds approvals, questions, failed turns, usage limits and PRs with
-  failing checks, oldest wait first. They stay there until handled: opening a failed or limited
+- **Lanes:** _Needs you_ holds approvals, questions, work the agent waits on that only you can
+  finish (such as a sign-in), failed turns, usage limits and PRs with failing checks, oldest wait
+  first. They stay there until handled: opening a failed or limited
   thread is not handling it; it leaves when it is retried or another turn starts, or when you
   settle or snooze it. _Working_ holds setting up, working, and waiting
   (on subagents or on background work the agent started, which it resumes from on its own),

@@ -30,6 +30,8 @@ export function resolveBoardLane(input: BoardLaneInput): BoardLane {
   switch (input.status) {
     case "approval":
     case "input":
+    // The agent resumes once the user does something outside the thread, such as signing in.
+    case "action":
     case "request":
     case "limited":
     case "failed":
