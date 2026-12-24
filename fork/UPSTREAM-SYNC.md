@@ -117,7 +117,7 @@ beside it. Upstream's changes to that layout need no porting; if upstream rename
 
 Nothing goes to T3: **keep the fork's value**, inside upstream's surrounding code.
 
-- `AnalyticsService.ts` defaults the ingest key and host to empty. Never take upstream's values.
+- `AnalyticsService.ts` (and its test with a configured endpoint) defaults the ingest key and host to empty. Never take upstream's values.
 - The server advertises `agentFeedback: false` and switches a saved opt-in off at startup.
 - Triage prompts go through `forkTriagePlaybook`; the repository and the suggested command are the
   fork's. `.github/triage/PLAYBOOK.md` stays upstream's.
@@ -313,7 +313,7 @@ assets and churn. Add a line when you add a touch, remove it when the touch goes
   `apps/web/vite/forkBrand.ts` and `i18n/forkBrand.ts`, are fork-only)
 - `packages/client-runtime/src/githubStarPrompt.ts`, `packages/shared/src/cliRelease.ts` (the
   desktop download page), `lib/bootError.ts`, `components/desktopUpdate.logic.ts`,
-  `components/settings/MultipleAccountsNote.tsx`, `components/workflows/WorkflowInbox.tsx`:
+  `packages/client-runtime/src/newProvider.ts`, `components/workflows/WorkflowInbox.tsx`:
   links to the fork's repository, and the name on the boot error page
 - `components/chat/TimelineAssistantRows.tsx`, `components/chat/turnDetailAnnouncement.ts`,
   `components/sidebar/UpdateEverythingDialog.tsx`, `components/settings/IntegrationsSettings.tsx`,

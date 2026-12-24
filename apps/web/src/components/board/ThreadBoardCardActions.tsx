@@ -1,6 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { T, useGT, useMessages } from "gt-react";
 import { CheckIcon, ClockIcon, EllipsisIcon, MailCheckIcon, MailOpenIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";

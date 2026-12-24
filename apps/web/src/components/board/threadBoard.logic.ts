@@ -10,7 +10,7 @@ import {
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 
 import type { SidebarThreadSummary } from "../../types";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";

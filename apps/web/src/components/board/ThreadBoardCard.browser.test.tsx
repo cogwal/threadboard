@@ -2,12 +2,8 @@
 // The approval row's layout depends on real styles.
 import "~/index.css";
 
-import {
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  type ProviderApprovalOption,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import type { ReactNode } from "react";
 import { page } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";

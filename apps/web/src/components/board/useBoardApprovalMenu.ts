@@ -9,15 +9,14 @@ import {
   type PendingThreadRequests,
   PROJECT_APPROVAL_LABEL,
 } from "@t3tools/client-runtime/state/thread-requests";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import { type ContextMenuItem } from "@t3tools/contracts/ipc";
 import {
-  AuthOrchestrationOperateScope,
-  AuthSettingsWriteScope,
-  type ContextMenuItem,
   type ProviderApprovalDecision,
   type ProviderApprovalOption,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+} from "@t3tools/contracts/providerPolicy";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, useMessages } from "gt-react";
 
 import type { Unresolved } from "~/i18n/messages";

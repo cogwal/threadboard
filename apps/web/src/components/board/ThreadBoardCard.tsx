@@ -12,13 +12,11 @@ import { formatWorkingDurationLabel } from "@t3tools/client-runtime/state/models
 import { buildPendingUserInputAnswers } from "@t3tools/client-runtime/state/pending-user-input";
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
-import {
-  AuthOrchestrationOperateScope,
-  type ProviderApprovalDecision,
-  type RuntimeRequestId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import { type RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as Atom from "effect/reactivity/Atom";
 import { type Msg, msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   AlarmClockIcon,

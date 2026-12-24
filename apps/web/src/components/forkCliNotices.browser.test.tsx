@@ -2,9 +2,11 @@
 // Fork-only (cogwal/threadboard). With the shipped switch, no surface asks a server to install a
 // release or tells the user to install official T3 Code.
 import { RegistryContext } from "@effect/atom-react";
-import { type AuthSessionState, EnvironmentId } from "@t3tools/contracts";
+import { type AuthSessionState } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { FORK_RELEASES_URL } from "@t3tools/shared/forkCli";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 

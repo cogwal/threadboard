@@ -16,7 +16,7 @@ const settings = vi.hoisted(() => ({ threadBoardEnabled: true }));
 
 // The open thread, as the window title reads it.
 vi.mock(import("../../state/threads"), async (original) => {
-  const { Atom } = await import("effect/reactivity");
+  const Atom = await import("effect/reactivity/Atom");
   const actual = await original();
   const shell = Atom.make({
     environmentId: "environment-1",

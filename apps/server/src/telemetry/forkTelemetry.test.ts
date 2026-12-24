@@ -45,7 +45,11 @@ const run = (env: Record<string, string>) =>
     const queued = yield* Effect.gen(function* () {
       const analytics = yield* AnalyticsService.AnalyticsService;
       const event = yield* analytics.record("server.boot.heartbeat");
-      const feedback = yield* analytics.record("agent.feedback", {}, { anonymous: true });
+      const feedback = yield* analytics.record("agent.feedback", {
+        kind: "bug",
+        subject: "general",
+        userRequested: false,
+      });
       yield* analytics.recordOwners([{ source: "device", ownerId: "a".repeat(64) }], "client");
       yield* TestClock.adjust("1 minute");
       yield* analytics.flush;
@@ -81,7 +85,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("fork telemetry",
       });
       assert.deepEqual(queued, [true, true]);
       assert.isNotEmpty(requests);
-      assert.deepEqual([...new Set(requests)], ["http://localhost/batch/"]);
+      assert.deepEqual([...new Set(requests)], ["http://localhost/v2/events"]);
     }),
   );
 });

@@ -3,8 +3,8 @@
 import "~/index.css";
 
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 

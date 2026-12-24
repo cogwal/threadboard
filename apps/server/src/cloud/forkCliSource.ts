@@ -1,5 +1,5 @@
 // Fork-only (cogwal/threadboard). Keeps the server and `t3` from downloading official T3 Code.
-import { ServerSelfUpdateError } from "@t3tools/contracts";
+import { ServerSelfUpdateError } from "@t3tools/contracts/server";
 import { CLI_RELEASE_BASE_URL_ENV } from "@t3tools/shared/cliRelease";
 import { FORK_NO_CLI_MESSAGE, FORK_PUBLISHES_CLI } from "@t3tools/shared/forkCli";
 import * as Config from "effect/Config";

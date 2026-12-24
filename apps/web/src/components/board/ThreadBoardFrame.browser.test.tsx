@@ -1,6 +1,6 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 import { parseScopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -17,9 +17,9 @@ import StarterKit from "@tiptap/starter-kit";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
-import type { Atom } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
 
 import { render } from "../../../test/render";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
@@ -91,7 +91,7 @@ vi.mock(import("./useBoardStageTracking"), async (original) => {
 });
 // The keybindings the frame and the dispatcher read, settable per test.
 vi.mock(import("../../state/server"), async (original) => {
-  const { Atom } = await import("effect/reactivity");
+  const Atom = await import("effect/reactivity/Atom");
   return {
     ...(await original()),
     primaryServerKeybindingsAtom: Atom.make<ResolvedKeybindingsConfig>([]).pipe(

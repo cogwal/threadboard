@@ -12,8 +12,10 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { Command } from "effect/cli";
-import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
+import * as Command from "effect/cli/Command";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -108,7 +110,7 @@ const t3Update = (args: ReadonlyArray<string>, env: Record<string, string>) =>
       baseDir,
     ]).pipe(
       Effect.flip,
-      Effect.provide(FetchHttpClient.layer),
+      Effect.provide(Layer.merge(FetchHttpClient.layer, NodeCrypto.layer)),
       Effect.provideService(FetchHttpClient.Fetch, fetch),
       Effect.provide(config({ HOME: baseDir, ...env })),
     );

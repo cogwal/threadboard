@@ -2,15 +2,11 @@
 // The swimlane's + and the scroll offset depend on real styles.
 import "~/index.css";
 
-import {
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  type ResolvedKeybindingsConfig,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
-import type { Atom } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -62,7 +58,7 @@ vi.mock(import("../../commandPaletteBus"), async (original) => ({
 }));
 // The keybindings the thread shortcuts and the dispatcher read, settable per test.
 vi.mock(import("../../state/server"), async (original) => {
-  const { Atom } = await import("effect/reactivity");
+  const Atom = await import("effect/reactivity/Atom");
   return {
     ...(await original()),
     primaryServerKeybindingsAtom: Atom.make<ResolvedKeybindingsConfig>([]).pipe(

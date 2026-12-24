@@ -1,9 +1,9 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- Fork: written before upstream banned mocks in new tests.
 // Fork-only (cogwal/threadboard). Upstream's outdated-server section looks up official T3 Code
 // releases and asks the host to install one.
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { FORK_RELEASES_URL } from "@t3tools/shared/forkCli";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
